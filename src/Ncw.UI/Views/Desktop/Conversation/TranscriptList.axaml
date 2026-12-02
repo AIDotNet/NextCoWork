@@ -346,9 +346,9 @@
         </Grid>
       </DataTemplate>
       <!-- 错误与重试 -->
-      <!-- 错误卡片(03 §11.4):一句人话 + 能做的事(重试 / 去供应商设置)+ 「详情」里的原文(错误码 · 设备的诊断串,可选中复制) -->
+      <!-- 错误条带(03 §11.4 / §13.2:左边 2px Danger,不画卡片):一句人话 + 能做的事(重试 / 去供应商设置)+ 「详情」里的原文(错误码 · 设备的诊断串,可选中复制) -->
       <DataTemplate DataType="vm:ErrorRowViewModel">
-        <Border Classes="card danger" Margin="0,4">
+        <Border Classes="strip danger" Margin="0,4">
           <StackPanel Spacing="6">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
               <lucide:LucideIcon Kind="CircleAlert" Size="16" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Danger}" />

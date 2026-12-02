@@ -43,6 +43,33 @@
   <Style Selector="Border.card.danger">
     <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Danger}" />
   </Style>
+  <!-- 条带(03 §13.2,Octopus 的 permCard):不画卡片,只在左边一条 2px:工具审批 Warning,提问 / 计划 / 目标提案 AccentStrong,错误 Danger;
+       从收件箱定位过来(focused)时换成强调色,并垫一层淡底。颜色变化走渐变(完整 / 减弱级别)。内容(执行环境标识、预览、长按允许)不变 -->
+  <Style Selector="Border.strip">
+    <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+    <Setter Property="BorderThickness" Value="2,0,0,0" />
+    <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Warning}" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="12,2,0,2" />
+  </Style>
+  <Style Selector="Border.strip:motion-full, Border.strip:motion-reduced">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="{arc:ArcDesignTokenResource DurationStandard}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        <BrushTransition Property="Background" Duration="{arc:ArcDesignTokenResource DurationStandard}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.strip.danger">
+    <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Danger}" />
+  </Style>
+  <Style Selector="Border.strip.ask">
+    <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+  </Style>
+  <Style Selector="Border.strip.focused">
+    <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+    <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+  </Style>
   <!-- 供应商 logo 的底板(列表栏、详情页头、发现候选、添加供应商弹窗共用);标志本身跟随前景色 -->
   <Style Selector="ui|NcwProviderLogo.tile">
     <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />

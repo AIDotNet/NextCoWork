@@ -18,11 +18,31 @@
   -->
   <UserControl.Styles>
     <!-- 卡片:焦点在里面任何位置时描边加深 -->
+    <Style Selector="Border.panel"><Setter Property="arc:ArcMotion.Tracks" Value="True" /></Style>
     <Style Selector="Border.panel:focus-within"><Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" /></Style>
+    <!-- 聚焦描边渐变(03 §13.6,Octopus 的聚焦边框过渡;此前是瞬时切换):完整 / 减弱级别有,关闭级别瞬时 -->
+    <Style Selector="Border.panel:motion-full, Border.panel:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="BorderBrush" Duration="{arc:ArcDesignTokenResource DurationFast}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
     <!-- 工具行的按钮:次要文字色,悬停 / 打开时变成正文色 -->
     <Style Selector="ui|PlainButton.tool"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" /></Style>
     <Style Selector="ui|PlainButton.tool:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
     <Style Selector="ui|PlainButton.tool:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+    <!-- 工具行按钮按下缩放 0.97(03 §13.6,Octopus 的 composerChip):只在完整级别。这里的 Transitions 会盖掉 PlainButton 主题里悬停底色的那条,所以把它一起写上 -->
+    <Style Selector="ui|PlainButton.tool:motion-full">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ui|PlainButton.tool:motion-full:pressed"><Setter Property="RenderTransform" Value="scale(0.97)" /></Style>
     <Style Selector="TextBlock.modelName"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
     <!-- 供应商首字母方块 -->
     <Style Selector="Border.glyph">

@@ -125,4 +125,41 @@ public class ComposerMenuUiTests
         window.Close();
         Dispatch();
     }
+
+    /// <summary>输入框的聚焦描边渐变与工具行按钮的按压缩放(docs/design/03 §13.6):只在完整 / 减弱级别有过渡,关闭级别瞬时。</summary>
+    [AvaloniaTheory]
+    [InlineData(Ncw.Client.Stores.UiMotionLevel.Full, true, true)]
+    [InlineData(Ncw.Client.Stores.UiMotionLevel.Reduced, true, false)] // 减弱:描边渐变保留,按压缩放不要
+    [InlineData(Ncw.Client.Stores.UiMotionLevel.Off, false, false)]
+    public void Composer_focus_border_and_chip_press_motion_follow_the_motion_level(Ncw.Client.Stores.UiMotionLevel level, bool borderFades, bool chipScales)
+    {
+        NcwMotion.Apply(level);
+        try
+        {
+            var vm = new ComposerViewModel(new StubCommands());
+            vm.Update(Session, Meta(), null, null, SessionActivity.Idle, DeviceConnection.Connected, "owner", [Option("p1", "OpenAI", "m1")]);
+            var view = new ComposerView { DataContext = vm };
+            var window = new Window { Width = 900, Height = 400, Content = view };
+            window.Show();
+            Dispatch();
+
+            var card = view.FindControl<Border>("Card")!;
+            Assert.Equal(borderFades, card.Transitions?.OfType<Avalonia.Animation.BrushTransition>().Any(t => t.Property == Border.BorderBrushProperty) ?? false);
+
+            var chip = view.FindControl<PlainButton>("PermissionButton")!;
+            Assert.Equal(chipScales, chip.Transitions?.OfType<Avalonia.Animation.TransformOperationsTransition>().Any() ?? false);
+            // 带上了 PlainButton 悬停底色的那条,没被盖掉
+            if (chipScales)
+            {
+                Assert.Contains(chip.Transitions!, t => t is Avalonia.Animation.BrushTransition b && b.Property == Button.BackgroundProperty);
+            }
+
+            window.Close();
+            Dispatch();
+        }
+        finally
+        {
+            NcwMotion.Apply(Ncw.Client.Stores.UiMotionLevel.Off);
+        }
+    }
 }

@@ -1112,11 +1112,11 @@ Octopus 的「时间线块流」(`Octopus` 设计 21)是为了解决它自己 `A
 | 实时 ticker(最近 ≤ 5 步的上滑文字流) | 移植,改名 `NcwWorkTicker` / `NcwTickerText` / `NcwTickerShift`;**布局高度一步到位**(§13.4),只动 `RenderTransform` / `Opacity` | `Ncw.UI/Controls` |
 | 工作区表头(标题 12.5 Medium、计数 12、失败、等待、等宽耗时、旋转箭头)+ 展开后 1.5px 左边框的纯文字步骤 | 采用 | `ToolRunGroupRow` 的模板、`ToolCard` |
 | 实时状态条(转圈 11 + 扫光文字 + 等宽耗时,`SurfaceMuted`、圆角 6、内边距 8,4) | 采用,取代助手行底部的「生成中……」圆点 | `AssistantRowViewModel` 模板 |
-| 压缩 / 停止原因 / 错误提示:2px 左边框的纯文字条带 | 采用(`BorderSubtle` / `Warning` / `Danger`) | 助手行、`ErrorRow` |
-| 审批 / 提问卡:`Warning` / `AccentStrong` 2px 左边框条带,解决后渐隐 | 采用;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认 | `InteractionCard` |
-| 选项 chip(`chipChoice`:圆角 6、内边距 8,4、选中 `AccentSubtle` + `AccentStrong`)和输入框 chip(`composerChip`:高 24、圆角 999、内边距 8,0),按下缩放 0.97 | 采用 | `NcwStyles.axaml` |
+| 错误提示:2px 左边框(`Danger`)的条带,不画卡片;压缩边界保留现有的分隔线(已经是纯文字);Octopus 的「停止原因」提示这里没有对应的行,不做 | 采用(错误);其余不改 | `ErrorRow` 模板、`NcwStyles` 的 `Border.strip` |
+| 审批 / 提问 / 计划 / 目标提案:左边 2px 条带,工具审批 `Warning`、其余 `AccentStrong`,从收件箱定位过来时换 `Accent` 加 `AccentSubtle` 淡底;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认和预览 | 采用条带(解决后渐隐见 §13.6,不做) | `InteractionCard`、`NcwStyles` 的 `Border.strip` |
+| 输入框工具行按钮按下缩放 0.97(Octopus 的 `composerChip`)。`chipChoice`(提问卡的选项 chip)不采用:这里的提问选项是单选行,不是 chip | 采用(工具行) | `ComposerView` |
 | 用户气泡(圆角 9、内边距 10,6、最宽 640、左外边距 28)+ 悬停操作条淡入 | 采用;工具条内容与确认删除逻辑不变(§6「消息工具条」) | 用户行模板 |
-| 输入框:聚焦描边渐变、发送 / 停止 / 加载图标形变、页脚等宽小字 | 采用 | `ComposerView` |
+| 输入框:聚焦描边渐变。发送 / 停止 / 排队已经是三个并排的圆形按钮 + `ShowMotion=Grow`(§9.4),比 Octopus 的硬切更顺,**不改**;页脚等宽小字(遥测)暂不做 | 采用(聚焦描边) | `ComposerView` |
 | `SmoothCollapse` | **不采用**:`NcwCollapsible` 已覆盖,且带动效级别 | — |
 | `ThemeInputGlowOverlay` / `ThemeGlassBackdrop` / `ThemeMascotOverlay` | **不采用**:绑定 Octopus 的插件主题体系;3.0 没有这套 | — |
 | `@session` / `@agent` 令牌编辑 | **不采用**:Octopus 的多会话协作专有 | — |
@@ -1163,12 +1163,12 @@ Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
 |---|---|---|
 | ticker 上滑 / 行淡入淡出 | 见 §13.4 | 完整;减弱只淡入淡出 |
 | ticker 目标文字换行 / 流式追加 / 扫光 | 见 §13.4 | 完整;减弱只淡入淡出;关闭立即 |
-| 审批 / 提问卡解决后 | 透明度 0.16 s + 缩放 0.97 → 0.18 s,走 `NcwMotion` 档位(`Fast` / `Base`)和 `ExitEasing`;**卡片所在的行仍是「删除」**(§9.4「审批被处理后的收起」),所以这里只在行被替换成「已处理」摘要行的那一帧上做渐变,不做消失行的退出动画 | 完整 / 减弱(只透明度) |
-| chip / 输入框 chip 按下 | 缩放 0.97,`Instant` 档;Arc 按钮自带按下缩放时不叠加 | 仅完整 |
+| 审批 / 提问卡解决后渐隐 | **不做**:解决后这一行直接从转录里删除(没有「已处理」摘要行可以渐变),虚拟化列表里对已删除的行做退出动画的代价和风险见 §9.7。条带自己的颜色变化(被定位 / 取消定位)有 `Standard` 档的渐变 | — |
+| 输入框工具行按钮按下 | 缩放 0.97,`Instant` 档,带上 `PlainButton` 悬停底色的渐变(自带的 `Transitions` 会被盖掉,所以一起写) | 仅完整 |
 | 用户气泡操作条悬停 | `Opacity` 0 → 0.88,`Instant` 档 | 完整 / 减弱 |
 | 输入框聚焦描边 | `BrushTransition`,`Fast` 档(此前是瞬时切换) | 完整 / 减弱 |
-| 发送 ↔ 停止 ↔ 加载 | 在已有的 `ShowMotion=Grow` + `Fast`(§9.4)上加图标换位;不另写 `Transitions` | 同现有 |
-| 实时状态条出现 / 消失 | `ShowMotion` **不用**(转录行规则 §9.2.7);状态条是助手行内的元素,随行的 `Arrive` 出现,消失时随流式结束的重新派生 | — |
+| 发送 ↔ 停止 ↔ 排队 | 保持现有 `ShowMotion=Grow` + `Fast`(§9.4),不改 | 同现有 |
+| 实时状态条(助手行末尾:转圈 + 扫光文字) | 不用 `ShowMotion`(转录行规则 §9.2.7);随助手行流式开始 / 结束出现和消失。扫光由 Arc `TextShimmer` 按动效级别处理。**不画耗时**:转录行里没有可靠的耗时,不画假数字 | 完整;减弱 / 关闭静止 |
 
 时长和缓动尽量取 `NcwMotion` 的档位与 `EnterEasing` / `ExitEasing`(减弱级别的 120 ms 就是 `Instant` 档,聚焦描边 / 悬停淡入同理)。
 ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名常量**:换行淡入淡出 210 ms、流式追加的尾巴展开 150 ms、位移 5.5 px、扫光 2.0 s + 停顿 0.7 s——这些是从 Octopus 带过来的手感,不另造档位。
@@ -1178,6 +1178,8 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
 - 输入框主题光晕 / 玻璃背板 / 吉祥物、`@session` / `@agent` 令牌、选中引用条(§13.2)。
 - ticker 的高度弹簧(§13.4,换成一步到位的布局高度)。
 - 手机端另做一套(`SessionPage` 与桌面共用行模板,窄屏下只验证 600 宽截图)。
+- 审批 / 提问卡解决后的渐隐、助手行末尾的耗时、发送按钮的图标形变、输入框页脚的遥测小字(原因见 §13.2 / §13.6)。
+- `ToolRunGroupRow` 之外的连续步骤(单个工具、「工作区」分组)没有 ticker:它们要么只有一行,要么已经写完。
 
 ### 13.8 测试与验证
 

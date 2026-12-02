@@ -18,12 +18,8 @@
     <Style Selector=":is(UserControl).touch WrapPanel.pointerOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="StackPanel.touchOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).touch StackPanel.touchOnly"><Setter Property="IsVisible" Value="True" /></Style>
-    <Style Selector="Border.card.focused">
-      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
-      <Setter Property="BorderThickness" Value="2" />
-    </Style>
   </UserControl.Styles>
-  <Border Classes="card attention" Classes.focused="{Binding IsHighlighted}" Margin="0,6" Padding="14">
+  <Border Classes="strip" Classes.ask="{Binding !IsToolPermission}" Classes.focused="{Binding IsHighlighted}" Margin="0,6">
     <StackPanel Spacing="10">
       <!-- 工具审批 -->
       <StackPanel Spacing="10" IsVisible="{Binding IsToolPermission}">
