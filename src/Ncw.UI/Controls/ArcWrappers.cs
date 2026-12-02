@@ -12,6 +12,12 @@ public class NcwButton : TKCode.Arc.Button
     protected override Type StyleKeyOverride => typeof(TKCode.Arc.Button);
 }
 
+/// <summary>Arc 的扫光文字(活跃时一道高亮从左扫到右;动效级别由 Arc 处理,减弱 / 关闭时静止)。</summary>
+public class NcwTextShimmer : TKCode.Arc.TextShimmer
+{
+    protected override Type StyleKeyOverride => typeof(TKCode.Arc.TextShimmer);
+}
+
 /// <summary>Arc 搜索框。</summary>
 public class NcwSearchField : TKCode.Arc.SearchField
 {

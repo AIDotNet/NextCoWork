@@ -19,13 +19,13 @@ public sealed class TranscriptHeights : IRowHeightEstimator
     private const double ToolbarRow = 28;   // 消息下面的工具条 / 生成中脚标(高度对齐,流式结束不跳动)
     private const double TickerLine = 20;  // ticker 的一行(11.5 等宽字 + 行距,实际量出来会校准)
     private const double OneLineRow = 28;   // 工具行 / 思考块的标题行(含上下边距)
-    private const double UserBubbleMax = 560;
+    private const double UserBubbleMax = 640; // 气泡最宽(不含左外边距 28,Octopus 的度量)
     private const int ThinkingEstimateChars = 4000; // 展开的思考块封顶 NcwThinkingView.MaxBodyHeight:估到这么多字早就超过了,不必量全文
 
     public double? Estimate(object item, double width) => item switch
     {
         AssistantRowViewModel a => 8 + Markdown(a.Text, width) + ToolbarRow,
-        UserRowViewModel u => 12 + 18 + Plain(u.Text, Math.Min(width, UserBubbleMax) - 26, BodyLine)
+        UserRowViewModel u => 12 + 12 + Plain(u.Text, Math.Min(width - 28, UserBubbleMax) - 22, BodyLine)
                               + (u.HasFiles ? HintLine + 6 : 0) + (u.HasThumbs ? 124 : u.HasImageCountOnly ? HintLine + 6 : 0) + ToolbarRow,
         ThinkingRowViewModel t => OneLineRow + (t.IsExpanded ? Math.Min(Plain(t.Text.Length > ThinkingEstimateChars ? t.Text[..ThinkingEstimateChars] : t.Text, width - 22, HintLine), NcwThinkingView.MaxBodyHeight) + 4 : 0),
         ToolRowViewModel { ImagePreview: not null } image => 10 + (image.ShowsMediaActions ? ToolbarRow : 0)

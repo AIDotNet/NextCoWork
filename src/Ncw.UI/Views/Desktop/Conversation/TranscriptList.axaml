@@ -16,7 +16,16 @@
   <UserControl.Styles>
     <!-- 消息工具条:鼠标悬停才显示(手机上常驻;编辑 / 确认删除时钉住;只读模式下隐藏) -->
     <Style Selector="StackPanel.tools">
+      <Setter Property="arc:ArcMotion.Tracks" Value="True" />
       <Setter Property="Opacity" Value="0" />
+    </Style>
+    <!-- 悬停淡入(03 §13.6):只在完整 / 减弱级别有过渡,关闭级别瞬时 -->
+    <Style Selector="StackPanel.tools:motion-full, StackPanel.tools:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
     </Style>
     <Style Selector="Border.msg:pointerover StackPanel.tools, Border.msg.touch StackPanel.tools, StackPanel.tools.pinned">
       <Setter Property="Opacity" Value="1" />
@@ -44,10 +53,10 @@
     <ItemsControl.DataTemplates>
       <!-- 用户消息:右对齐的气泡。悬停(手机上常驻)显示工具条:时间、复制、编辑、分支、删除这一轮;编辑是行内的 -->
       <DataTemplate DataType="vm:UserRowViewModel">
-        <Border Classes="msg" Margin="0,6" HorizontalAlignment="Right" MaxWidth="560" Background="Transparent"
+        <Border Classes="msg" Margin="28,6,0,6" HorizontalAlignment="Right" MaxWidth="640" Background="Transparent"
                 Classes.touch="{Binding (ui:NcwDensity.IsTouch), RelativeSource={RelativeSource Self}}">
           <StackPanel Spacing="2">
-            <Border IsVisible="{Binding !IsEditing}" Padding="12,8" CornerRadius="12"
+            <Border IsVisible="{Binding !IsEditing}" Padding="10,6" CornerRadius="9"
                     BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                     Background="{arc:ArcDesignTokenResource SurfaceMuted}">
               <StackPanel Spacing="6">
@@ -151,12 +160,15 @@
           <StackPanel Spacing="4">
             <!-- 流式中只把新增的一截推给 Markdown 的流(增量解析),落库后收尾;不是每个增量整篇重新解析 -->
             <ui:NcwStreamingMarkdown Source="{Binding Text}" IsLive="{Binding IsStreaming}" />
-            <StackPanel Orientation="Horizontal" Spacing="6" Height="24" IsVisible="{Binding IsStreaming}">
-              <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center"
-                      ui:NcwMotion.Busy="Breathe" Background="{arc:ArcDesignTokenResource Accent}" />
-              <TextBlock Classes="hint" VerticalAlignment="Center" FontSize="{arc:ArcDesignTokenResource TypeXS}"
-                         Text="{l:NcwText GeneratingLabel}" />
-            </StackPanel>
+            <!-- 实时状态条(03 §13.2,Octopus 的 liveStatusBar):转圈 + 扫光文字,SurfaceMuted 圆角 6。没有耗时——转录行里没有可靠的耗时,不画假数字 -->
+            <Border HorizontalAlignment="Left" Margin="0,2,0,0" Padding="8,4" CornerRadius="6" IsVisible="{Binding IsStreaming}"
+                    Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="11" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+                <ui:NcwTextShimmer FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                   Text="{l:NcwText GeneratingLabel}" IsActive="{Binding IsStreaming}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
             <!-- 复制整段回复的 Markdown 原文;流式中不显示(文字还在变) -->
             <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}" Orientation="Horizontal" HorizontalAlignment="Left" Height="24" IsVisible="{Binding !IsStreaming}">
               <ui:PlainButton Width="24" Height="24" Click="OnCopyText" Tag="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
