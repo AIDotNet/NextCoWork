@@ -691,6 +691,7 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 
 ### 9.7 没做的
 
+- 对话界面向 Octopus 靠拢的这一批动效(实时 ticker、审批卡解决后的渐变、chip 按压缩放、输入框聚焦描边等)见 §13.6,落地后并入上面的清单。
 - 审批卡片被处理后、转录里被删掉的行的退出动画(虚拟化列表里对已不在集合里的行做退出,要保留它的容器,代价和风险都大于收益)。
 - 待办 / 目标条 / 提示的**高度**动画(底部区域变高会让转录视口逐帧变化;现在只有淡入 + 上移)。
 - 设置侧栏导航 220 → 56 的收窄动画(随窗口宽度走)。
@@ -1092,3 +1093,94 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 效果(headless 外壳 1500×860、mock 数据,`GC.GetTotalMemory` 前后差):外壳托管内存 88 MB → 41 MB,逻辑树节点 3145 → 987。
 
 测试:`Ncw.UI.Tests/DeferredContentTests.cs`(祖先变可见时建、建过不重复建、释放后重建;设置页只建显示过的分区、搜索时建全部、关闭后释放且**被释放的页面能被 GC 回收**(防止开关设置累积泄漏);检查器只建切到过的页)。
+
+## 13. 对话界面采用 Octopus 的视觉与动效(2026-12)
+
+来源:`/Users/token/code/Octopus/Octopus`(同一套 Avalonia + Arc,同一作者)的 `AgentGui/AgentTimelineView.axaml`、`WorkTickerViewport.cs`、`AgentGuiTabView.axaml` 的输入框。
+目标:从输入框发送,到消息面板、AI 回复面板,**视觉与动画向 Octopus 靠拢**。只迁视觉与交互;数据模型不迁。
+
+### 13.1 不迁数据模型
+
+Octopus 的「时间线块流」(`Octopus` 设计 21)是为了解决它自己 `AssistantTurnItem` 固定三槽位导致的乱序(正文被抽走、审批卡外置、思考被拍平)。本分支的转录从有序消息派生成**平铺的行**(§6),每行有稳定 key,
+不存在三槽位:正文、工具、审批卡本来就按消息顺序排。所以不引入 `Block` 层,不改协议、不改 `Ncw.Core` 的消息模型。
+唯一的数据变更是 `ToolRunGroupRow` 新增 `Recent`(§13.3),给实时 ticker 用。
+
+### 13.2 采用与不采用
+
+| 项 | 采用方式 | 落点 |
+|---|---|---|
+| 实时 ticker(最近 ≤ 5 步的上滑文字流) | 移植,改名 `NcwWorkTicker` / `NcwTickerText` / `NcwTickerShift`;**布局高度一步到位**(§13.4),只动 `RenderTransform` / `Opacity` | `Ncw.UI/Controls` |
+| 工作区表头(标题 12.5 Medium、计数 12、失败、等待、等宽耗时、旋转箭头)+ 展开后 1.5px 左边框的纯文字步骤 | 采用 | `ToolRunGroupRow` 的模板、`ToolCard` |
+| 实时状态条(转圈 11 + 扫光文字 + 等宽耗时,`SurfaceMuted`、圆角 6、内边距 8,4) | 采用,取代助手行底部的「生成中……」圆点 | `AssistantRowViewModel` 模板 |
+| 压缩 / 停止原因 / 错误提示:2px 左边框的纯文字条带 | 采用(`BorderSubtle` / `Warning` / `Danger`) | 助手行、`ErrorRow` |
+| 审批 / 提问卡:`Warning` / `AccentStrong` 2px 左边框条带,解决后渐隐 | 采用;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认 | `InteractionCard` |
+| 选项 chip(`chipChoice`:圆角 6、内边距 8,4、选中 `AccentSubtle` + `AccentStrong`)和输入框 chip(`composerChip`:高 24、圆角 999、内边距 8,0),按下缩放 0.97 | 采用 | `NcwStyles.axaml` |
+| 用户气泡(圆角 9、内边距 10,6、最宽 640、左外边距 28)+ 悬停操作条淡入 | 采用;工具条内容与确认删除逻辑不变(§6「消息工具条」) | 用户行模板 |
+| 输入框:聚焦描边渐变、发送 / 停止 / 加载图标形变、页脚等宽小字 | 采用 | `ComposerView` |
+| `SmoothCollapse` | **不采用**:`NcwCollapsible` 已覆盖,且带动效级别 | — |
+| `ThemeInputGlowOverlay` / `ThemeGlassBackdrop` / `ThemeMascotOverlay` | **不采用**:绑定 Octopus 的插件主题体系;3.0 没有这套 | — |
+| `@session` / `@agent` 令牌编辑 | **不采用**:Octopus 的多会话协作专有 | — |
+| 256 条窗口化的 `ItemsControl` | **不采用**:`NcwTranscriptPanel` 的虚拟化更好(§6) | — |
+| 贴底跟随(42px 阈值) | **不采用**:`TranscriptFollow` 只认用户意图,已更严格(§6) | — |
+| 选中文字后的引用条 | 暂不做 | — |
+
+### 13.3 数据:`ToolRunGroupRow.Recent`
+
+`ToolRunGroupRow`(`Ncw.Client/Transcript`)新增 `Recent`:组里**最近最多 5 个**工具步骤,按出现顺序,每项带 key(工具行 key)、种类、目标、状态(运行 / 成功 / 失败)、组内序号。只带结构化数据,Client 不产出界面文字。
+
+- **状态单调(规则 6)**:步骤的终态压过运行中,重放的旧事件不能把它改回运行中;**设备断开(规则 7)**时不带运行中的步骤(与现有的「当前动作」同一条规则),ticker 不转圈、不继续扫光。
+- **key 稳定**:`Recent` 里每一项的 key 就是对应工具行的 key,所以位移用 key 比较(`NcwTickerShift`),不是用引用。
+- 位移算法是纯函数(前后两份 key 列表 → 上移几行),放在 `Ncw.Core/Domain/`,客户端与测试共用;视图层只负责动画。
+
+### 13.4 ticker 的布局与动画(与 §9.2 规则的关系)
+
+§9.2.2 / §9.2.3 规定虚拟化转录的行里不动高度;§9.2.7 规定转录行里不用 `ShowMotion`。Octopus 的 ticker 在 1 → 5 行增长时用弹簧逐帧改高度,**这里不照搬**:
+
+- ticker 的**布局高度一步到位**(= 当前行数 × 行高,一个 `Measure`),不逐帧改;**视觉**上新行从下方淡入、旧行整体上滑(`RenderTransform` + `Opacity`),离场行在顶部淡出。
+  代价:前 5 步每多一步,下面的内容有一次整行的跳变(≤ 19 px,发生在转录尾部,被「跟随最新」吸收),不影响滚动与跟随(位移不触发布局)。
+- 上滑用 `ArcSpring.Settle`(0.33 s,无回弹);静止透明度从新到旧 [1.00, 0.76, 0.56, 0.40, 0.28]。
+- **目标文字**(`NcwTickerText`):换行时竖移 5.5 px + 淡入淡出 210 ms(`ArcEasings.Enter`);流式追加时 150 ms 裁剪展开;扫光 2.0 s + 停顿 0.7 s、光带宽 2.4 em。扫光色由前景色混合得出,不写死色值。
+- **动效级别**:完整 = 上述全部;减弱 = 位置立即到终态,只留 120 ms 淡入淡出,没有位移和扫光;关闭 = 全部立即。级别一律经 `NcwMotion.EffectiveLevel` 读取,不绕开。
+- 没有任何无限循环的样式动画(§9.2.6):扫光只在 `LiveLoop` 里跑,看不见 / 离开界面自动暂停。
+- ticker 只在**这一串工具还没写完、且表头收起**时挂载;写完 / 展开时卸载(展开后看完整步骤列表)。
+
+### 13.5 色值与度量:Octopus → token
+
+Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
+
+| Octopus | 这里 |
+|---|---|
+| `#DC2626`(失败、错误) | `Danger` |
+| `#16A34A`(新增、已解决摘要) | `Success` |
+| diff 行底色 `#1E22C55E` / `#1EEF4444` | `Success` / `Danger` 加透明度(`ArcDesignTokenResource` 取色后用 `Opacity` 画在底色层,不拼十六进制) |
+| 拖放遮罩 `#184C6EF5`、阴影 `#24000000` | `AccentSubtle` / `ShadowFloating` |
+| `composerChip.danger` 的 `#4CD98200` | `Warning` 描边 |
+| 字号 12 / 12.5 / 11.5 | `TypeSM` / `TypeSM` / `TypeXS` 的最近档(核对 token 实测值后定;不新增自定义字号) |
+
+### 13.6 动效清单(新增,并入 §9.4)
+
+| 位置 | 做法 | 级别 |
+|---|---|---|
+| ticker 上滑 / 行淡入淡出 | 见 §13.4 | 完整;减弱只淡入淡出 |
+| ticker 目标文字换行 / 流式追加 / 扫光 | 见 §13.4 | 完整;减弱只淡入淡出;关闭立即 |
+| 审批 / 提问卡解决后 | 透明度 0.16 s + 缩放 0.97 → 0.18 s,走 `NcwMotion` 档位(`Fast` / `Base`)和 `ExitEasing`;**卡片所在的行仍是「删除」**(§9.4「审批被处理后的收起」),所以这里只在行被替换成「已处理」摘要行的那一帧上做渐变,不做消失行的退出动画 | 完整 / 减弱(只透明度) |
+| chip / 输入框 chip 按下 | 缩放 0.97,`Instant` 档;Arc 按钮自带按下缩放时不叠加 | 仅完整 |
+| 用户气泡操作条悬停 | `Opacity` 0 → 0.88,`Instant` 档 | 完整 / 减弱 |
+| 输入框聚焦描边 | `BrushTransition`,`Fast` 档(此前是瞬时切换) | 完整 / 减弱 |
+| 发送 ↔ 停止 ↔ 加载 | 在已有的 `ShowMotion=Grow` + `Fast`(§9.4)上加图标换位;不另写 `Transitions` | 同现有 |
+| 实时状态条出现 / 消失 | `ShowMotion` **不用**(转录行规则 §9.2.7);状态条是助手行内的元素,随行的 `Arrive` 出现,消失时随流式结束的重新派生 | — |
+
+时长和缓动全部取 `NcwMotion` 的档位与 `EnterEasing` / `ExitEasing`,代码里不写毫秒数字(上面的毫秒数是现有档位的换算,不是新增常量)。
+
+### 13.7 没做的
+
+- 输入框主题光晕 / 玻璃背板 / 吉祥物、`@session` / `@agent` 令牌、选中引用条(§13.2)。
+- ticker 的高度弹簧(§13.4,换成一步到位的布局高度)。
+- 手机端另做一套(`SessionPage` 与桌面共用行模板,窄屏下只验证 600 宽截图)。
+
+### 13.8 测试与验证
+
+- 单测:`NcwTickerShift`(前后快照 → 上移行数:精确后缀匹配、增长 1→5、乱序完成、整批替换);`TranscriptBuilder` 的 `Recent`(顺序、最多 5 个、终态压过运行中、重放旧事件不回退、设备断开不带运行中);行视图模型按 key 原地更新。
+- 无头 UI 测试(`ManualFrameClock`):ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留。
+- 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`MotionScreenshotTests` 抓 ticker 中间帧(关闭 / 减弱级别矩阵,完整级别只断言 `NcwMotion` 驱动的量,同 §9.6)。
+- 真窗口:`tools/MotionSmoke` 在完整 / 减弱 / 关闭级别下核对终态一致,记录 ticker 动画期间的帧间隔。
