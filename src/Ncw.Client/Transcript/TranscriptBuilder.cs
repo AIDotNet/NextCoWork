@@ -160,7 +160,7 @@ public static class TranscriptBuilder
         // 先分连续工具、再分工作区:工作区把内层表头连同它的成员一起算作自己的成员
         if (groupToolRuns)
         {
-            rows = GroupToolRuns(rows, deviceUnknown);
+            rows = GroupToolRuns(rows, deviceUnknown, anyRunActive);
         }
 
         if (groupFinishedWork && !anyRunActive && !deviceUnknown && pending.Count == 0)
@@ -303,7 +303,7 @@ public static class TranscriptBuilder
     /// 一串开头 / 结尾的思考块留在组外(它属于前后的文字);等待审批的工具、生成媒体和其他任何行都把一串断开,不进组(审批卡片、媒体要原位露出)。
     /// 设备断开时不带「当前动作」(规则 7:不说「正在」)。
     /// </summary>
-    private static List<TranscriptRow> GroupToolRuns(List<TranscriptRow> rows, bool deviceUnknown)
+    private static List<TranscriptRow> GroupToolRuns(List<TranscriptRow> rows, bool deviceUnknown, bool anyRunActive)
     {
         var result = new List<TranscriptRow>(rows.Count + 4);
         var i = 0;
@@ -345,7 +345,8 @@ public static class TranscriptBuilder
                 var tools = members.OfType<ToolRow>().ToList();
                 if (tools.Count >= 2)
                 {
-                    result.Add(ToolRunHeader(members.Count, tools, deviceUnknown));
+                    // 进行中 = 有 Run 在跑、设备没断开、这一串后面(去掉两头思考块之后)已经没有别的行:再往后出现文字就封口了
+                    result.Add(ToolRunHeader(members.Count, tools, deviceUnknown, live: anyRunActive && !deviceUnknown && end == rows.Count));
                 }
 
                 result.AddRange(members);
@@ -364,7 +365,7 @@ public static class TranscriptBuilder
     private static bool IsToolRunMember(TranscriptRow row) =>
         row is ThinkingRow or ToolRow { MediaKind: null, Status: not ToolRowStatus.WaitingApproval };
 
-    private static ToolRunGroupRow ToolRunHeader(int members, List<ToolRow> tools, bool deviceUnknown)
+    private static ToolRunGroupRow ToolRunHeader(int members, List<ToolRow> tools, bool deviceUnknown, bool live)
     {
         ToolRunActivity? active = null;
         if (!deviceUnknown && tools.FindLastIndex(static t => t.Status == ToolRowStatus.Running) is var running and >= 0)
@@ -385,7 +386,25 @@ public static class TranscriptBuilder
             tools.Count(static t => t.Status == ToolRowStatus.Failed),
             tools.Sum(static t => t.Added),
             tools.Sum(static t => t.Removed),
-            active);
+            active,
+            RecentSteps(tools, deviceUnknown),
+            live);
+    }
+
+    /// <summary>
+    /// 最近几步(实时 ticker,03 §13.3):按出现顺序取最后 <see cref="TickerShift.MaxRows"/> 个工具。并行工具不重排(先开始的在前,
+    /// 即使后开始的先结束),否则 ticker 会来回跳。设备断开时运行中的步骤是 Unknown(规则 7)。
+    /// </summary>
+    private static ToolRunSteps RecentSteps(List<ToolRow> tools, bool deviceUnknown)
+    {
+        var skip = Math.Max(0, tools.Count - TickerShift.MaxRows);
+        return new ToolRunSteps(tools.Skip(skip).Select((tool, i) => new ToolRunStep(
+            tool.Key,
+            tool.Name,
+            tool.Kind,
+            tool.Target,
+            deviceUnknown && tool.Status == ToolRowStatus.Running ? ToolRowStatus.Unknown : tool.Status,
+            skip + i + 1)));
     }
 
     /// <summary>这一行自己就在表明「还在干活」(流式的字、转着的工具、跑着的子代理、等输入的小组件),不需要再加「生成中」。只有空白的流式文字不算。</summary>

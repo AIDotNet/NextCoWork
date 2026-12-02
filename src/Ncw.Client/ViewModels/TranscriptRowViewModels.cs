@@ -56,8 +56,14 @@ public abstract class RowViewModel<T>(T row) : RowViewModel(row.Key) where T : T
         }
 
         Row = next;
+        OnRowUpdated();
         OnPropertyChanged(string.Empty);
         return true;
+    }
+
+    /// <summary>新的行数据已经就位、通知全部属性之前(要在通知之前把派生出来的东西同步好的行重写它)。</summary>
+    protected virtual void OnRowUpdated()
+    {
     }
 }
 
@@ -160,7 +166,34 @@ public sealed partial class WorkGroupRowViewModel(WorkGroupRow row, bool expande
 /// </summary>
 public sealed partial class ToolRunGroupRowViewModel(ToolRunGroupRow row, bool expanded, Action<string, bool> toggled) : RowViewModel<ToolRunGroupRow>(row), IGroupHeaderRowViewModel
 {
+    private ToolRunTicker? _ticker;
+
     [ObservableProperty] public partial bool IsExpanded { get; set; } = expanded;
+
+    /// <summary>
+    /// 实时 ticker(03 §13):这一串进行中且表头收起时才有,否则是 null(界面据此卸载,空闲的一串没有任何 ticker 视觉)。
+    /// 数据源跟着行更新原地同步;展开又收起时是同一个对象,视口重新挂载时直接落位。
+    /// </summary>
+    public ITickerSource? Ticker
+    {
+        get
+        {
+            if (!Row.Live || IsExpanded)
+            {
+                return null;
+            }
+
+            if (_ticker is null)
+            {
+                _ticker = new ToolRunTicker();
+                _ticker.Sync(Row.Steps);
+            }
+
+            return _ticker;
+        }
+    }
+
+    protected override void OnRowUpdated() => _ticker?.Sync(Row.Steps);
 
     public int Tools => Row.Tools;
 
@@ -197,7 +230,11 @@ public sealed partial class ToolRunGroupRowViewModel(ToolRunGroupRow row, bool e
         return name.Length > 0 ? name : target;
     }
 
-    partial void OnIsExpandedChanged(bool value) => toggled(Key, value);
+    partial void OnIsExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(Ticker));
+        toggled(Key, value);
+    }
 }
 
 /// <summary>

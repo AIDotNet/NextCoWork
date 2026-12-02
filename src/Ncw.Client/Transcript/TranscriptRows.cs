@@ -138,6 +138,49 @@ public abstract record GroupHeaderRow(string Key, int Members) : TranscriptRow(K
 public sealed record ToolRunActivity(ToolKind Kind, string Name, string Target, int Index);
 
 /// <summary>
+/// 连续工具分组里的一步(实时 ticker 的一行,docs/design/03 §13.3)。<see cref="Key"/> 就是对应工具行的 key,所以滑动用 key 比较;
+/// <see cref="Status"/> 只会是 Running / Done / Failed / Interrupted / Unknown(等待审批的工具不进组,见 <c>IsToolRunMember</c>);
+/// 设备断开时运行中的步骤是 Unknown(规则 7:不转圈、不扫光)。<see cref="Index"/> 是它在组里的工具序号(从 1 起)。
+/// </summary>
+public sealed record ToolRunStep(string Key, string Name, ToolKind Kind, string Target, ToolRowStatus Status, int Index);
+
+/// <summary>
+/// 一串工具里最近的几步(最多 <see cref="Ncw.Core.Domain.TickerShift.MaxRows"/> 个,按出现顺序,最新的在最后)。
+/// 行记录靠值相等判定「没变」(<see cref="TranscriptRow"/>),数组是引用相等,所以包一层按元素比较。
+/// </summary>
+public sealed class ToolRunSteps : IReadOnlyList<ToolRunStep>, IEquatable<ToolRunSteps>
+{
+    public static readonly ToolRunSteps Empty = new([]);
+
+    private readonly ToolRunStep[] _steps;
+
+    public ToolRunSteps(IEnumerable<ToolRunStep> steps) => _steps = [.. steps];
+
+    public int Count => _steps.Length;
+
+    public ToolRunStep this[int index] => _steps[index];
+
+    public IEnumerator<ToolRunStep> GetEnumerator() => ((IEnumerable<ToolRunStep>)_steps).GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => _steps.GetEnumerator();
+
+    public bool Equals(ToolRunSteps? other) => other is not null && _steps.AsSpan().SequenceEqual(other._steps);
+
+    public override bool Equals(object? obj) => Equals(obj as ToolRunSteps);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var step in _steps)
+        {
+            hash.Add(step);
+        }
+
+        return hash.ToHashCode();
+    }
+}
+
+/// <summary>
 /// 连续工具分组表头(03 §6「连续工具分组」):两段文字之间连续的工具调用(至少 2 个,可以夹着思考块)收成一行,运行中也收。
 /// 只带数,界面据此拼摘要(Client 不产出界面文字):各类工具个数、失败个数、增删行合计;组里有正在跑的工具且设备没断开时带 <see cref="Active"/>。
 /// key 取第一个工具行的 key,一串变长、从流式到落库都不变。
@@ -154,4 +197,13 @@ public sealed record ToolRunGroupRow(
     int Failed,
     int Added,
     int Removed,
-    ToolRunActivity? Active) : GroupHeaderRow(Key, Members);
+    ToolRunActivity? Active,
+    ToolRunSteps? Recent = null,
+    bool Live = false) : GroupHeaderRow(Key, Members)
+{
+    /// <summary>
+    /// 最近几步(实时 ticker 用)。没有时是空的,不是 null。<see cref="Live"/> = 这一串还在进行:有 Run 在跑、设备没断开,
+    /// 而且后面只剩思考块(一旦后面出现文字或别的行,这一串就封口了)。ticker 只在进行中且表头收起时显示。
+    /// </summary>
+    public ToolRunSteps Steps => Recent ?? ToolRunSteps.Empty;
+}

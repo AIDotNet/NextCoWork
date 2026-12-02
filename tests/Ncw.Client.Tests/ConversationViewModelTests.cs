@@ -711,6 +711,77 @@ public class ConversationViewModelTests
     }
 
     [Fact]
+    public void The_run_header_carries_the_recent_steps_for_the_live_ticker_in_order()
+    {
+        var header = TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single();
+
+        // 按出现顺序(最新的在最后);c1、c2 有结果,c3 在跑;序号是它在组里的工具序号
+        Assert.Equal(["call:c1", "call:c2", "call:c3"], header.Steps.Select(s => s.Key));
+        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Running], header.Steps.Select(s => s.Status)); // c2 的结果是错误
+        Assert.Equal([1, 2, 3], header.Steps.Select(s => s.Index));
+        Assert.Equal([ToolKind.Read, ToolKind.Command, ToolKind.Edit], header.Steps.Select(s => s.Kind));
+        Assert.Equal("/src/b.cs", header.Steps[2].Target);
+    }
+
+    [Fact]
+    public void The_recent_steps_keep_only_the_last_five_and_do_not_reorder_parallel_tools()
+    {
+        var stores = Stores(running: true);
+        stores.Conversations.Update(c => ConversationReducer.ApplyMessage(c, Session, Assistant("a1",
+            Enumerable.Range(1, 7).Select(i => $"{{\"type\":\"tool_call\",\"callId\":\"c{i}\",\"name\":\"Read\",\"input\":{{\"file_path\":\"/f{i}\"}}}}").ToArray())));
+        // 后开始的 c6 先结束,c5 还在跑:顺序仍然是出现顺序
+        stores.Conversations.Update(c => ConversationReducer.ApplyMessage(c, Session, ToolResults("r1", ("c1", false), ("c2", false), ("c6", false))));
+
+        var header = TranscriptBuilder.Build(stores.Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single();
+
+        Assert.Equal(7, header.Tools);
+        Assert.Equal(["call:c3", "call:c4", "call:c5", "call:c6", "call:c7"], header.Steps.Select(s => s.Key));
+        Assert.Equal([3, 4, 5, 6, 7], header.Steps.Select(s => s.Index));
+        Assert.Equal([ToolRowStatus.Running, ToolRowStatus.Running, ToolRowStatus.Running, ToolRowStatus.Done, ToolRowStatus.Running], header.Steps.Select(s => s.Status));
+    }
+
+    [Fact]
+    public void A_disconnected_device_does_not_keep_the_recent_steps_running()
+    {
+        var header = TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, deviceUnknown: true, groupToolRuns: true).OfType<ToolRunGroupRow>().Single();
+
+        // 规则 7:状态未知,不转圈、不扫光;已有结果的步骤不受影响
+        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Unknown], header.Steps.Select(s => s.Status));
+    }
+
+    [Fact]
+    public void A_run_is_live_only_while_a_run_is_active_the_device_is_known_and_nothing_but_thinking_follows()
+    {
+        // 进行中:Run 在跑,后面只有思考块("trail")
+        Assert.True(TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single().Live);
+        // 设备断开(规则 7)
+        Assert.False(TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, deviceUnknown: true, groupToolRuns: true).OfType<ToolRunGroupRow>().Single().Live);
+
+        // 工具后面出现了文字:这一串封口了,哪怕 Run 还在跑
+        var sealedStores = Stores(running: true);
+        sealedStores.Conversations.Update(c => ConversationReducer.ApplyMessage(c, Session, Assistant("a1",
+            "{\"type\":\"tool_call\",\"callId\":\"c1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/a\"}}",
+            "{\"type\":\"tool_call\",\"callId\":\"c2\",\"name\":\"Read\",\"input\":{\"file_path\":\"/b\"}}",
+            "{\"type\":\"text\",\"text\":\"done reading\"}")));
+        Assert.False(TranscriptBuilder.Build(sealedStores.Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single().Live);
+
+        // 没有 Run 在跑(历史会话)
+        var idle = Stores(running: false);
+        idle.Conversations.Update(c => ConversationReducer.ApplyMessage(c, Session, Assistant("a1",
+            "{\"type\":\"tool_call\",\"callId\":\"c1\",\"name\":\"Read\",\"input\":{\"file_path\":\"/a\"}}",
+            "{\"type\":\"tool_call\",\"callId\":\"c2\",\"name\":\"Read\",\"input\":{\"file_path\":\"/b\"}}")));
+        Assert.False(TranscriptBuilder.Build(idle.Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single().Live);
+    }
+
+    [Fact]
+    public void Run_headers_with_the_same_steps_are_equal_so_unchanged_rows_are_not_reapplied()
+    {
+        TranscriptRow[] Build() => [.. TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, groupToolRuns: true)];
+
+        Assert.Equal(Build().OfType<ToolRunGroupRow>().Single(), Build().OfType<ToolRunGroupRow>().Single());
+    }
+
+    [Fact]
     public void A_single_tool_stays_a_plain_row_and_a_waiting_tool_breaks_the_run()
     {
         var stores = Stores(running: true);
