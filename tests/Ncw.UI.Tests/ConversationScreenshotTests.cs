@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Ncw.Client.Stores;
 using Ncw.Client.Transcript;
@@ -363,14 +364,15 @@ public class ConversationScreenshotTests
 
         var composer = window.GetVisualDescendants().OfType<ComposerView>().First(c => c.IsEffectivelyVisible);
 
-        // 模型菜单:组标签 = 供应商名(按候选里出现的顺序),组下面是这个供应商的模型,行尾是「窗口 · 能力」
-        var rows = composer.FindControl<Ncw.UI.Controls.NcwDropdownMenu>("ModelMenu")!.ItemsSource!.Cast<object>().ToList();
-        Assert.Equal(["Anthropic", "My Gateway"], rows.OfType<MenuEntryLabel>().Select(l => l.Text));
-        Assert.IsType<MenuEntryLabel>(rows[0]);
-        var entries = rows.OfType<MenuEntry>().ToList();
-        Assert.Equal(["Claude Opus 5.5", "Claude Haiku 5", "GPT-5 mini"], entries.Select(e => e.Header as string));
-        Assert.StartsWith("200K", entries[0].InputGestureText);
-        Assert.True(entries[0].IsChecked);
+        // 模型弹层(没打开时按钮模板还没应用,所以认按钮的 Tag):组头 = 供应商,组下面是这个供应商的模型,当前模型是选中的那一个。
+        // 夹具里的 My Gateway 是停用供应商,它的模型不出现(#204);多供应商分组与折叠见 ComposerMenuUiTests
+        var modelList = composer.FindControl<StackPanel>("ModelListPanel")!;
+        var buttons = modelList.GetLogicalDescendants().OfType<Ncw.UI.Controls.PlainButton>().ToList();
+        Assert.Equal(["anthropic"], buttons.Where(b => b.Classes.Contains("modelGroupHeader")).Select(b => b.Tag));
+        var entries = buttons.Where(b => b.Classes.Contains("modelRow")).Select(b => Assert.IsType<ModelChoice>(b.Tag)).ToList();
+        Assert.Equal(["Claude Opus 5.5", "Claude Haiku 5"], entries.Select(e => e.DisplayName));
+        Assert.StartsWith("200K", entries[0].WindowText);
+        Assert.Equal(entries[0].Key, composerVm.SelectedModel?.Key);
 
         // 权限:完全访问 → 警告色 + ShieldAlert
         var permission = composer.FindControl<Ncw.UI.Controls.PlainButton>("PermissionButton")!;
