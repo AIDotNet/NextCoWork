@@ -213,28 +213,62 @@
       <!-- 连续工具分组(03 §6):两段文字之间连续的工具收成一行(默认收起,运行中也收)。有正在跑的工具时是转圈 +「正在编辑 xxx · 第 N 个操作」,
            否则是各类工具的个数 + 增删行 + 失败数;点开在下面平铺出原来的工具行(缩进) -->
       <DataTemplate DataType="vm:ToolRunGroupRowViewModel">
-        <ui:PlainButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,1" Padding="6,3" CornerRadius="8" Click="OnToggleGroup"
-                        AutomationProperties.Name="{Binding Row, Converter={x:Static cv:ToolRunTextConverter.Instance}}">
-          <Grid ColumnDefinitions="Auto,14,*,Auto" ColumnSpacing="6">
-            <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsExpanded}" Kind="ChevronRight" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-            <Panel Grid.Column="1" Width="14" Height="14" VerticalAlignment="Center">
-              <lucide:LucideIcon Kind="Wrench" Size="13" IsVisible="{Binding !IsActive}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource Accent}" />
-            </Panel>
-            <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                       Text="{Binding Row, Converter={x:Static cv:ToolRunTextConverter.Instance}}" />
-            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <TextBlock Classes="hint" TextWrapping="NoWrap" IsVisible="{Binding IsActive}"
-                         Text="{Binding ActiveIndex, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolRunProgress}" />
-              <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasStats}">
-                <TextBlock Classes="hint mono" Text="{Binding AddedText}" TextWrapping="NoWrap" IsVisible="{Binding HasAdded}" Foreground="{arc:ArcDesignTokenResource Success}" />
-                <TextBlock Classes="hint mono" Text="{Binding RemovedText}" TextWrapping="NoWrap" IsVisible="{Binding HasRemoved}" Foreground="{arc:ArcDesignTokenResource Danger}" />
+        <StackPanel Margin="0,1" Spacing="2">
+          <ui:PlainButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="6,3" CornerRadius="8" Click="OnToggleGroup"
+                          AutomationProperties.Name="{Binding Row, Converter={x:Static cv:ToolRunTextConverter.Instance}}">
+            <Grid ColumnDefinitions="Auto,14,*,Auto" ColumnSpacing="6">
+              <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsExpanded}" Kind="ChevronRight" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+              <Panel Grid.Column="1" Width="14" Height="14" VerticalAlignment="Center">
+                <lucide:LucideIcon Kind="Wrench" Size="13" IsVisible="{Binding !IsActive}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource Accent}" />
+              </Panel>
+              <!-- ticker 显示时当前动作由 ticker 说,表头只写个数;否则有当前动作写「正在编辑 xxx」,没有写个数 -->
+              <Panel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsVisible="{Binding !ShowsTicker}"
+                           Text="{Binding Row, Converter={x:Static cv:ToolRunTextConverter.Instance}}" />
+                <TextBlock Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" IsVisible="{Binding ShowsTicker}"
+                           Text="{Binding Row, Converter={x:Static cv:ToolRunSummaryConverter.Instance}}" />
+              </Panel>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="hint" TextWrapping="NoWrap" IsVisible="{Binding ShowsProgress}"
+                           Text="{Binding ActiveIndex, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolRunProgress}" />
+                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasStats}">
+                  <TextBlock Classes="hint mono" Text="{Binding AddedText}" TextWrapping="NoWrap" IsVisible="{Binding HasAdded}" Foreground="{arc:ArcDesignTokenResource Success}" />
+                  <TextBlock Classes="hint mono" Text="{Binding RemovedText}" TextWrapping="NoWrap" IsVisible="{Binding HasRemoved}" Foreground="{arc:ArcDesignTokenResource Danger}" />
+                </StackPanel>
+                <TextBlock Classes="hint" TextWrapping="NoWrap" IsVisible="{Binding HasFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
+                           Text="{Binding Failed, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=WorkGroupFailed}" />
               </StackPanel>
-              <TextBlock Classes="hint" TextWrapping="NoWrap" IsVisible="{Binding HasFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
-                         Text="{Binding Failed, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=WorkGroupFailed}" />
-            </StackPanel>
-          </Grid>
-        </ui:PlainButton>
+            </Grid>
+          </ui:PlainButton>
+          <!-- 实时 ticker(03 §13):进行中且收起时才有,否则 Ticker 是 null、这里什么都不挂 -->
+          <ContentControl Content="{Binding Ticker}" Margin="24,0,0,2" IsTabStop="False" />
+        </StackPanel>
+      </DataTemplate>
+      <!-- ticker 视口:最近 ≤ 5 步的上滑文字流。行内容是固定槽位(TickerLineViewModel),由下面的行模板画 -->
+      <DataTemplate DataType="vm:ToolRunTicker">
+        <ui:NcwWorkTicker Spacing="1" />
+      </DataTemplate>
+      <!-- ticker 的一行:状态符号 | 动词 | 目标(等宽,换行时上滚,活跃时扫光)。成功是淡淡的对勾,失败标红,进行中转圈;设备断开(Unknown)什么都不画 -->
+      <DataTemplate DataType="vm:TickerLineViewModel">
+        <Grid ColumnDefinitions="14,Auto,*" ColumnSpacing="6">
+          <Panel Width="14" Height="14" VerticalAlignment="Center">
+            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="11" IsVisible="{Binding IsRunning}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            <lucide:LucideIcon Kind="Check" Size="11" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            <lucide:LucideIcon Kind="X" Size="11" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}" />
+          </Panel>
+          <Panel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsRunning}"
+                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=active}" />
+            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsDone}"
+                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
+            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
+                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
+          </Panel>
+          <ui:NcwTickerText Grid.Column="2" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                            StepKey="{Binding StepKey}" AnimateUpdates="{Binding IsRunning}" Text="{Binding DisplayTarget}" />
+        </Grid>
       </DataTemplate>
       <!-- 思考块:默认折叠。标题三选一:流式中「思考中…」/ 有耗时「思考了 N 秒」/ 量不出耗时只写「思考」(不画假的「0 秒」)。
            只有透传载体、没有文字的思考块根本不进转录(TranscriptBuilder) -->

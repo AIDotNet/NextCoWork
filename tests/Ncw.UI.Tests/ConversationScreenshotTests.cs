@@ -137,6 +137,32 @@ public class ConversationScreenshotTests
         return stores;
     }
 
+    /// <summary>进行中的连续工具:6 个工具,c1–c5 已结束(c4 失败),c6 在跑,后面只有思考块——表头收起时下面是实时 ticker(03 §13)。</summary>
+    internal static ClientStores LiveTools()
+    {
+        var stores = Base("s-ncw-4");
+        Session(stores, "s-ncw-4",
+        [
+            User("u1", "把会话过滤抽成纯函数,改完跑测试再构建。"),
+            Assistant("a1", 8,
+                Text("先把现有实现读一遍。"),
+                Call("c1", "Read", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs\"}"),
+                Call("c2", "Grep", "{\"pattern\":\"SessionListQuery\",\"path\":\"/Users/token/code/NextCoWork/src\"}"),
+                Call("c3", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/SessionListQuery.cs\",\"old_string\":\"return sessions;\",\"new_string\":\"return sessions\\n    .Where(s => !s.Archived);\"}"),
+                Call("c4", "Bash", "{\"command\":\"dotnet build NextCoWork.slnx\"}"),
+                Call("c5", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs\",\"old_string\":\"x\",\"new_string\":\"y\"}"),
+                Call("c6", "Bash", "{\"command\":\"dotnet test tests/Ncw.Client.Tests --no-build\"}")),
+            ToolResults("r1", 7,
+                Result("c1", "(file contents)"),
+                Result("c2", "src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs:41"),
+                Result("c3", "Edited 1 location"),
+                Result("c4", "error CS1061: 'DeviceLink' does not contain a definition for 'UpdateStores'\nBuild FAILED.", isError: true),
+                Result("c5", "Edited 1 location")),
+        ], activeRunId: "run-4");
+        Run(stores, "run-4", "s-ncw-4", v => v with { Thinking = v.Thinking.Add("a2", "构建失败了,先看是哪一行。") });
+        return stores;
+    }
+
     internal static ClientStores Approvals()
     {
         var stores = Base("s-ncw-1");
@@ -456,6 +482,33 @@ public class ConversationScreenshotTests
         tools["c2"].IsExpanded = true;
         Dispatch();
         Snapshot(window, "tools", width, dark);
+    }
+
+    /// <summary>实时 ticker(03 §13):进行中且表头收起时,表头下面是最近 5 步;展开后 ticker 卸载,看完整步骤。</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Matrix))]
+    public void A_live_tool_run_shows_the_ticker_while_collapsed(int width, bool dark)
+    {
+        var (window, _, vm) = Render(LiveTools(), width, dark);
+
+        var group = vm.Conversation.Rows.OfType<ToolRunGroupRowViewModel>().Single();
+        Assert.Equal((6, 1, true, true), (group.Tools, group.Failed, group.IsActive, group.ShowsTicker));
+        var ticker = Assert.IsAssignableFrom<Ncw.Client.ViewModels.ITickerSource>(group.Ticker);
+        Assert.Equal(5, ticker.VisibleCount);
+
+        // 视口里挂着 5 行:最近 5 步(c2–c6),最新的在最下面
+        var viewport = window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwWorkTicker>().Single();
+        Assert.Equal(["call:c2", "call:c3", "call:c4", "call:c5", "call:c6"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
+        Assert.True(viewport.Bounds.Height > 0);
+        Assert.Equal(5, window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
+        Snapshot(window, "tools-live", width, dark, last: false);
+
+        // 展开:ticker 卸载(看完整的步骤列表),表头恢复「正在 xxx · 第 N 个操作」
+        group.IsExpanded = true;
+        Dispatch();
+        Assert.Null(group.Ticker);
+        Assert.Empty(window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwWorkTicker>());
+        Snapshot(window, "tools-live-expanded", width, dark);
     }
 
     [AvaloniaTheory]

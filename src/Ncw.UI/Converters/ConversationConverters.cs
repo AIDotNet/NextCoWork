@@ -599,6 +599,12 @@ public sealed class ToolRunTextConverter : IValueConverter
             return NcwTexts.Format(kind, target.Length > 0 ? target : active.Name);
         }
 
+        return Summary(row);
+    }
+
+    /// <summary>各类工具的个数(「读取 2 个文件，运行 1 条命令」),不含「当前动作」。</summary>
+    public static string Summary(Ncw.Client.Transcript.ToolRunGroupRow row)
+    {
         var parts = new List<string>(5);
         void Add(int count, NcwTextKind kind)
         {
@@ -618,6 +624,53 @@ public sealed class ToolRunTextConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is Ncw.Client.Transcript.ToolRunGroupRow row ? Text(row) : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>连续工具分组表头只要个数的那一句(ticker 显示时当前动作由 ticker 说,表头不重复)。绑定 <c>Row</c>。</summary>
+public sealed class ToolRunSummaryConverter : IValueConverter
+{
+    public static readonly ToolRunSummaryConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Ncw.Client.Transcript.ToolRunGroupRow row ? ToolRunTextConverter.Summary(row) : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>
+/// 实时 ticker 一行的动词:「正在读取」/「已读取」。绑定 <c>Kind</c>,<c>ConverterParameter</c> = <c>active</c>(进行时)或 <c>done</c>(完成时)。
+/// 两个文字块靠 <c>IsRunning</c> 互斥显示,所以转换器只看种类。
+/// </summary>
+public sealed class TickerVerbConverter : IValueConverter
+{
+    public static readonly TickerVerbConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not Ncw.Client.Transcript.ToolKind kind)
+        {
+            return null;
+        }
+
+        var active = parameter is "active";
+        return NcwTexts.Get((kind, active) switch
+        {
+            (Ncw.Client.Transcript.ToolKind.Read, true) => NcwTextKind.TickerReadActive,
+            (Ncw.Client.Transcript.ToolKind.Read, false) => NcwTextKind.TickerReadDone,
+            (Ncw.Client.Transcript.ToolKind.Edit, true) => NcwTextKind.TickerEditActive,
+            (Ncw.Client.Transcript.ToolKind.Edit, false) => NcwTextKind.TickerEditDone,
+            (Ncw.Client.Transcript.ToolKind.Write, true) => NcwTextKind.TickerWriteActive,
+            (Ncw.Client.Transcript.ToolKind.Write, false) => NcwTextKind.TickerWriteDone,
+            (Ncw.Client.Transcript.ToolKind.Command, true) => NcwTextKind.TickerCommandActive,
+            (Ncw.Client.Transcript.ToolKind.Command, false) => NcwTextKind.TickerCommandDone,
+            (Ncw.Client.Transcript.ToolKind.Search, true) => NcwTextKind.TickerSearchActive,
+            (Ncw.Client.Transcript.ToolKind.Search, false) => NcwTextKind.TickerSearchDone,
+            (_, true) => NcwTextKind.TickerOtherActive,
+            _ => NcwTextKind.TickerOtherDone,
+        });
+    }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

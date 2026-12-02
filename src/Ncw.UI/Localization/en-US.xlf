@@ -460,6 +460,18 @@
     <unit id="ToolRunActiveCommand"><segment><source>Running {0}</source><target state="final">Running {0}</target></segment></unit>
     <unit id="ToolRunActiveSearch"><segment><source>Searching {0}</source><target state="final">Searching {0}</target></segment></unit>
     <unit id="ToolRunActiveOther"><segment><source>Calling {0}</source><target state="final">Calling {0}</target></segment></unit>
+    <unit id="TickerReadActive"><segment><source>Reading</source><target state="final">Reading</target></segment></unit>
+    <unit id="TickerReadDone"><segment><source>Read</source><target state="final">Read</target></segment></unit>
+    <unit id="TickerEditActive"><segment><source>Editing</source><target state="final">Editing</target></segment></unit>
+    <unit id="TickerEditDone"><segment><source>Edited</source><target state="final">Edited</target></segment></unit>
+    <unit id="TickerWriteActive"><segment><source>Writing</source><target state="final">Writing</target></segment></unit>
+    <unit id="TickerWriteDone"><segment><source>Wrote</source><target state="final">Wrote</target></segment></unit>
+    <unit id="TickerCommandActive"><segment><source>Running</source><target state="final">Running</target></segment></unit>
+    <unit id="TickerCommandDone"><segment><source>Ran</source><target state="final">Ran</target></segment></unit>
+    <unit id="TickerSearchActive"><segment><source>Searching</source><target state="final">Searching</target></segment></unit>
+    <unit id="TickerSearchDone"><segment><source>Searched</source><target state="final">Searched</target></segment></unit>
+    <unit id="TickerOtherActive"><segment><source>Working on</source><target state="final">Working on</target></segment></unit>
+    <unit id="TickerOtherDone"><segment><source>Worked on</source><target state="final">Worked on</target></segment></unit>
     <unit id="ToolRunProgress"><segment><source>action {0}</source><target state="final">action {0}</target></segment></unit>
     <unit id="ThinkingLow"><segment><source>Thinking: low</source><target state="final">Thinking: low</target></segment></unit>
     <unit id="ThinkingMax"><segment><source>Thinking: max</source><target state="final">Thinking: max</target></segment></unit>

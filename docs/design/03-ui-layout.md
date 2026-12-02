@@ -1170,7 +1170,8 @@ Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
 | 发送 ↔ 停止 ↔ 加载 | 在已有的 `ShowMotion=Grow` + `Fast`(§9.4)上加图标换位;不另写 `Transitions` | 同现有 |
 | 实时状态条出现 / 消失 | `ShowMotion` **不用**(转录行规则 §9.2.7);状态条是助手行内的元素,随行的 `Arrive` 出现,消失时随流式结束的重新派生 | — |
 
-时长和缓动全部取 `NcwMotion` 的档位与 `EnterEasing` / `ExitEasing`,代码里不写毫秒数字(上面的毫秒数是现有档位的换算,不是新增常量)。
+时长和缓动尽量取 `NcwMotion` 的档位与 `EnterEasing` / `ExitEasing`(减弱级别的 120 ms 就是 `Instant` 档,聚焦描边 / 悬停淡入同理)。
+ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名常量**:换行淡入淡出 210 ms、流式追加的尾巴展开 150 ms、位移 5.5 px、扫光 2.0 s + 停顿 0.7 s——这些是从 Octopus 带过来的手感,不另造档位。
 
 ### 13.7 没做的
 

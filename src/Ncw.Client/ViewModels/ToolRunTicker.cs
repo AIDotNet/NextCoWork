@@ -40,6 +40,16 @@ public sealed partial class TickerLineViewModel : ObservableObject
 
     [ObservableProperty] public partial ToolRowStatus Status { get; set; }
 
+    /// <summary>显示的目标:文件只取文件名,命令 / 其他是第一行;没有目标时退回工具名(和表头的「当前动作」同一条规则)。</summary>
+    public string DisplayTarget
+    {
+        get
+        {
+            var target = ToolRunGroupRowViewModel.TargetNameOf(Kind, Target);
+            return target.Length > 0 ? target : Name;
+        }
+    }
+
     /// <summary>只有 Running 才转圈 / 扫光;Unknown(设备断开)和 Interrupted 都不算(规则 7)。</summary>
     public bool IsRunning => Status == ToolRowStatus.Running;
 
@@ -73,6 +83,12 @@ public sealed partial class TickerLineViewModel : ObservableObject
         IsVisible = false;
         StepKey = null;
     }
+
+    partial void OnKindChanged(ToolKind value) => OnPropertyChanged(nameof(DisplayTarget));
+
+    partial void OnNameChanged(string value) => OnPropertyChanged(nameof(DisplayTarget));
+
+    partial void OnTargetChanged(string value) => OnPropertyChanged(nameof(DisplayTarget));
 
     partial void OnStatusChanged(ToolRowStatus value)
     {

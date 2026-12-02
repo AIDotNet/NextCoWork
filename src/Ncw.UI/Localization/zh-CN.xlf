@@ -460,6 +460,18 @@
     <unit id="ToolRunActiveCommand"><segment><source>Running {0}</source><target state="translated">正在运行 {0}</target></segment></unit>
     <unit id="ToolRunActiveSearch"><segment><source>Searching {0}</source><target state="translated">正在搜索 {0}</target></segment></unit>
     <unit id="ToolRunActiveOther"><segment><source>Calling {0}</source><target state="translated">正在调用 {0}</target></segment></unit>
+    <unit id="TickerReadActive"><segment><source>Reading</source><target state="translated">正在读取</target></segment></unit>
+    <unit id="TickerReadDone"><segment><source>Read</source><target state="translated">已读取</target></segment></unit>
+    <unit id="TickerEditActive"><segment><source>Editing</source><target state="translated">正在编辑</target></segment></unit>
+    <unit id="TickerEditDone"><segment><source>Edited</source><target state="translated">已编辑</target></segment></unit>
+    <unit id="TickerWriteActive"><segment><source>Writing</source><target state="translated">正在写入</target></segment></unit>
+    <unit id="TickerWriteDone"><segment><source>Wrote</source><target state="translated">已写入</target></segment></unit>
+    <unit id="TickerCommandActive"><segment><source>Running</source><target state="translated">正在运行</target></segment></unit>
+    <unit id="TickerCommandDone"><segment><source>Ran</source><target state="translated">已运行</target></segment></unit>
+    <unit id="TickerSearchActive"><segment><source>Searching</source><target state="translated">正在搜索</target></segment></unit>
+    <unit id="TickerSearchDone"><segment><source>Searched</source><target state="translated">已搜索</target></segment></unit>
+    <unit id="TickerOtherActive"><segment><source>Working on</source><target state="translated">正在处理</target></segment></unit>
+    <unit id="TickerOtherDone"><segment><source>Worked on</source><target state="translated">已处理</target></segment></unit>
     <unit id="ToolRunProgress"><segment><source>action {0}</source><target state="translated">第 {0} 个操作</target></segment></unit>
     <unit id="ThinkingLow"><segment><source>Thinking: low</source><target state="translated">思考:低</target></segment></unit>
     <unit id="ThinkingMax"><segment><source>Thinking: max</source><target state="translated">思考:最大</target></segment></unit>

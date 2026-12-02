@@ -178,7 +178,7 @@ public sealed partial class ToolRunGroupRowViewModel(ToolRunGroupRow row, bool e
     {
         get
         {
-            if (!Row.Live || IsExpanded)
+            if (!ShowsTicker)
             {
                 return null;
             }
@@ -192,6 +192,12 @@ public sealed partial class ToolRunGroupRowViewModel(ToolRunGroupRow row, bool e
             return _ticker;
         }
     }
+
+    /// <summary>ticker 在显示:这一串进行中且表头收起。显示时表头只写个数(当前动作由 ticker 说),不写「第 N 个操作」。</summary>
+    public bool ShowsTicker => Row.Live && !IsExpanded;
+
+    /// <summary>表头右侧的「第 N 个操作」:有当前动作、ticker 没在显示时才有。</summary>
+    public bool ShowsProgress => IsActive && !ShowsTicker;
 
     protected override void OnRowUpdated() => _ticker?.Sync(Row.Steps);
 
@@ -232,6 +238,8 @@ public sealed partial class ToolRunGroupRowViewModel(ToolRunGroupRow row, bool e
 
     partial void OnIsExpandedChanged(bool value)
     {
+        OnPropertyChanged(nameof(ShowsTicker));
+        OnPropertyChanged(nameof(ShowsProgress));
         OnPropertyChanged(nameof(Ticker));
         toggled(Key, value);
     }
