@@ -255,6 +255,7 @@ public class MobileScreenshotTests : IDisposable
         var hold = Descendants<NcwHoldButton>(h.Window).Single();
         Assert.True(hold.IsEffectivelyVisible);
         Assert.True(hold.IsDangerous);
+        Assert.All(Descendants<StackPanel>(h.Window).Where(p => p.Classes.Contains("pointerOnly")), p => Assert.False(p.IsEffectivelyVisible));
         Assert.False(h.Mobile.FindControl<Grid>("TabBarHost")!.IsVisible);
         Snapshot(h, "session-approval", width, dark);
 

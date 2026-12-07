@@ -117,6 +117,8 @@
     <unit id="Retry"><segment><source>Try again</source><target state="translated">重试</target></segment></unit>
     <unit id="MsgCopy"><segment><source>Copy</source><target state="translated">复制</target></segment></unit>
     <unit id="MsgCopied"><segment><source>Copied</source><target state="translated">已复制</target></segment></unit>
+    <unit id="MsgExpand"><segment><source>Show more</source><target state="translated">展开全文</target></segment></unit>
+    <unit id="MsgCollapse"><segment><source>Show less</source><target state="translated">收起</target></segment></unit>
     <unit id="MsgEdit"><segment><source>Edit message</source><target state="translated">编辑消息</target></segment></unit>
     <unit id="MsgBranch"><segment><source>Branch from here</source><target state="translated">从这里分支</target></segment></unit>
     <unit id="MsgDeleteTurn"><segment><source>Delete this turn</source><target state="translated">删除这一轮</target></segment></unit>

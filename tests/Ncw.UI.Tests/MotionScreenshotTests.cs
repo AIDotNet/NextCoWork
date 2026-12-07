@@ -575,4 +575,66 @@ public class MotionScreenshotTests : IDisposable
         Assert.Equal(ArcMotionLevel.Reduced, NcwMotion.EffectiveLevel(page));
         Snapshot(window, "appearance", 1200, true);
     }
+
+    // ───────────────────────── 实时 ticker(docs/design/03 §13.4 / §13.8) ─────────────────────────
+
+    private static void AppendLiveStep(ClientStores stores, string callId, string target) =>
+        ConversationFixtures.Run(stores, "run-4", "s-ncw-4", v => v with
+        {
+            Tools = v.Tools
+                .SetItem("c6", new ToolCallView("c6", "Bash", "{\"command\":\"dotnet test tests/Ncw.Client.Tests --no-build\"}", Ncw.Client.Stores.ToolCallStatus.Done, "Passed!", null))
+                .SetItem(callId, new ToolCallView(callId, "Read", $"{{\"file_path\":\"/Users/token/code/NextCoWork/{target}\"}}", Ncw.Client.Stores.ToolCallStatus.Running, null, null)),
+        });
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Matrix))]
+    public void The_live_tool_ticker_ends_in_the_same_state_at_every_motion_level(int width, bool dark, UiMotionLevel level)
+    {
+        NcwMotion.Apply(level);
+        var stores = ConversationScreenshotTests.LiveTools();
+        var (window, _, vm) = Render(stores, width, dark);
+
+        var viewport = window.GetVisualDescendants().OfType<NcwWorkTicker>().Single();
+        var initialHeight = viewport.Bounds.Height;
+        Assert.True(initialHeight > 0);
+
+        AppendLiveStep(stores, "c7", "src/Ncw.UI/Controls/NcwWorkTicker.cs");
+        Advance(900);
+
+        var group = vm.Conversation.Rows.OfType<ToolRunGroupRowViewModel>().Single();
+        var ticker = Assert.IsAssignableFrom<ITickerSource>(group.Ticker);
+        Assert.Equal(5, ticker.VisibleCount);
+        Assert.Equal(["call:c3", "call:c4", "call:c5", "call:c6", "call:c7"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
+        Assert.False(viewport.IsRunning);
+        Assert.Equal(0, viewport.RemainingShift, 3);
+        Assert.Equal(initialHeight, viewport.Bounds.Height, 0.5);
+        Snapshot(window, $"ticker-settled-{level.ToString().ToLowerInvariant()}", width, dark);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1200, true)]
+    [InlineData(1200, false)]
+    public void The_live_tool_ticker_slide_can_be_captured_mid_flight(int width, bool dark)
+    {
+        NcwMotion.Apply(UiMotionLevel.Full);
+        var stores = ConversationScreenshotTests.LiveTools();
+        var (window, _, _) = Render(stores, width, dark);
+
+        var viewport = window.GetVisualDescendants().OfType<NcwWorkTicker>().Single();
+        var heightBefore = viewport.Bounds.Height;
+
+        AppendLiveStep(stores, "c7", "src/Ncw.UI/Controls/NcwWorkTicker.cs");
+        Advance(80);
+
+        Assert.True(viewport.IsRunning);
+        Assert.InRange(viewport.RemainingShift, 0.05, 0.95);
+        Assert.True(viewport.IsExitVisible(0));
+        Assert.Equal(heightBefore, viewport.Bounds.Height, 0.5); // 布局高度一步到位(§13.4)
+        Snapshot(window, "ticker-mid", width, dark);
+
+        Advance(1200);
+        Assert.False(viewport.IsRunning);
+        Assert.Equal(0, viewport.RemainingShift, 3);
+        Assert.False(viewport.IsExitVisible(0));
+    }
 }

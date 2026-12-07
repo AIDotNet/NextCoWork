@@ -17,8 +17,8 @@ namespace Ncw.UI.Controls;
 /// </summary>
 public partial class NcwThinkingView : UserControl
 {
-    /// <summary>正文框的最大高度(转录的高度估算也按它封顶,见 <c>TranscriptHeights</c>)。</summary>
-    public const double MaxBodyHeight = 240;
+    /// <summary>正文框的最大高度(转录的高度估算也按它封顶,见 <c>TranscriptHeights</c>;与 Octopus 思考区一致,03 §13.2)。</summary>
+    public const double MaxBodyHeight = 220;
 
     /// <summary>一块最多这么多字;更长的段落在这附近找空白或标点切开(切点处会多一个换行,思考是辅助信息,可以接受)。</summary>
     internal const int MaxChunk = 1000;

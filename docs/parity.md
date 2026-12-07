@@ -320,7 +320,8 @@ D16:构建发布脚本用 C# 重写,只给开发和 CI 用(AGENTS.md §1、§6)�
 | 出现 / 消失 / 到达 / 运行中指示 | UI `NcwMotion`(`Arrive` / `Leave` / `IsPresent` / `ShowMotion` / `ArriveOnAttach` / `Busy`) | `MotionTests`、`MotionScreenshotTests`(新行到达只给新追加的行) | 新增 | 转录里被删除的行没有退出动画(虚拟化列表) |
 | 左右栏滑动、右侧检查器抽屉(< 1440) | UI `DesktopShell`;Client `ShellViewModel.IsInspectorNarrow / IsInspectorDrawerOpen` | `MotionScreenshotTests`(滑出 / 滑入 / 中途反向 / 缩窗口不播放 / 抽屉与遮罩 / 检查器抽屉) | 新增 | 与旧设计的差异:03 §1 原来写「1024–1440 抽屉还没有实现」,现在实现了 |
 | 手机标签淡入、再点已选中的标签回根页、扫码有效期按界面语言 | UI `MobileShell`、`ClockTimeConverter` | `MotionMobileTests` | 新增 / 缺陷修复 | 页面推入 / 弹出、手势返回是 Arc `NavigationStack` 自带,真机手感待验证 |
-| 真窗口动效冒烟 | `tools/MotionSmoke`(开发用) | 手动运行;不进 CI | 新增 | 只在 macOS 上验证过 |
+| 对话界面 Octopus 视觉与动效(实时 ticker、长消息折叠、纯文字工作区与 1.5px 左轨、diff 底色、条带审批/错误、输入框与起步建议动效) | Core `TickerShift`;Client `ToolRunGroupRow.Recent / Live`、`ToolRunTicker`、`UserRowViewModel.IsExpanded`;UI `NcwWorkTicker`、`NcwTickerText`、`NcwExpandableContent`、`NcwTextShimmer`、`NcwThinkingView`、`TranscriptList`、`ToolCard`、`InteractionCard`、`ComposerView`、`ConversationView` | `TickerShiftTests`、`ToolRunTickerTests`、`TickerMotionTests`、`OctopusConversationUiTests`、`ComposerMenuUiTests`、`ConversationScreenshotTests`、`MotionScreenshotTests`、`MobileScreenshotTests` | 新增 | 设计见 [03 §13](design/03-ui-layout.md#13-对话界面采用-octopus-的视觉与动效2026-12);不迁 Octopus 块流数据模型,ticker 布局高度一步到位;未做项列在 03 §13.7;未与运行中的 Octopus 桌面端并排目视比对 |
+| 真窗口动效冒烟 | `tools/MotionSmoke`(开发用,含展开/收起、左右栏、设置覆盖层与实时 ticker) | 手动运行;不进 CI | 新增 | 只在 macOS 上验证过 |
 
 ## 启动与加载(2.x `shared/domain/bootstrap.ts`、`renderer/views/MigrationGate.tsx` + `migration-release.ts`、`shell/AppSkeleton.tsx` → 3.0 `Ncw.Core/Domain/StartupProgress.cs` + `Ncw.Client` 启动事实 + `Ncw.UI` 启动加载界面)
 

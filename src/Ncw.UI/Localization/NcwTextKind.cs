@@ -126,6 +126,8 @@ public enum NcwTextKind
     Retry,
     MsgCopy,
     MsgCopied,
+    MsgExpand,
+    MsgCollapse,
     MsgEdit,
     MsgBranch,
     MsgDeleteTurn,

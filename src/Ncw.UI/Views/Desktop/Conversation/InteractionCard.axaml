@@ -15,7 +15,7 @@
   -->
   <UserControl.Styles>
     <!-- 手机(触控)模式:只显示「拒绝 + 长按允许」,桌面的按钮行藏起来;从收件箱定位过来的卡片加一圈强调色边框 -->
-    <Style Selector=":is(UserControl).touch WrapPanel.pointerOnly"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).touch StackPanel.pointerOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="StackPanel.touchOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).touch StackPanel.touchOnly"><Setter Property="IsVisible" Value="True" /></Style>
   </UserControl.Styles>
@@ -66,11 +66,13 @@
                 <ItemsControl ItemsSource="{Binding PreviewLines}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:DiffLine">
-                      <Grid ColumnDefinitions="14,*">
-                        <TextBlock Classes="mono" HorizontalAlignment="Center" Text="+" IsVisible="{Binding IsAdded}" Foreground="{arc:ArcDesignTokenResource Success}" />
-                        <TextBlock Classes="mono" HorizontalAlignment="Center" Text="−" IsVisible="{Binding IsRemoved}" Foreground="{arc:ArcDesignTokenResource Danger}" />
-                        <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
-                      </Grid>
+                      <Border Classes="diffLine" Classes.add="{Binding IsAdded}" Classes.remove="{Binding IsRemoved}">
+                        <Grid ColumnDefinitions="14,*">
+                          <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="+" IsVisible="{Binding IsAdded}" />
+                          <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="−" IsVisible="{Binding IsRemoved}" />
+                          <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
+                        </Grid>
+                      </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>

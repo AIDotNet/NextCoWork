@@ -23,17 +23,77 @@
       <Setter Property="Padding" Value="10,3" />
     </Style>
     <Style Selector="Border.starterBox">
+      <Setter Property="arc:ArcMotion.Tracks" Value="True" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
       <Setter Property="CornerRadius" Value="999" />
+    </Style>
+    <Style Selector="Border.starterBox:motion-full, Border.starterBox:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="BorderBrush" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.starterBox:pointerover">
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
     </Style>
     <Style Selector="ui|PlainButton.starter">
       <Setter Property="Padding" Value="12,6" />
       <Setter Property="CornerRadius" Value="999" />
     </Style>
+    <Style Selector="ui|PlainButton.starter:motion-full">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ui|PlainButton.starter:motion-full:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
     <Style Selector="ui|PlainButton.starter TextBlock">
       <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="ui|PlainButton.starter:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+    <!-- 待办行样式(Octopus 的 taskRow / taskRail / taskTitle,全部用 Arc token,03 §13.2) -->
+    <Style Selector="Border.todoRow">
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.todoRow.active">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+    </Style>
+    <Style Selector="Border.todoRail">
+      <Setter Property="Width" Value="2.5" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.todoRail.active">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+    </Style>
+    <Style Selector="Border.todoRail.done">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Success}" />
+    </Style>
+    <Style Selector="TextBlock.todoTitle">
+      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.todoTitle.active">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.todoTitle.done">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+      <Setter Property="Opacity" Value="0.78" />
     </Style>
   </UserControl.Styles>
   <Grid x:Name="Root" RowDefinitions="Auto,*,Auto,Auto">
@@ -90,12 +150,12 @@
       <!-- 转录:虚拟化,模板与 ScrollViewer 封装在 TranscriptList 中(与子代理只读转录共用) -->
       <conv:TranscriptList x:Name="TranscriptHost" ItemsSource="{Binding Rows}" />
 
-      <!-- 不在底部时的「回到最新」 -->
-      <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12"
-                    Variant="Secondary" Click="OnJumpToLatest">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <lucide:LucideIcon Kind="ArrowDown" Size="14" VerticalAlignment="Center" />
-          <TextBlock Text="{l:NcwText JumpToLatest}" />
+      <!-- 不在底部时的「回到最新」(Octopus 紧凑胶囊规格,03 §13.2) -->
+      <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"
+                    Variant="Secondary" Size="Small" Click="OnJumpToLatest">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <lucide:LucideIcon Kind="ArrowDown" Size="12" VerticalAlignment="Center" />
+          <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText JumpToLatest}" VerticalAlignment="Center" />
         </StackPanel>
       </ui:NcwButton>
     </Panel>
@@ -148,9 +208,11 @@
               <TextBlock Grid.Column="1" Text="{l:NcwText Todos}" FontWeight="SemiBold" VerticalAlignment="Center" />
               <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Current}" />
               <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Classes="hint" VerticalAlignment="Center">
-                  <Run Text="{Binding Completed}" /><Run Text=" / " /><Run Text="{Binding Total}" />
-                </TextBlock>
+                <Border Padding="6,1" CornerRadius="999" Background="{arc:ArcDesignTokenResource AccentSubtle}" VerticalAlignment="Center">
+                  <TextBlock Classes="mono" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center">
+                    <Run Text="{Binding Completed}" /><Run Text=" / " /><Run Text="{Binding Total}" />
+                  </TextBlock>
+                </Border>
                 <lucide:LucideIcon Classes="chevronDown" Classes.open="{Binding IsExpanded}" Kind="ChevronDown" Size="12" VerticalAlignment="Center"
                                    Foreground="{arc:ArcDesignTokenResource TextMuted}" />
               </StackPanel>
@@ -160,14 +222,18 @@
           <ItemsControl ItemsSource="{Binding Items}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:TodoRowView">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="0,2">
-                  <Panel Width="14" VerticalAlignment="Top" Margin="0,2,0,0">
-                    <lucide:LucideIcon Kind="CircleCheck" Size="14" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" />
-                    <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource Accent}" />
-                    <lucide:LucideIcon Kind="Circle" Size="14" IsVisible="{Binding IsPending}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-                  </Panel>
-                  <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
-                </Grid>
+                <Border Classes="todoRow" Classes.active="{Binding IsActive}" Margin="0,1">
+                  <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="7">
+                    <Border Grid.Column="0" Classes="todoRail" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}" />
+                    <Panel Grid.Column="1" Width="14" VerticalAlignment="Center">
+                      <lucide:LucideIcon Kind="CircleCheck" Size="13" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" />
+                      <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="13" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                      <lucide:LucideIcon Kind="Circle" Size="12" IsVisible="{Binding IsPending}" Opacity="0.55" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                    </Panel>
+                    <TextBlock Grid.Column="2" Classes="todoTitle" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}"
+                               Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

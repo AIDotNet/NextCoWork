@@ -86,6 +86,9 @@ public sealed partial class UserRowViewModel(UserRow row, IReadOnlyList<ImageThu
     /// <summary>点了「删除这一轮」、等第二次确认。</summary>
     [ObservableProperty] public partial bool IsConfirmingDelete { get; set; }
 
+    /// <summary>长提问超过 8 行时默认折叠,展开与否是纯 UI 状态(docs/design/03 §13.2)。</summary>
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
+
     public string MessageId => Row.MessageId;
 
     public string Text => Row.Text;

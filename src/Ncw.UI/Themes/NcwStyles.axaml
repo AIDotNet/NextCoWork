@@ -90,14 +90,56 @@
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
-  <!-- 工具调用行的工具名;失败的工具名和目标变红(结果仍默认收起)。失败写在后面,同样特异度时后者胜出 -->
+  <!-- 工具调用行的工具名与纯文字工作区表头 / 步骤(Octopus 样式,03 §13.2)。失败写在后面,同样特异度时后者胜出 -->
+  <Style Selector="ui|PlainButton.workHeader:pointerover, ui|PlainButton.workHeader:pressed, ui|PlainButton.workStep:pointerover, ui|PlainButton.workStep:pressed">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="TextBlock.workTitle">
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+  </Style>
+  <Style Selector="ui|PlainButton.workHeader:pointerover TextBlock.workTitle">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+  </Style>
+  <Style Selector="ui|PlainButton.workHeader:pointerover TextBlock.workCounts">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+  </Style>
+  <Style Selector="ui|PlainButton.workHeader lucide|LucideIcon.chevron">
+    <Setter Property="Opacity" Value="0.65" />
+  </Style>
+  <Style Selector="ui|PlainButton.workHeader:pointerover lucide|LucideIcon.chevron">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
   <Style Selector="TextBlock.hint.toolName">
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
   </Style>
   <Style Selector="TextBlock.hint.toolTarget">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+  </Style>
+  <Style Selector="ui|PlainButton.workStep:pointerover TextBlock.hint.toolTarget">
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
   </Style>
   <Style Selector="TextBlock.hint.failed">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
+  </Style>
+  <Style Selector="ui|PlainButton.workStep:pointerover TextBlock.hint.toolTarget.failed">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
+  </Style>
+  <!-- 对话内 diff 行(ToolCard / InteractionCard 共用,03 §13.5:用 Arc token,不写十六进制) -->
+  <Style Selector="Border.diffLine">
+    <Setter Property="Padding" Value="6,1" />
+  </Style>
+  <Style Selector="Border.diffLine.add">
+    <Setter Property="Background" Value="{arc:ArcDesignTokenResource SuccessSubtle}" />
+  </Style>
+  <Style Selector="Border.diffLine.remove">
+    <Setter Property="Background" Value="{arc:ArcDesignTokenResource DangerSubtle}" />
+  </Style>
+  <Style Selector="Border.diffLine.add TextBlock.mono, Border.diffLine.add SelectableTextBlock.mono">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Success}" />
+  </Style>
+  <Style Selector="Border.diffLine.remove TextBlock.mono, Border.diffLine.remove SelectableTextBlock.mono">
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
   </Style>
   <Style Selector="TextBlock.mono">

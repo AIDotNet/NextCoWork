@@ -250,7 +250,7 @@ record ProjectAppearance(ProjectRef Ref, string? Icon, string? Color, string? Al
 - **思考块**:只有透传载体、没有文字的思考块(redacted / 加密推理条目,有的上游每一步都发一个)**不进转录**——此前每一个都画成一行「思考了 0 秒」、展开是空的。
   标题三选一:流式中「思考中…」、有耗时「思考了 N 秒」(耗时由 Agent 记,见 [08.01](08-agent-runtime/01-llm.md))、量不出耗时(旧消息)只写「思考」。
   **展开后的正文**(`NcwThinkingView`,2026-11):思考可能有几万字而且是流式长出来的,原来一个 `SelectableTextBlock` 装全文,每个增量整段重新排版(长会话里展开着流 16 KB 时每帧 40 多毫秒,随长度线性变慢)。现在:
-  - **限高** 240(`NcwThinkingView.MaxBodyHeight`),超出的在框里滚动;转录的高度估算同样封顶(`TranscriptHeights`,只量前 4000 字);
+  - **限高** 220(`NcwThinkingView.MaxBodyHeight`,与 Octopus 一致,见 §13.2),超出的在框里滚动;转录的高度估算同样封顶(`TranscriptHeights`,只量前 4000 字);
   - **只建看得见的**:正文按换行切成段落块(超过 1000 字的段落在附近的空白 / 标点处再切,切点多一个换行),放进虚拟化列表;
   - **增量**:新文字是旧文字的延续时只重切最后一块(替换最后一项、追加新项),前面的块不动;折叠着(看不见、不测量)时不切块,展开时一次补上;
   - **跟随**:流式中停在最新内容;用户往上翻(滚动位置往上变)就不再跟,翻回底部恢复;已结束的思考展开时从头显示。
@@ -621,6 +621,7 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 | 对话 · 工具卡片详情(diff 行 / 输出前几行) | `NcwCollapsible` | 展开状态在 `ToolRowViewModel.IsExpanded`(纯 UI 状态,按 key 对齐,数据更新不丢) |
 | 对话 · 思考块 | `NcwCollapsible` | 同上 |
 | 对话 · 待办面板的列表 | `NcwCollapsible` | 标题行现在有箭头 |
+| 对话 · 用户长消息(> 8 行折叠) | `NcwExpandableContent` | 封装 Arc `ExpandableContent`;展开状态在 `UserRowViewModel.IsExpanded`,容器回收换数据时立即落位不播动画,展开时暂停 `TranscriptFollow`(§13.2) |
 | 对话 · 审批 / 交互卡片的「回答没成功」提示行 | `NcwCollapsible` | 出现 / 消失带高度 |
 | 对话 · 待办 / 目标条 / 「已在另一台设备上处理」 | `ShowMotion=Rise` / `ArriveOnAttach=Rise` | 出现(淡入 + 6 px 上移);它们的高度变化不做动画(底部区域变高会让转录视口逐帧变化) |
 | 检查器 · Git 变更分组(冲突 / 暂存 / 未暂存 / 未跟踪) | `NcwSection` | |
@@ -662,9 +663,11 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 
 **状态过渡**:
 
-- **按钮**:`PlainButton` 悬停 / 按下底色渐变(`Instant`,关闭级别没有);Arc 的 `Button` 自带按下缩放与颜色过渡。
-- **运行中指示**:`NcwMotion.Busy`——加载图标旋转(0.9 s 一圈)、流式小圆点 / 会话行 / 标签页 / 侧边栏项目行的运行点呼吸(缩放 ≤ 1.25 + 明暗);减弱级别换成 Arc 的「忙」呼吸(只有明暗),关闭级别静止;离开界面 / 隐藏 / 滚出视口自动暂停。
-- **颜色**:状态点(`Border.dot`)和卡片状态描边(等待审批 / 失败)用 `Base` 档渐变。**未知(设备断开)不用颜色表达**:未知是旋转的加载图标(规则 7),和「已结束」(✓ / 灰点)是完全不同的视觉;颜色渐变只发生在 ok / warn / bad / mute 之间,所以不会出现「运行中 → 未知」时经过任何像「已结束」的中间色。
+- **按钮**:`PlainButton` 悬停 / 按下底色渐变(`Instant`,关闭级别没有);输入框工具行按钮与空会话起步建议按下缩放 0.97(仅完整级别,§13.6);Arc 的 `Button` 自带按下缩放与颜色过渡。
+- **输入框聚焦描边 / 消息工具条悬停**:聚焦描边 `BrushTransition`(`Fast`,完整 / 减弱);用户气泡与助手消息操作条悬停淡入(`Instant`,完整 / 减弱,§13.6)。
+- **实时 ticker 与思考单行预览**:连续工具分组运行中收起态显示 `NcwWorkTicker`(最多 5 行 `ArcSpring.Settle` 上滑,布局高度一步到位不逐帧改)+ `NcwTickerText`(换行上滚 / 流式尾巴展开 / `LiveLoop` 扫光,思考块折叠态流式预览共用);减弱仅短淡入淡出,关闭立即(§13.4 / §13.6)。
+- **运行中指示**:`NcwMotion.Busy`——加载图标旋转(0.9 s 一圈)、流式小圆点 / 会话行 / 标签页 / 侧边栏项目行的运行点呼吸(缩放 ≤ 1.25 + 明暗);助手流式状态条的扫光文字(`NcwTextShimmer`,Arc 按动效级别处理);减弱级别换成 Arc 的「忙」呼吸(只有明暗),关闭级别静止;离开界面 / 隐藏 / 滚出视口自动暂停。
+- **颜色**:状态点(`Border.dot`)、卡片状态描边(等待审批 / 失败)与审批 / 提问 / 错误条带(`Border.strip` 聚焦切换)用 `Base` 档渐变。**未知(设备断开)不用颜色表达**:未知是旋转的加载图标(规则 7),和「已结束」(✓ / 灰点)是完全不同的视觉;颜色渐变只发生在 ok / warn / bad / mute 之间,所以不会出现「运行中 → 未知」时经过任何像「已结束」的中间色。
 - **「长按允许」填充**:**故意是线性的**——填充就是手势的时钟(`HoldGesture` 的进度),加缓动会让条满的时刻和动作触发的时刻对不上,所以不走统一缓动;只有**回退**(松手早了 / 移出 / 取消)走统一的退出缓动,条平滑退回而不是瞬间归零(减弱 / 关闭立即归零)。
 - **箭头**:展开 / 收起的箭头是同一个图标旋转(`Fast` 档),不再是两个图标互换;只有完整级别旋转。
 - **模型选择器 / 下拉菜单**:Arc `DropdownMenu` / `Select` 自带。
@@ -687,11 +690,10 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 - **Headless 能推进动画时钟,也能抓动画中间帧**:Arc 的 `ManualFrameClock.Install()` 让动画只在 `Advance` 时走帧,所以单测可以停在「展开到一半」去断言高度 / 透明度 / 变换,并截图(`motion-*-half-*.png`),不靠 sleep。注意 Avalonia 自己的样式 `Transitions`(箭头旋转、按钮底色)走的是 Avalonia 的动画时钟,不受 `ManualFrameClock` 控制——那部分只断言「定义存在、只在完整 / 减弱级别启用」,截图里它们的中间状态不确定,所以**截图矩阵只在关闭 / 减弱级别下跑**,完整级别只截并断言 `NcwMotion` 驱动的中间帧。
 - **测试默认关闭动效**:`TestApp` 启动后 `NcwMotion.Apply(UiMotionLevel.Off)`,其它测试类收尾时也恢复到 Off(以前恢复到 Full);动效测试自己切到 Full + `ManualFrameClock`,结束恢复 Off。
 - 单测:`Ncw.Client.Tests/UiMotionTests`(级别解析、偏好相等 / 规范化 / JSON 往返 / 旧文件兼容 / 外观页读写 Store);`Ncw.UI.Tests/MotionTests`(档位 = Arc token、级别应用、`NcwCollapsible` 状态机、`Arrive` / `IsPresent` / `ShowMotion` / `Busy`、长按填充);`MotionScreenshotTests`(展开收起终态 × 四个断点 × 深浅 × 关闭 / 减弱,中间帧,新行到达只给新追加的行,左右栏滑动与反向,抽屉,设置覆盖层,外观页);`MotionMobileTests`(标签淡入、再点回根页、有效期格式);`Ncw.Desktop.Tests/SystemMotionProbeTests`。
-- **真窗口验证**(`tools/MotionSmoke`,开发用,不进 slnx;`dotnet run` 并指定项目 `tools/MotionSmoke`):在 macOS 上开真实窗口(真实 Skia / Metal 渲染和真实帧时钟),完整级别下记录动画期间每一帧的间隔,并用 `RenderTargetBitmap` 离屏截动画中间帧(不需要系统的屏幕录制权限)。本机(60 Hz)稳态结果:展开 / 收起一张工具卡、左侧区域滑出 / 滑入,帧间隔中位数 16.7 ms、p95 ≈ 17–18 ms、超过两帧(> 33 ms)的间隔为 0;机器负载高(其它项目在构建)时偶尔会有单次 50–150 ms 的卡顿,冒烟里只记录、不判失败。第一次展开(模板创建 / JIT)预热后不再卡。**目视流畅度只能由人来判断**——这里的结论是「没有掉帧」,不是「好看」;Windows / Linux 同一份代码,没有机器可测。
+- **真窗口验证**(`tools/MotionSmoke`,开发用,不进 slnx;`dotnet run` 并指定项目 `tools/MotionSmoke`):在 macOS 上开真实窗口(真实 Skia / Metal 渲染和真实帧时钟),完整级别下记录动画期间每一帧的间隔,并用 `RenderTargetBitmap` 离屏截动画中间帧(不需要系统的屏幕录制权限)。本机(60 Hz)稳态结果:展开 / 收起一张工具卡、左侧区域滑出 / 滑入、以及实时 ticker 连续上滑,帧间隔中位数 16.7 ms、p95 ≈ 17.9–18.6 ms、超过两帧(> 33 ms)的间隔为 0(ticker 上滑期间布局高度保持 89.0 px 不变,减弱 / 关闭终态一致);机器负载高(其它项目在构建)时偶尔会有单次 50–150 ms 的卡顿,冒烟里只记录、不判失败。第一次展开(模板创建 / JIT)预热后不再卡。**目视流畅度只能由人来判断**——这里的结论是「没有掉帧」,不是「好看」;Windows / Linux 同一份代码,没有机器可测。
 
 ### 9.7 没做的
 
-- 对话界面向 Octopus 靠拢的这一批动效(实时 ticker、审批卡解决后的渐变、chip 按压缩放、输入框聚焦描边等)见 §13.6,落地后并入上面的清单。
 - 审批卡片被处理后、转录里被删掉的行的退出动画(虚拟化列表里对已不在集合里的行做退出,要保留它的容器,代价和风险都大于收益)。
 - 待办 / 目标条 / 提示的**高度**动画(底部区域变高会让转录视口逐帧变化;现在只有淡入 + 上移)。
 - 设置侧栏导航 220 → 56 的收窄动画(随窗口宽度走)。
@@ -1110,13 +1112,15 @@ Octopus 的「时间线块流」(`Octopus` 设计 21)是为了解决它自己 `A
 | 项 | 采用方式 | 落点 |
 |---|---|---|
 | 实时 ticker(最近 ≤ 5 步的上滑文字流) | 移植,改名 `NcwWorkTicker` / `NcwTickerText` / `NcwTickerShift`;**布局高度一步到位**(§13.4),只动 `RenderTransform` / `Opacity` | `Ncw.UI/Controls` |
-| 工作区表头(标题 12.5 Medium、计数 12、失败、等待、等宽耗时、旋转箭头)+ 展开后 1.5px 左边框的纯文字步骤 | 采用 | `ToolRunGroupRow` 的模板、`ToolCard` |
-| 实时状态条(转圈 11 + 扫光文字 + 等宽耗时,`SurfaceMuted`、圆角 6、内边距 8,4) | 采用,取代助手行底部的「生成中……」圆点 | `AssistantRowViewModel` 模板 |
+| 工作区表头与展开步骤(`WorkGroupRow` / `ToolRunGroupRow` / `ToolCard`) | 纯文字表头(透明底,标题 `TextSecondary` Medium 悬停变 `Foreground`,计数 `TextMuted` 悬停变 `TextSecondary`,失败 `Danger`,改动量 `+N`/`−M`,旋转箭头);展开的虚拟化成员容器由 `TranscriptList` 按 `groupMember` 类画 1.5px `BorderSubtle` 左轨;工具行采用纯文字步骤样式(`toolName` Medium、`toolTarget` 等宽 `TextSecondary` 悬停变 `Foreground`,保留 §6/§5 要求的执行环境标识、打开文件按钮、失败摘要行);`ToolCard` 与 `InteractionCard` 的 diff 行加 `SuccessSubtle` / `DangerSubtle` 底色与 `Success` / `Danger` 前景 | `TranscriptList`、`ToolCard`、`InteractionCard`、`NcwStyles` |
+| 思考块(`ThinkingRow` / `NcwThinkingView`) | 折叠态流式预览换 `NcwTickerText`(拉伸 `*` 列,换行上滚 + 流式尾巴展开 + 扫光);展开正文 `NcwThinkingView` 限高 `220`、1.5px 左边框、字号 `TypeXS`、行高 `18`、`TextSecondary` | `TranscriptList`、`NcwThinkingView` |
+| 实时状态条(转圈 11 + 扫光文字,`SurfaceMuted`、圆角 6、内边距 8,4) | 采用,取代助手行底部的「生成中……」圆点(不画耗时,见 §13.6) | `AssistantRowViewModel` 模板 |
 | 错误提示:2px 左边框(`Danger`)的条带,不画卡片;压缩边界保留现有的分隔线(已经是纯文字);Octopus 的「停止原因」提示这里没有对应的行,不做 | 采用(错误);其余不改 | `ErrorRow` 模板、`NcwStyles` 的 `Border.strip` |
-| 审批 / 提问 / 计划 / 目标提案:左边 2px 条带,工具审批 `Warning`、其余 `AccentStrong`,从收件箱定位过来时换 `Accent` 加 `AccentSubtle` 淡底;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认和预览 | 采用条带(解决后渐隐见 §13.6,不做) | `InteractionCard`、`NcwStyles` 的 `Border.strip` |
-| 输入框工具行按钮按下缩放 0.97(Octopus 的 `composerChip`)。`chipChoice`(提问卡的选项 chip)不采用:这里的提问选项是单选行,不是 chip | 采用(工具行) | `ComposerView` |
-| 用户气泡(圆角 9、内边距 10,6、最宽 640、左外边距 28)+ 悬停操作条淡入 | 采用;工具条内容与确认删除逻辑不变(§6「消息工具条」) | 用户行模板 |
+| 审批 / 提问 / 计划 / 目标提案:左边 2px 条带,工具审批 `Warning`、其余 `AccentStrong`,从收件箱定位过来时换 `Accent` 加 `AccentSubtle` 淡底;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认和预览(预览里的 diff 行同 `ToolCard` 用 `SuccessSubtle` / `DangerSubtle`) | 采用条带(解决后渐隐见 §13.6,不做) | `InteractionCard`、`NcwStyles` 的 `Border.strip` |
+| 输入框工具行按钮按下缩放 0.97 + 胶囊圆角 `999` + 完全访问(`perm-full`)`WarningSubtle` 底色(Octopus 的 `composerChip` / `.danger`)。`chipChoice`(提问卡的选项 chip)不采用:这里的提问选项是单选行,不是 chip | 采用(工具行) | `ComposerView` |
+| 用户气泡(圆角 9、内边距 10,6、最宽 640、左外边距 28)+ 8 行折叠(`NcwExpandableContent`,封装 Arc `ExpandableContent`,展开状态在 `UserRowViewModel.IsExpanded`,展开时暂停 `TranscriptFollow`)+ 悬停操作条淡入 | 采用;工具条内容与确认删除逻辑不变(§6「消息工具条」) | `ArcWrappers`、用户行模板、`TranscriptHeights` |
 | 输入框:聚焦描边渐变。发送 / 停止 / 排队已经是三个并排的圆形按钮 + `ShowMotion=Grow`(§9.4),比 Octopus 的硬切更顺,**不改**;页脚等宽小字(遥测)暂不做 | 采用(聚焦描边) | `ComposerView` |
+| 空会话起步建议 / 「回到最新」 / 待办面板 | 起步建议胶囊补 `:motion-full` 按压缩放 0.97 与悬停描边渐变;「回到最新」采用 `Small` 紧凑按钮规格(`ArrowDown` 12 + `TypeXS`);待办面板补等宽进度比胶囊与进行中行左轨高亮(均用 Arc token) | `ConversationView` |
 | `SmoothCollapse` | **不采用**:`NcwCollapsible` 已覆盖,且带动效级别 | — |
 | `ThemeInputGlowOverlay` / `ThemeGlassBackdrop` / `ThemeMascotOverlay` | **不采用**:绑定 Octopus 的插件主题体系;3.0 没有这套 | — |
 | `@session` / `@agent` 令牌编辑 | **不采用**:Octopus 的多会话协作专有 | — |
@@ -1152,9 +1156,9 @@ Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
 |---|---|
 | `#DC2626`(失败、错误) | `Danger` |
 | `#16A34A`(新增、已解决摘要) | `Success` |
-| diff 行底色 `#1E22C55E` / `#1EEF4444` | `Success` / `Danger` 加透明度(`ArcDesignTokenResource` 取色后用 `Opacity` 画在底色层,不拼十六进制) |
+| diff 行底色 `#1E22C55E` / `#1EEF4444` | `SuccessSubtle` / `DangerSubtle`(Arc 现有 token,`Border.diffLine.add` / `.remove`,不拼十六进制) |
 | 拖放遮罩 `#184C6EF5`、阴影 `#24000000` | `AccentSubtle` / `ShadowFloating` |
-| `composerChip.danger` 的 `#4CD98200` | `Warning` 描边 |
+| `composerChip.danger` 的 `#4CD98200` | `WarningSubtle` 底色 + `Warning` 前景与描边 |
 | 字号 12 / 12.5 / 11.5 | `TypeSM` / `TypeSM` / `TypeXS` 的最近档(核对 token 实测值后定;不新增自定义字号) |
 
 ### 13.6 动效清单(新增,并入 §9.4)
@@ -1162,9 +1166,10 @@ Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
 | 位置 | 做法 | 级别 |
 |---|---|---|
 | ticker 上滑 / 行淡入淡出 | 见 §13.4 | 完整;减弱只淡入淡出 |
-| ticker 目标文字换行 / 流式追加 / 扫光 | 见 §13.4 | 完整;减弱只淡入淡出;关闭立即 |
+| ticker 目标文字换行 / 流式追加 / 扫光(工具分组 ticker + 思考块流式单行预览) | 见 §13.4 | 完整;减弱只淡入淡出;关闭立即 |
+| 用户气泡长文本 8 行折叠(`NcwExpandableContent`) | Arc `ExpandableContent` 自带平滑展开 / 收起(容器回收换数据时立即落位,不播动画) | Arc 按动效级别处理 |
 | 审批 / 提问卡解决后渐隐 | **不做**:解决后这一行直接从转录里删除(没有「已处理」摘要行可以渐变),虚拟化列表里对已删除的行做退出动画的代价和风险见 §9.7。条带自己的颜色变化(被定位 / 取消定位)有 `Standard` 档的渐变 | — |
-| 输入框工具行按钮按下 | 缩放 0.97,`Instant` 档,带上 `PlainButton` 悬停底色的渐变(自带的 `Transitions` 会被盖掉,所以一起写) | 仅完整 |
+| 输入框工具行按钮与空会话起步建议按下 | 缩放 0.97,`Instant` 档,带上 `PlainButton` 悬停底色渐变;起步建议外框加 `BorderBrush` 悬停渐变(`Instant`) | 缩放仅完整;颜色渐变完整 / 减弱 |
 | 用户气泡操作条悬停 | `Opacity` 0 → 0.88,`Instant` 档 | 完整 / 减弱 |
 | 输入框聚焦描边 | `BrushTransition`,`Fast` 档(此前是瞬时切换) | 完整 / 减弱 |
 | 发送 ↔ 停止 ↔ 排队 | 保持现有 `ShowMotion=Grow` + `Fast`(§9.4),不改 | 同现有 |
@@ -1183,7 +1188,7 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
 
 ### 13.8 测试与验证
 
-- 单测:`NcwTickerShift`(前后快照 → 上移行数:精确后缀匹配、增长 1→5、乱序完成、整批替换);`TranscriptBuilder` 的 `Recent`(顺序、最多 5 个、终态压过运行中、重放旧事件不回退、设备断开不带运行中);行视图模型按 key 原地更新。
-- 无头 UI 测试(`ManualFrameClock`):ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留。
-- 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`MotionScreenshotTests` 抓 ticker 中间帧(关闭 / 减弱级别矩阵,完整级别只断言 `NcwMotion` 驱动的量,同 §9.6)。
-- 真窗口:`tools/MotionSmoke` 在完整 / 减弱 / 关闭级别下核对终态一致,记录 ticker 动画期间的帧间隔。
+- 单测:`NcwTickerShift`(`TickerShiftTests`,前后快照 → 上移行数:精确后缀匹配、增长 1→5、乱序完成、整批替换);`TranscriptBuilder` 的 `Recent` / `Live`(顺序、最多 5 个、终态压过运行中、重放旧事件不回退、设备断开不带运行中);`ToolRunTickerTests`(槽位同步与原地更新)。
+- 无头 UI 测试(`ManualFrameClock`):`TickerMotionTests`(ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留);`OctopusConversationUiTests`(用户长消息 8 行折叠与暂停跟随、展开分组 1.5px 左轨、diff 底色、思考块 `NcwTickerText` 流式上滚与 220px 限高、空会话起步建议按压缩放、紧凑「回到最新」);`ComposerMenuUiTests`(聚焦描边渐变与工具行按压缩放)。
+- 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`MotionScreenshotTests` 抓 ticker 终态矩阵(关闭 / 减弱 × 4 宽 × 深浅)与完整级别中段帧截图(`motion-ticker-mid-*`,同 §9.6);`MobileScreenshotTests` 验证 360 / 390 / 430 宽触控会话页。
+- 真窗口:`tools/MotionSmoke` 在 macOS 60 Hz 真窗口实测通过(`ticker.frames` 56 帧、p50 16.7 ms、p95 18.5 ms、max 18.6 ms、> 33 ms 为 0、布局高度 89.0 px 恒定,完整 / 减弱 / 关闭终态一致,并留存 `ticker-slide-60/140/260ms.png` 中间帧)。

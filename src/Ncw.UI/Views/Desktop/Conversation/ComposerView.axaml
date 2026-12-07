@@ -28,8 +28,11 @@
         </Transitions>
       </Setter>
     </Style>
-    <!-- 工具行的按钮:次要文字色,悬停 / 打开时变成正文色 -->
-    <Style Selector="ui|PlainButton.tool"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" /></Style>
+    <!-- 工具行的按钮:胶囊圆角 999、次要文字色,悬停 / 打开时变成正文色(Octopus 的 composerChip,03 §13.2) -->
+    <Style Selector="ui|PlainButton.tool">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
     <Style Selector="ui|PlainButton.tool:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
     <Style Selector="ui|PlainButton.tool:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
     <!-- 工具行按钮按下缩放 0.97(03 §13.6,Octopus 的 composerChip):只在完整级别。这里的 Transitions 会盖掉 PlainButton 主题里悬停底色的那条,所以把它一起写上 -->
@@ -54,9 +57,16 @@
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
       <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- 权限按档位着色:询问是普通文字,自动是成功色,完全访问是警告色 -->
+    <!-- 权限按档位着色:询问是普通文字,自动是成功色,完全访问是警告色 + WarningSubtle 胶囊底色(Octopus 的 composerChip.danger) -->
     <Style Selector="ui|PlainButton.perm-auto, ui|PlainButton.perm-auto:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Success}" /></Style>
-    <Style Selector="ui|PlainButton.perm-full, ui|PlainButton.perm-full:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" /></Style>
+    <Style Selector="ui|PlainButton.perm-full">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource WarningSubtle}" />
+    </Style>
+    <Style Selector="ui|PlainButton.perm-full:pointerover">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource WarningSubtle}" />
+    </Style>
     <!-- 中等宽度:模型名短一些,思考只留刻度 -->
     <Style Selector=":is(UserControl).tight TextBlock.modelName"><Setter Property="MaxWidth" Value="120" /></Style>
     <Style Selector=":is(UserControl).tight TextBlock.thinkText"><Setter Property="IsVisible" Value="False" /></Style>

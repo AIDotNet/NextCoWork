@@ -18,6 +18,40 @@ public class NcwTextShimmer : TKCode.Arc.TextShimmer
     protected override Type StyleKeyOverride => typeof(TKCode.Arc.TextShimmer);
 }
 
+/// <summary>
+/// Arc 的多行折叠内容(超出 <c>Lines</c> 行时柔和淡出并显示展开 / 收起;容器回收换数据时立即落位,不播动画)。
+/// <see cref="Toggled"/> 只在当前数据上下文下的展开 / 收起变化时触发,屏蔽容器回收。
+/// </summary>
+public class NcwExpandableContent : TKCode.Arc.ExpandableContent
+{
+    private bool _changingContext;
+
+    public NcwExpandableContent() => ExpandedChanged += (_, e) =>
+    {
+        if (!_changingContext && IsLoaded)
+        {
+            Toggled?.Invoke(this, e.IsExpanded);
+        }
+    };
+
+    public event EventHandler<bool>? Toggled;
+
+    protected override Type StyleKeyOverride => typeof(TKCode.Arc.ExpandableContent);
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        _changingContext = true;
+        try
+        {
+            base.OnDataContextChanged(e);
+        }
+        finally
+        {
+            _changingContext = false;
+        }
+    }
+}
+
 /// <summary>Arc 搜索框。</summary>
 public class NcwSearchField : TKCode.Arc.SearchField
 {

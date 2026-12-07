@@ -500,7 +500,9 @@ public class ConversationScreenshotTests
         var viewport = window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwWorkTicker>().Single();
         Assert.Equal(["call:c2", "call:c3", "call:c4", "call:c5", "call:c6"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
         Assert.True(viewport.Bounds.Height > 0);
-        Assert.Equal(5, window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
+        Assert.Equal(5, viewport.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
+        // 紧随其后的流式思考块折叠态也用 NcwTickerText 展示单行预览(03 §13.2)
+        Assert.Equal(6, window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
         Snapshot(window, "tools-live", width, dark, last: false);
 
         // 展开:ticker 卸载(看完整的步骤列表),表头恢复「正在 xxx · 第 N 个操作」

@@ -32,7 +32,7 @@ internal sealed class SmokeApp : Application
                 var failures = 0;
                 try
                 {
-                    failures = await new Run(window, shell, vm).RunAsync();
+                    failures = await new Run(window, shell, vm, stores).RunAsync();
                 }
                 catch (Exception e)
                 {
@@ -64,13 +64,50 @@ internal sealed class SmokeApp : Application
                 Result("c2", "Edited 1 location"),
                 Result("c3", "Passed!  - Failed: 0, Passed: 93, Skipped: 0, Total: 93\nDuration: 195 ms\nRun finished.")),
         ]);
+        // 进行中的连续工具会话(03 §13.8:真窗口里验证实时 ticker 的帧间隔与三档动效终态)
+        Session(stores, "s-ncw-4",
+        [
+            User("u-live", "把会话过滤抽成纯函数,改完跑测试再构建。", minutesAgo: 1),
+            Assistant("a-live", 1,
+                Text("先把现有实现读一遍。"),
+                Call("l1", "Read", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs\"}"),
+                Call("l2", "Grep", "{\"pattern\":\"SessionListQuery\",\"path\":\"/Users/token/code/NextCoWork/src\"}"),
+                Call("l3", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/SessionListQuery.cs\",\"old_string\":\"return sessions;\",\"new_string\":\"return sessions;\"}"),
+                Call("l4", "Bash", "{\"command\":\"dotnet build NextCoWork.slnx\"}"),
+                Call("l5", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.UI/Controls/NcwWorkTicker.cs\",\"old_string\":\"a\",\"new_string\":\"b\"}")),
+            ToolResults("r-live", 1,
+                Result("l1", "(file contents)"),
+                Result("l2", "src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs:41"),
+                Result("l3", "Edited 1 location"),
+                Result("l4", "error CS1061", isError: true)),
+        ], activeRunId: "run-live");
+        Run(stores, "run-live", "s-ncw-4", v => v);
         return stores;
     }
 }
 
 /// <summary>一轮真窗口检查。每一项断言「终态精确」,并把动画期间每一帧的间隔统计出来。</summary>
-internal sealed class Run(Window window, DesktopShell shell, ShellViewModel vm)
+internal sealed class Run(Window window, DesktopShell shell, ShellViewModel vm, ClientStores stores)
 {
+    private readonly List<string> _liveCalls =
+    [
+        Text("先把现有实现读一遍。"),
+        Call("l1", "Read", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs\"}"),
+        Call("l2", "Grep", "{\"pattern\":\"SessionListQuery\",\"path\":\"/Users/token/code/NextCoWork/src\"}"),
+        Call("l3", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.Client/ViewModels/SessionListQuery.cs\",\"old_string\":\"return sessions;\",\"new_string\":\"return sessions;\"}"),
+        Call("l4", "Bash", "{\"command\":\"dotnet build NextCoWork.slnx\"}"),
+        Call("l5", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.UI/Controls/NcwWorkTicker.cs\",\"old_string\":\"a\",\"new_string\":\"b\"}"),
+    ];
+
+    private readonly List<string> _liveResults =
+    [
+        Result("l1", "(file contents)"),
+        Result("l2", "src/Ncw.Client/ViewModels/ProjectPanelViewModel.cs:41"),
+        Result("l3", "Edited 1 location"),
+        Result("l4", "error CS1061", isError: true),
+    ];
+
+    private string _runningLiveId = "l5";
     private int _failures;
     private readonly string _out = Environment.GetEnvironmentVariable("NCW_MOTION_SMOKE_OUT") is { Length: > 0 } custom ? custom : Path.Combine(AppContext.BaseDirectory, "motion-smoke");
 
@@ -144,6 +181,8 @@ internal sealed class Run(Window window, DesktopShell shell, ShellViewModel vm)
     public async Task<int> RunAsync()
     {
         await Delay(1200);   // 窗口、字体、首帧都就绪
+        ExpandGroups(vm.Conversation);
+        await Delay(200);
 
         // ───── 预热:第一次展开要创建模板、JIT 布局路径,这一下的卡顿不是稳态(单独记,不算进预算) ─────
         var row = vm.Conversation.Rows.OfType<ToolRowViewModel>().First(t => t.Row.CallId == "c3");
@@ -246,8 +285,51 @@ internal sealed class Run(Window window, DesktopShell shell, ShellViewModel vm)
             Report($"{level}.collapse.immediate", detail is { Progress: 0, IsVisible: false }, $"progress={detail.Progress} visible={detail.IsVisible}");
         }
 
+        // ───── 实时 ticker(03 §13.8):完整级别上滑帧间隔与离屏中间帧,减弱 / 关闭终态一致 ─────
+        NcwMotion.Apply(UiMotionLevel.Full);
+        stores.Selection.Update(_ => new SelectionState(Project, "s-ncw-4"));
+        await Delay(600);
+        var ticker = window.GetVisualDescendants().OfType<NcwWorkTicker>().First();
+        var tickerHeight = ticker.Bounds.Height;
+        PushTickerStep("l6", "Read", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.UI/Controls/NcwTickerText.cs\"}");
+        var tickerSlide = RecordAsync(900);
+        await Delay(180);
+        PushTickerStep("l7", "Bash", "{\"command\":\"dotnet test tests/Ncw.UI.Tests\"}");
+        stats = await tickerSlide;
+        Report("ticker.frames", stats.Count >= 20, $"{stats}");
+        Report("ticker.smooth", stats.IsSmooth, $"{stats.Describe()}");
+        Report("ticker.end-state", !ticker.IsRunning && ticker.RemainingShift < 0.001 && Math.Abs(ticker.Bounds.Height - tickerHeight) < 0.5,
+            $"running={ticker.IsRunning} rem={ticker.RemainingShift:F3} h={ticker.Bounds.Height:F1} (expected {tickerHeight:F1})");
+
+        PushTickerStep("l8", "Edit", "{\"file_path\":\"/Users/token/code/NextCoWork/src/Ncw.UI/Themes/NcwStyles.axaml\"}");
+        await RecordAsync(700, "ticker-slide", 60, 140, 260);
+
+        var stepIdx = 9;
+        foreach (var level in new[] { UiMotionLevel.Reduced, UiMotionLevel.Off })
+        {
+            NcwMotion.Apply(level);
+            await Delay(100);
+            PushTickerStep($"l{stepIdx++}", "Read", "{\"file_path\":\"/Users/token/code/NextCoWork/docs/design/03-ui-layout.md\"}");
+            await Delay(350);
+            Report($"{level}.ticker.end-state", !ticker.IsRunning && ticker.RemainingShift < 0.001 && !ticker.IsExitVisible(0),
+                $"running={ticker.IsRunning} rem={ticker.RemainingShift:F3} exit0={ticker.IsExitVisible(0)}");
+        }
+
         NcwMotion.Apply(UiMotionLevel.Full);
         return _failures;
+    }
+
+    private void PushTickerStep(string callId, string name, string input)
+    {
+        _liveResults.Add(Result(_runningLiveId, "ok"));
+        _liveCalls.Add(Call(callId, name, input));
+        _runningLiveId = callId;
+        Session(stores, "s-ncw-4",
+        [
+            User("u-live", "把会话过滤抽成纯函数,改完跑测试再构建。", minutesAgo: 1),
+            Assistant("a-live", 1, [.. _liveCalls]),
+            ToolResults("r-live", 1, [.. _liveResults]),
+        ], activeRunId: "run-live");
     }
 
     private readonly record struct FrameStats(int Count, double P50, double P95, double Max, int Dropped)

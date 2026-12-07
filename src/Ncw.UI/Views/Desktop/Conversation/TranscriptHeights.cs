@@ -13,6 +13,8 @@ public sealed class TranscriptHeights : IRowHeightEstimator
     public static TranscriptHeights Instance { get; } = new();
 
     private const double BodyLine = 22;     // 正文(Markdown)行高
+    private const double UserLine = 19;     // 用户气泡行高(Octopus 度量,03 §13.2)
+    private const int UserCollapsedLines = 8; // 用户长消息超过 8 行默认折叠(NcwExpandableContent)
     private const double HintLine = 19;     // 小号提示文字 / 等宽行
     private const double LatinWidth = 7.6;  // 正文里一个拉丁字符大约多宽
     private const double WideWidth = 14.5;  // 一个 CJK / 全角字符大约多宽
@@ -25,7 +27,7 @@ public sealed class TranscriptHeights : IRowHeightEstimator
     public double? Estimate(object item, double width) => item switch
     {
         AssistantRowViewModel a => 8 + Markdown(a.Text, width) + ToolbarRow,
-        UserRowViewModel u => 12 + 12 + Plain(u.Text, Math.Min(width - 28, UserBubbleMax) - 22, BodyLine)
+        UserRowViewModel u => 12 + 12 + UserTextHeight(u, Math.Min(width - 28, UserBubbleMax) - 22)
                               + (u.HasFiles ? HintLine + 6 : 0) + (u.HasThumbs ? 124 : u.HasImageCountOnly ? HintLine + 6 : 0) + ToolbarRow,
         ThinkingRowViewModel t => OneLineRow + (t.IsExpanded ? Math.Min(Plain(t.Text.Length > ThinkingEstimateChars ? t.Text[..ThinkingEstimateChars] : t.Text, width - 22, HintLine), NcwThinkingView.MaxBodyHeight) + 4 : 0),
         ToolRowViewModel { ImagePreview: not null } image => 10 + (image.ShowsMediaActions ? ToolbarRow : 0)
@@ -98,6 +100,13 @@ public sealed class TranscriptHeights : IRowHeightEstimator
         }
 
         return Math.Max(1, lines) * lineHeight;
+    }
+
+    private static double UserTextHeight(UserRowViewModel u, double width)
+    {
+        var full = Plain(u.Text, width, UserLine);
+        var cap = UserCollapsedLines * UserLine;
+        return !u.IsExpanded && full > cap ? cap + 24 : full;
     }
 
     /// <summary>一行文字在这个宽度下折成几行(宽字符按全角宽算)。</summary>

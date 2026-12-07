@@ -34,5 +34,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ncw.UI.Tests" />
+    <InternalsVisibleTo Include="MotionSmoke" />
   </ItemGroup>
 </Project>

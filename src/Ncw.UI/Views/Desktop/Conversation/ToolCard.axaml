@@ -16,13 +16,13 @@
   -->
   <StackPanel Margin="0,1">
     <Grid x:Name="ToolHeader" ColumnDefinitions="*,Auto" ColumnSpacing="2" IsVisible="{Binding !IsMedia}">
-      <ui:PlainButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="6,3" CornerRadius="8" Click="OnToggle" IsEnabled="{Binding CanExpand}"
+      <ui:PlainButton Classes="workStep" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="2,2" Click="OnToggle" IsEnabled="{Binding CanExpand}"
                       arc:Tooltip.Tip="{Binding Tip}">
       <!-- 严格单行:图标 | 工具名(至少 44、至多 160:常见的短名各行对齐,长名如 visualize_read_me / MCP 工具不被截成「visuali…」)|
            目标(只吃剩余宽度,放不下从末尾截断)| 改动量 · 状态 · 设备·环境 · 箭头(靠右)。
            目标必须是 * 列里的一个 TextBlock:放成 Auto 列时按内容宽度量,长命令会画到右侧的状态 / 环境标识上面(两段文字叠在一起)。
            TextBlock.hint 默认会换行,这里每个文字都显式 NoWrap -->
-      <Grid ColumnDefinitions="14,Auto,*,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="14,Auto,*,Auto" ColumnSpacing="7">
         <Panel Width="14" Height="14" VerticalAlignment="Center">
           <lucide:LucideIcon Kind="Terminal" Size="13" IsVisible="{Binding IsCommand}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
           <lucide:LucideIcon Kind="FilePen" Size="13" IsVisible="{Binding IsEdit}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
@@ -30,7 +30,7 @@
           <lucide:LucideIcon Kind="Search" Size="13" IsVisible="{Binding IsSearch}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
           <lucide:LucideIcon Kind="Wrench" Size="13" IsVisible="{Binding IsOther}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
         </Panel>
-        <TextBlock Grid.Column="1" Classes="hint toolName" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"
+        <TextBlock Grid.Column="1" Classes="hint toolName" Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center"
                    MinWidth="44" MaxWidth="160" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Classes.failed="{Binding IsFailed}" />
         <!-- 目标:路径 = 文件名 + 淡色目录;命令 / 其他 = 第一行。同一个 TextBlock 的两个 Run,整体截断 -->
         <TextBlock Grid.Column="2" Classes="hint mono toolTarget" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
@@ -72,7 +72,7 @@
       </ui:PlainButton>
     </Grid>
     <!-- 失败的调用:输出的第一行(为什么失败),一行红字,不用点开才知道 -->
-    <TextBlock Classes="hint mono failed" Margin="28,0,0,2" IsVisible="{Binding HasGenericFailureLine}" Text="{Binding FailureLine}"
+    <TextBlock Classes="hint mono failed" Margin="23,0,0,2" IsVisible="{Binding HasGenericFailureLine}" Text="{Binding FailureLine}"
                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
     <ContentControl Content="{Binding ImagePreview}" IsVisible="{Binding !!ImagePreview}" Margin="0,4,0,6"
                     HorizontalContentAlignment="Stretch">
@@ -124,19 +124,21 @@
       <TextBlock x:Name="MediaFeedback" IsVisible="False" Classes="hint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Classes="hint" IsVisible="{Binding ShowsEnv}" Text="{Binding EnvLabel}" />
     </StackPanel>
-    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧一条线,不是卡片 -->
+    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧 1.5px 线,diff 行带 SuccessSubtle / DangerSubtle 底色 -->
     <ui:NcwCollapsible IsVisible="{Binding !IsMedia}" IsOpen="{Binding IsExpanded}">
-      <Border Margin="12,0,0,2" Padding="12,2,0,2" BorderThickness="2,0,0,0"
-              BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+      <Border Margin="8,0,0,4" Padding="10,2,0,2" BorderThickness="1.5,0,0,0"
+              BorderBrush="{arc:ArcDesignTokenResource Border}">
         <StackPanel Spacing="1">
           <ItemsControl ItemsSource="{Binding PreviewLines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DiffLine">
-                <Grid ColumnDefinitions="14,*">
-                  <TextBlock Classes="mono" HorizontalAlignment="Center" Text="+" IsVisible="{Binding IsAdded}" Foreground="{arc:ArcDesignTokenResource Success}" />
-                  <TextBlock Classes="mono" HorizontalAlignment="Center" Text="−" IsVisible="{Binding IsRemoved}" Foreground="{arc:ArcDesignTokenResource Danger}" />
-                  <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
-                </Grid>
+                <Border Classes="diffLine" Classes.add="{Binding IsAdded}" Classes.remove="{Binding IsRemoved}">
+                  <Grid ColumnDefinitions="14,*">
+                    <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="+" IsVisible="{Binding IsAdded}" />
+                    <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="−" IsVisible="{Binding IsRemoved}" />
+                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </Grid>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
