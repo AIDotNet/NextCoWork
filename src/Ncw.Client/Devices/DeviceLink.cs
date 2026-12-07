@@ -38,6 +38,7 @@ public sealed class DeviceLink : IAsyncDisposable
     private readonly object _watchGate = new();
     private readonly HashSet<string> _watchedSessions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _watchedRuns = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DeviceClient Client, Task Task)> _runSubscribes = new(StringComparer.Ordinal);
 
     /// <summary>每个被订阅的 Run 收到的最后一个 seq:这条连接的传输层游标,重连后按它续传(镜像里的 <c>RunView.Seq</c> 是同一个数,但 Store 只能在 UI 线程上读)。</summary>
     private readonly ConcurrentDictionary<string, long> _runCursors = new(StringComparer.Ordinal);
@@ -308,7 +309,7 @@ public sealed class DeviceLink : IAsyncDisposable
 
             foreach (var runId in runs)
             {
-                await SubscribeRunAsync(client, runId).ConfigureAwait(false);
+                await WatchRunOnClientAsync(client, runId).ConfigureAwait(false);
             }
         }
 
@@ -490,14 +491,60 @@ public sealed class DeviceLink : IAsyncDisposable
     /// </summary>
     public async Task WatchRunAsync(string runId, CancellationToken ct = default)
     {
+        DeviceClient? client;
         lock (_watchGate)
         {
             _watchedRuns.Add(runId);
+            client = _client;
         }
 
-        if (_client is { } client)
+        if (client is not null)
         {
-            await SubscribeRunAsync(client, runId, ct).ConfigureAwait(false);
+            await WatchRunOnClientAsync(client, runId).WaitAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>在同一条连接上对同一个 Run 的订阅去重:避免 <c>runs.start</c> 与视图层自动附着并发发出重复订阅。</summary>
+    private Task WatchRunOnClientAsync(DeviceClient client, string runId)
+    {
+        Task? existing = null;
+        TaskCompletionSource? gate = null;
+        lock (_watchGate)
+        {
+            if (_runSubscribes.TryGetValue(runId, out var entry) && ReferenceEquals(entry.Client, client) && !entry.Task.IsFaulted && !entry.Task.IsCanceled)
+            {
+                existing = entry.Task;
+            }
+            else
+            {
+                gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _runSubscribes[runId] = (client, gate.Task);
+            }
+        }
+
+        return existing ?? CompleteRunSubscribeAsync(client, runId, gate!);
+    }
+
+    private async Task CompleteRunSubscribeAsync(DeviceClient client, string runId, TaskCompletionSource gate)
+    {
+        try
+        {
+            await SubscribeRunAsync(client, runId, _lifetime.Token).ConfigureAwait(false);
+            gate.TrySetResult();
+        }
+        catch (Exception e)
+        {
+            lock (_watchGate)
+            {
+                if (_runSubscribes.TryGetValue(runId, out var current) && ReferenceEquals(current.Client, client) && ReferenceEquals(current.Task, gate.Task))
+                {
+                    _runSubscribes.Remove(runId);
+                }
+            }
+
+            gate.TrySetException(e);
+            _ = gate.Task.Exception;
+            throw;
         }
     }
 
@@ -644,6 +691,10 @@ public sealed class DeviceLink : IAsyncDisposable
                         lock (_watchGate)
                         {
                             _watchedRuns.Remove(runId);
+                            if (_runSubscribes.TryGetValue(runId, out var current) && ReferenceEquals(current.Client, client))
+                            {
+                                _runSubscribes.Remove(runId);
+                            }
                         }
                     }
                 }, ct == default ? _lifetime.Token : ct, cursor).ConfigureAwait(false);
@@ -654,6 +705,10 @@ public sealed class DeviceLink : IAsyncDisposable
             lock (_watchGate)
             {
                 _watchedRuns.Remove(runId);
+                if (_runSubscribes.TryGetValue(runId, out var current) && ReferenceEquals(current.Client, client))
+                {
+                    _runSubscribes.Remove(runId);
+                }
             }
         }
     }

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -42,6 +43,9 @@ public sealed partial class ConversationViewModel : ObservableObject
 
     /// <summary>空会话为哪个会话拉过一次 git 概览(每个空会话最多拉一次,见 <see cref="RefreshEmptyContext"/>)。</summary>
     private SessionRef? _gitProbed;
+
+    /// <summary>当前会话已主动附着过的 Run(排队续跑 / 目标续跑 / 后台报告 / 定时任务 / 其他控制端发起的 Run),避免每次刷新重复调用。</summary>
+    private readonly ConcurrentDictionary<RunRef, byte> _watchedRuns = [];
 
     public ConversationViewModel(ClientStores stores, IConversationCommands commands, SubagentActions? subagents = null, GoalActions? goals = null, TimeProvider? clock = null, IComposerLookups? lookups = null,
         AttachmentTrayViewModel? attachments = null, Ncw.Client.Widgets.WidgetHostContext? widgets = null, IMessageCommands? messages = null, IImageSource? images = null, IGitCommands? git = null,
@@ -248,6 +252,7 @@ public sealed partial class ConversationViewModel : ObservableObject
             OnPropertyChanged(nameof(HasNotices));
             _pendingFocus = null;
             Lightbox = null;
+            _watchedRuns.Clear();
         }
 
         _session = session;
@@ -296,8 +301,11 @@ public sealed partial class ConversationViewModel : ObservableObject
         Context = HasContext ? usage : null;
         ContextPercent = PercentOf(usage);
 
+        var activeRunId = ActiveRunOf(conversations, session, device?.Index, view?.ActiveRunId);
+        EnsureActiveRunWatched(session, activeRunId, connection, conversations);
+
         Composer.UpdateContext(Context);
-        Composer.Update(session, view?.Meta, view?.Queue, ActiveRunOf(conversations, session, view?.ActiveRunId), activity, connection, device?.Role,
+        Composer.Update(session, view?.Meta, view?.Queue, activeRunId, activity, connection, device?.Role,
             _stores.Providers.State.Of(project.DeviceId).Options);
         OnPropertyChanged(nameof(IsEmpty));
         RefreshEmptyContext();
@@ -356,22 +364,68 @@ public sealed partial class ConversationViewModel : ObservableObject
         usage is { Window: > 0 } ctx ? (int)Math.Clamp(Math.Round(100.0 * ctx.Used / ctx.Window), 0, 100) : 0;
 
     /// <summary>
-    /// 「停止」该打哪个 Run。真源是 Run 的实时状态(<see cref="ConversationState.Runs"/>,随事件和全量广播对账);
-    /// 会话快照里的 <paramref name="snapshotRunId"/> 只在拿到快照那一刻对,之后不会更新——它排在前面的话,快照后又起了新 Run(排队续跑 / 目标续跑 / 后台报告)时
-    /// 停止会打在一个早已结束的旧 Run 上:<c>runs.abort</c> 对不存在的 Run 静默成功,界面不报错,新的 Run 照常跑。所以实时的优先,快照只兜底(且它在 Store 里已是终态时不采用)。
+    /// 「停止」和运行中切权限该打哪个 Run。
+    /// 优先级:
+    /// 1) 本地已镜像且仍在运行、且未落后于 <paramref name="index"/> 的 Run(例如 <c>runs.start</c> 刚返回、<c>activeRuns</c> 广播还在路上);
+    /// 2) 权威 <c>activeRuns</c> 广播(<paramref name="index"/>)里属于本会话、且本地尚未收到明确终态的 Run——覆盖排队续跑、目标续跑、后台报告、定时任务、其他控制端发起的 Run,
+    ///    避免按钮显示「停止」但 <c>_activeRunId</c> 为空或指向旧快照导致点击静默失效;
+    /// 3) 会话快照里的 <paramref name="snapshotRunId"/> 兜底(已在 Store 里到达终态的不采用)。
     /// </summary>
-    private static string? ActiveRunOf(ConversationState state, SessionRef session, string? snapshotRunId)
+    private static string? ActiveRunOf(ConversationState state, SessionRef session, ActiveRunIndex? index, string? snapshotRunId)
     {
-        var live = state.Runs.Values.Where(r => r.Ref.DeviceId == session.DeviceId && r.SessionId == session.SessionId && r.Phase == RunPhase.Running)
-            .Select(r => r.Ref.RunId).OrderByDescending(id => id, StringComparer.Ordinal).FirstOrDefault();
-        if (live is not null || snapshotRunId is null)
+        var live = state.Runs.Values
+            .Where(r => r.Ref.DeviceId == session.DeviceId && r.SessionId == session.SessionId && r.Phase == RunPhase.Running
+                && (index is null || r.StartedAtRev >= index.Rev || index.Runs.Any(a => a.RunId == r.Ref.RunId)))
+            .Select(r => r.Ref.RunId)
+            .OrderByDescending(id => id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (live is not null)
         {
             return live;
         }
 
-        return state.Runs.TryGetValue(new RunRef(session.DeviceId, snapshotRunId), out var known) && known.Phase != RunPhase.Running && known.Phase != RunPhase.Unknown
-            ? null
-            : snapshotRunId;
+        var indexed = index?.Runs
+            .Where(r => r.SessionId == session.SessionId && !IsKnownTerminal(state, session.DeviceId, r.RunId))
+            .Select(r => r.RunId)
+            .OrderByDescending(id => id, StringComparer.Ordinal)
+            .FirstOrDefault();
+        if (indexed is not null)
+        {
+            return indexed;
+        }
+
+        return snapshotRunId is null || IsKnownTerminal(state, session.DeviceId, snapshotRunId) ? null : snapshotRunId;
+    }
+
+    private static bool IsKnownTerminal(ConversationState state, string deviceId, string runId) =>
+        state.Runs.TryGetValue(new RunRef(deviceId, runId), out var known) && RunLifecycle.IsTerminal(known.Phase);
+
+    /// <summary>
+    /// 当前正在查看的会话在设备上有未订阅的活动 Run(排队续跑、目标续跑、后台报告、定时任务、其他控制端或打开时已在跑):
+    /// 主动经 <see cref="IConversationCommands.WatchRunAsync"/> 订阅其 <c>run/&lt;id&gt;</c> 主题,让流式输出、工具卡片和交互都能实时进入 Store。
+    /// </summary>
+    private void EnsureActiveRunWatched(SessionRef session, string? activeRunId, DeviceConnection connection, ConversationState conversations)
+    {
+        if (connection != DeviceConnection.Connected || activeRunId is not { Length: > 0 })
+        {
+            return;
+        }
+
+        var run = new RunRef(session.DeviceId, activeRunId);
+        if (conversations.Runs.ContainsKey(run) || !_watchedRuns.TryAdd(run, 0))
+        {
+            return;
+        }
+
+        _ = WatchActiveRunAsync(run);
+    }
+
+    private async Task WatchActiveRunAsync(RunRef run)
+    {
+        if (!await _commands.WatchRunAsync(run).ConfigureAwait(false))
+        {
+            _watchedRuns.TryRemove(run, out _);
+        }
     }
 
     // ───────────────────────── 行对齐 ─────────────────────────

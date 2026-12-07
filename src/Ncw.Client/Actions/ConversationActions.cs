@@ -87,6 +87,9 @@ public interface IConversationCommands
 
     Task<bool> AbortAsync(RunRef run, CancellationToken ct = default);
 
+    /// <summary>开始跟踪一个已在设备上运行的 Run(<c>run/&lt;id&gt;</c> 主题):覆盖排队续跑、目标续跑、后台报告、定时任务或其他控制端发起的 Run。没有覆盖它的实现(单测里的假实现)什么也不做。</summary>
+    Task<bool> WatchRunAsync(RunRef run, CancellationToken ct = default) => Task.FromResult(false);
+
     Task<bool> PromoteQueuedAsync(SessionRef session, string itemId, CancellationToken ct = default);
 
     Task<bool> RemoveQueuedAsync(SessionRef session, string itemId, CancellationToken ct = default);
@@ -428,6 +431,25 @@ public sealed class ConversationActions(DeviceRegistry devices, InteractionLedge
         try
         {
             await link.CallAsync(ConversationMethods.RunsAbort, new RunsAbortParams(run.RunId), ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (ProtocolException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>开始跟踪一个 Run(<c>run/&lt;id&gt;</c> 主题,幂等):快照与增量经连接折进 Store。</summary>
+    public async Task<bool> WatchRunAsync(RunRef run, CancellationToken ct = default)
+    {
+        if (Link(run.DeviceId) is not { } link)
+        {
+            return false;
+        }
+
+        try
+        {
+            await link.WatchRunAsync(run.RunId, ct).ConfigureAwait(false);
             return true;
         }
         catch (ProtocolException)

@@ -26,6 +26,7 @@ public class ConversationViewModelTests
     private sealed class FakeCommands : IConversationCommands
     {
         public List<string> Calls { get; } = [];
+        public List<string> WatchedRuns { get; } = [];
         public SendOptionsDto? LastOptions { get; private set; }
         public InteractionResponseDto? LastResponse { get; private set; }
         public SendResult SendResult { get; set; } = new(SendOutcome.Started);
@@ -56,6 +57,12 @@ public class ConversationViewModelTests
         public Task<bool> AbortAsync(RunRef run, CancellationToken ct = default)
         {
             Calls.Add($"abort:{run.RunId}");
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> WatchRunAsync(RunRef run, CancellationToken ct = default)
+        {
+            WatchedRuns.Add(run.RunId);
             return Task.FromResult(true);
         }
 
@@ -359,6 +366,69 @@ public class ConversationViewModelTests
         await convo.Composer.SubmitCommand.ExecuteAsync(null);
 
         Assert.Equal(["abort:run-2"], commands.Calls);
+    }
+
+    [Fact]
+    public async Task Stop_targets_the_authoritative_active_run_from_device_index_even_when_unwatched()
+    {
+        // 排队续跑 / 目标续跑 / 后台子代理汇报 / 其他控制端起了 run-2:device.Index(activeRuns 权威广播)已经切到 run-2,
+        // 但 Conversations.Runs 里只有已结束的 run-1、会话快照里的 ActiveRunId 仍是 run-1。
+        // 按钮显示停止,点击必须打在 run-2 上(而不是 _activeRunId == null 静默无反应),并主动订阅 run-2 的事件流。
+        var commands = new FakeCommands();
+        var stores = Stores(running: true);
+        var run1 = new RunRef("local", "run-1");
+        stores.Conversations.Update(c => ConversationReducer.ApplyRunStarted(c, run1, "s-ncw-1", 1));
+        stores.Conversations.Update(c => c with { Runs = c.Runs.SetItem(run1, c.Runs[run1] with { Phase = RunPhase.Done, Settled = true }) });
+        stores.Workspace.Update(w => w with
+        {
+            Devices = w.Devices.SetItem("local", w.Devices["local"] with
+            {
+                Index = new ActiveRunIndex("local", [new ActiveRun("local", "run-2", "s-ncw-1", "nextcowork", 0)]) { Rev = 2 },
+            }),
+        });
+
+        var convo = Conversation(stores, commands);
+
+        Assert.True(convo.Composer.PrimaryIsStop);
+        Assert.Equal(["run-2"], commands.WatchedRuns);
+
+        await convo.Composer.StopCommand.ExecuteAsync(null);
+
+        Assert.Equal(["abort:run-2"], commands.Calls);
+    }
+
+    [Fact]
+    public async Task Stop_prefers_newer_device_index_run_over_stale_snapshot_and_unreconciled_mirror()
+    {
+        // 场景 A:打开会话时快照里有 run-1(未进 Conversations.Runs),随后 run-1 结束并排队续跑起 run-2(device.Index 切到 run-2)
+        var commandsA = new FakeCommands();
+        var storesA = Stores(running: true);
+        storesA.Workspace.Update(w => w with
+        {
+            Devices = w.Devices.SetItem("local", w.Devices["local"] with
+            {
+                Index = new ActiveRunIndex("local", [new ActiveRun("local", "run-2", "s-ncw-1", "nextcowork", 0)]) { Rev = 2 },
+            }),
+        });
+        var convoA = Conversation(storesA, commandsA);
+        await convoA.Composer.StopCommand.ExecuteAsync(null);
+        Assert.Equal(["abort:run-2"], commandsA.Calls);
+
+        // 场景 B:Conversations.Runs 里还留着未对账的旧 run-1(StartedAtRev = 1),但 device.Index(Rev = 2)已经切到 run-2
+        var commandsB = new FakeCommands();
+        var storesB = Stores(running: true);
+        var run1 = new RunRef("local", "run-1");
+        storesB.Conversations.Update(c => ConversationReducer.ApplyRunStarted(c, run1, "s-ncw-1", 1));
+        storesB.Workspace.Update(w => w with
+        {
+            Devices = w.Devices.SetItem("local", w.Devices["local"] with
+            {
+                Index = new ActiveRunIndex("local", [new ActiveRun("local", "run-2", "s-ncw-1", "nextcowork", 0)]) { Rev = 2 },
+            }),
+        });
+        var convoB = Conversation(storesB, commandsB);
+        await convoB.Composer.StopCommand.ExecuteAsync(null);
+        Assert.Equal(["abort:run-2"], commandsB.Calls);
     }
 
     [Fact]

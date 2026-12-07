@@ -145,7 +145,7 @@ public sealed class ConversationLinkTests : IAsyncLifetime
 
     private sealed class FakeLlm : ILlmClient
     {
-        private readonly Queue<IReadOnlyList<LlmEvent>> _scripts = new();
+        private readonly Queue<Func<CancellationToken, IAsyncEnumerable<LlmEvent>>> _scripts = new();
 
         public int Requests { get; private set; }
 
@@ -153,29 +153,52 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         {
             lock (_scripts)
             {
-                _scripts.Enqueue(events);
+                _scripts.Enqueue(ct => EmitAsync(events, ct));
             }
 
             return this;
         }
 
-        public async IAsyncEnumerable<LlmEvent> StreamAsync(ModelRef model, LlmRequest request, RequestContext context, [EnumeratorCancellation] CancellationToken ct = default)
+        public FakeLlm ThenHang(TaskCompletionSource? started = null)
         {
             lock (_scripts)
             {
-                Requests++;
-                _scripts.TryDequeue(out var script);
-                events = script;
+                _scripts.Enqueue(ct => HangAsync(started, ct));
             }
 
-            foreach (var ev in events ?? [new StreamError(AgentError.Create(AgentErrorCode.Provider, "no script left", false))])
+            return this;
+        }
+
+        public IAsyncEnumerable<LlmEvent> StreamAsync(ModelRef model, LlmRequest request, RequestContext context, CancellationToken ct = default)
+        {
+            Func<CancellationToken, IAsyncEnumerable<LlmEvent>>? script;
+            lock (_scripts)
             {
+                Requests++;
+                _scripts.TryDequeue(out script);
+            }
+
+            return script is not null
+                ? script(ct)
+                : EmitAsync([new StreamError(AgentError.Create(AgentErrorCode.Provider, "no script left", false))], ct);
+        }
+
+        private static async IAsyncEnumerable<LlmEvent> EmitAsync(IReadOnlyList<LlmEvent> events, [EnumeratorCancellation] CancellationToken ct)
+        {
+            foreach (var ev in events)
+            {
+                ct.ThrowIfCancellationRequested();
                 await Task.Yield();
                 yield return ev;
             }
         }
 
-        private IReadOnlyList<LlmEvent>? events;
+        private static async IAsyncEnumerable<LlmEvent> HangAsync(TaskCompletionSource? started, [EnumeratorCancellation] CancellationToken ct)
+        {
+            started?.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            yield break;
+        }
     }
 
     private static IReadOnlyList<LlmEvent> Say(params string[] chunks) =>
@@ -369,6 +392,62 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         // 收尾:中止这个 Run
         Assert.True(await a.Actions.AbortAsync(first.Run!.Value));
         await WaitUntil(() => a.State.Runs[first.Run!.Value] is { Phase: RunPhase.Aborted, Settled: true }, "aborted");
+    }
+
+    [Fact]
+    public async Task A_queued_run_started_automatically_is_watched_and_can_be_stopped_from_the_composer()
+    {
+        var c = await StartControllerAsync("ctrl-qstop");
+        var project = await c.Link.AddProjectAsync(_workspace);
+        var projectPath = (await c.Link.CallAsync(DeviceMethods.ProjectsList, Unit.Value)).Projects.Single().Path;
+        var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _llm.Then(CallWrite("c1", Path.Combine(projectPath, "qstop.txt"))).Then(Say("first done")).ThenHang(secondStarted);
+
+        var session = (await c.Actions.CreateSessionAsync(project, "sonnet"))!.Value;
+        c.Ui.Post(() => c.Stores.Selection.Update(_ => new SelectionState(project, session.SessionId)));
+        c.Ui.Post(() => c.Stores.Providers.Update(_ => new ProvidersMirror(ImmutableDictionary<string, DeviceProviders>.Empty.Add(session.DeviceId,
+            DeviceProviders.Unknown with
+            {
+                Known = true,
+                Options = [new ModelOptionDto("anthropic", "Anthropic", "sonnet", "Sonnet", "sonnet", 200_000, 8192, true, true, true, true, null, null, "anthropic")],
+            }))));
+        Ncw.Client.ViewModels.ConversationViewModel? convo = null;
+        c.Ui.Post(() => convo = new Ncw.Client.ViewModels.ConversationViewModel(c.Stores, c.Actions));
+
+        // 发起 Run 1 并停在审批;排队「继续」
+        var first = await c.Actions.SendAsync(session, "first", Options);
+        Assert.Equal(SendOutcome.Started, first.Outcome);
+        await WaitUntil(() => c.State.InteractionsOf(session.DeviceId).Pending.Length == 1, "first run paused on approval");
+        Assert.True(await c.Actions.EnqueueAsync(session, "继续", Options));
+        await WaitUntil(() => c.State.Sessions[session].Queue.Items.Length == 1, "queued message arrived");
+
+        // 放行 Run 1 → Run 1 完成后队列自动续跑起 Run 2(非 SendAsync 发起)
+        var pending = c.State.InteractionsOf(session.DeviceId).Pending[0];
+        Assert.Equal(InteractionOutcome.Answered, (await c.Actions.RespondAsync(session.DeviceId, pending, new ToolPermissionResponseDto(PermissionChoices.AllowOnce))).Outcome);
+        await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // Run 2 应被视图模型自动附着进 Conversations.Runs,且停止按钮可用并能真正中止 Run 2
+        await WaitUntil(() =>
+        {
+            lock (c.Ui.Gate)
+            {
+                return convo!.Composer.PrimaryIsStop
+                    && c.Stores.Conversations.State.Runs.Values.Any(r => r.SessionId == session.SessionId && r.Ref.RunId != first.Run!.Value.RunId && r.Phase == RunPhase.Running);
+            }
+        }, "queued run 2 watched and stoppable");
+
+        var run2 = c.State.Runs.Values.Single(r => r.SessionId == session.SessionId && r.Ref.RunId != first.Run!.Value.RunId).Ref;
+        Task stopTask = Task.CompletedTask;
+        c.Ui.Post(() => stopTask = convo!.Composer.StopCommand.ExecuteAsync(null));
+        await stopTask;
+
+        await WaitUntil(() => c.State.Runs[run2] is { Phase: RunPhase.Aborted, Settled: true }, "queued run 2 aborted");
+        await WaitUntil(() => c.Workspace.ActivityOf(project) is { RunningRuns: 0 }, "project idle after stopping queued run 2");
+        lock (c.Ui.Gate)
+        {
+            Assert.False(convo!.IsRunning);
+            Assert.False(convo.Composer.PrimaryIsStop);
+        }
     }
 
     // ───────────────────────── 消息操作:编辑 / 编辑后重跑 / 删除一轮 / 分支 ─────────────────────────
