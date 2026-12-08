@@ -49,11 +49,15 @@ public partial class ConversationView : UserControl
     private bool _arrivalsArmed;
     private int _turnAdds;
     private bool _turnScheduled;
+    private TopLevel? _topLevel;
 
     public ConversationView()
     {
         InitializeComponent();
-        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        Root.AddHandler(DragDrop.DragEnterEvent, OnConversationDragOver);
+        Root.AddHandler(DragDrop.DragOverEvent, OnConversationDragOver);
+        Root.AddHandler(DragDrop.DragLeaveEvent, OnConversationDragLeave);
+        Root.AddHandler(DragDrop.DropEvent, OnConversationDropAsync);
         DetachedFromVisualTree += (_, _) => ReleaseLightboxAirspace();
         TranscriptHost.Inner.ContainerPrepared += OnContainerPrepared;
         TranscriptHost.Inner.ContainerClearing += (_, e) => NcwMotion.Rest(e.Container);
@@ -402,10 +406,10 @@ public partial class ConversationView : UserControl
         {
             ApplyEmptyLayout();
         }
-        else if (e.PropertyName == nameof(ConversationViewModel.HasLightbox))
+        else if (e.PropertyName is nameof(ConversationViewModel.HasLightbox) or nameof(ConversationViewModel.HasPlanPreview))
         {
-            // 灯箱盖在对话区上面,而 WebView 小组件是盖在窗口上的原生视图:打开期间让出空域,关闭恢复
-            if (_vm?.HasLightbox == true)
+            // 灯箱或计划全屏阅读盖在对话区上面,而 WebView 小组件是盖在窗口上的原生视图:打开期间让出空域,关闭恢复
+            if (_vm?.HasLightbox == true || _vm?.HasPlanPreview == true)
             {
                 _lightboxAirspace ??= NcwWidgetAirspace.Suspend();
             }
@@ -422,15 +426,91 @@ public partial class ConversationView : UserControl
         _lightboxAirspace = null;
     }
 
-    /// <summary>Esc 关灯箱(不管焦点在输入框还是转录里;灯箱没开时什么都不拦)。</summary>
+    /// <summary>⌘M / Ctrl+M 开关模型选择器;Esc 分层关闭(计划全屏浮层 → 灯箱 → 选区条 → 输入框弹层)。</summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && _vm?.HasLightbox == true)
+        if (e.Handled || !IsEffectivelyVisible)
+        {
+            return;
+        }
+
+        var primaryMod = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (e.Key == Key.M && e.KeyModifiers == primaryMod && _vm?.Composer.Models.Count > 0
+            && _vm.HasPlanPreview == false && _vm.HasLightbox == false
+            && (_lightboxAirspace is not null || NcwWidgetAirspace.ActiveCount == 0))
+        {
+            Composer.ToggleModelPicker();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        if (_vm?.HasPlanPreview == true)
+        {
+            _vm.ClosePlanPreviewCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (_vm?.HasLightbox == true)
         {
             _vm.CloseLightboxCommand.Execute(null);
             e.Handled = true;
+            return;
+        }
+
+        if (TranscriptHost.IsSelectionBarVisible)
+        {
+            TranscriptHost.HideSelectionBar();
+            e.Handled = true;
+            return;
+        }
+
+        if (Composer.TryDismissOverlays())
+        {
+            e.Handled = true;
         }
     }
+
+    private void OnConversationDragOver(object? sender, DragEventArgs e)
+    {
+        var hasFiles = e.DataTransfer.Contains(DataFormat.File) || e.DataTransfer.Contains(DataFormat.Bitmap);
+        if (!hasFiles || _vm is not { HasSession: true })
+        {
+            DropOverlay.IsVisible = false;
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        DropOverlay.IsVisible = true;
+        e.Handled = true;
+    }
+
+    private void OnConversationDragLeave(object? sender, DragEventArgs e) => DropOverlay.IsVisible = false;
+
+    private async void OnConversationDropAsync(object? sender, DragEventArgs e)
+    {
+        DropOverlay.IsVisible = false;
+        var hasFiles = e.DataTransfer.Contains(DataFormat.File) || e.DataTransfer.Contains(DataFormat.Bitmap);
+        if (!hasFiles || _vm is not { HasSession: true })
+        {
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+        await Composer.HandleExternalDropAsync(e.DataTransfer);
+    }
+
+    internal void QuoteSelection(string text) => _vm?.QuoteSelectionCommand.Execute(text);
+
+    private void OnPlanPreviewBackdropPressed(object? sender, PointerPressedEventArgs e) => _vm?.ClosePlanPreviewCommand.Execute(null);
+
+    private void OnPlanPreviewCardPressed(object? sender, PointerPressedEventArgs e) => e.Handled = true;
 
     /// <summary>有运行中的子代理就每秒让 ViewModel 重新派生一次(耗时前进);没有就停掉。设备断开时 NeedsTick 为假,计时冻结(规则 7)。</summary>
     private void UpdateTicker()
@@ -449,8 +529,25 @@ public partial class ConversationView : UserControl
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (TopLevel.GetTopLevel(this) is { } top && !ReferenceEquals(_topLevel, top))
+        {
+            _topLevel?.RemoveHandler(KeyDownEvent, OnPreviewKeyDown);
+            _topLevel = top;
+            _topLevel.AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        }
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        if (_topLevel is not null)
+        {
+            _topLevel.RemoveHandler(KeyDownEvent, OnPreviewKeyDown);
+            _topLevel = null;
+        }
+
         base.OnDetachedFromVisualTree(e);
         _ticker?.Stop();
         _ticker = null;

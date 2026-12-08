@@ -718,25 +718,21 @@ public class ConversationViewModelTests
     {
         var convo = Conversation(FinishedTurn(), new FakeCommands());
 
-        Assert.Equal(["UserRowViewModel", "WorkGroupRowViewModel", "AssistantRowViewModel"], convo.Rows.Select(r => r.GetType().Name));
+        // Octopus 方案 A(03 §13.8):中间正文原位保留,连续的 Edit + Bash 直接折叠成统一工作簇 ToolRunGroupRowViewModel(不再套外层 WorkGroupRow)
+        Assert.Equal(["UserRowViewModel", "AssistantRowViewModel", "ToolRunGroupRowViewModel", "AssistantRowViewModel"],
+            convo.Rows.Select(r => r.GetType().Name));
+        Assert.Equal([0, 0, 0, 0], convo.Rows.Select(r => r.GroupDepth));
         Assert.True(convo.HasFileChanges); // 改文件的工具行被收起了,「审查」页签不能跟着消失
 
-        var group = Assert.IsType<WorkGroupRowViewModel>(convo.Rows[1]);
-        group.IsExpanded = true;
-
-        // 工作区里的 Edit、Bash 又是一串连续工具:展开工作区只露出它的表头
-        Assert.Equal(["UserRowViewModel", "WorkGroupRowViewModel", "AssistantRowViewModel", "ToolRunGroupRowViewModel", "AssistantRowViewModel"],
-            convo.Rows.Select(r => r.GetType().Name));
-        Assert.Equal([0, 0, 1, 1, 0], convo.Rows.Select(r => r.GroupDepth));
-        var tools = Assert.IsType<ToolRunGroupRowViewModel>(convo.Rows[3]);
+        var tools = Assert.IsType<ToolRunGroupRowViewModel>(convo.Rows[2]);
         tools.IsExpanded = true;
 
-        Assert.Equal(7, convo.Rows.Count);
-        Assert.Equal([0, 0, 1, 1, 2, 2, 0], convo.Rows.Select(r => r.GroupDepth));
-        group.IsExpanded = false;
-        Assert.Equal(3, convo.Rows.Count);
-        group.IsExpanded = true; // 内层的展开状态按 key 记着,重新展开外层时还是展开的
-        Assert.Equal(7, convo.Rows.Count);
+        Assert.Equal(6, convo.Rows.Count);
+        Assert.Equal([0, 0, 0, 1, 1, 0], convo.Rows.Select(r => r.GroupDepth));
+        tools.IsExpanded = false;
+        Assert.Equal(4, convo.Rows.Count);
+        tools.IsExpanded = true;
+        Assert.Equal(6, convo.Rows.Count);
     }
 
     // ───────────────────────── 连续工具分组 ─────────────────────────
@@ -765,12 +761,12 @@ public class ConversationViewModelTests
     {
         var rows = TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, groupToolRuns: true);
 
-        // 开头 / 结尾的思考块留在组外,中间的进组;c3 还没有结果、Run 在跑 = 当前动作
-        Assert.Equal(["UserRow", "AssistantRow", "ThinkingRow", "ToolRunGroupRow", "ToolRow", "ThinkingRow", "ToolRow", "ToolRow", "ThinkingRow"],
+        // Octopus 方案 A(03 §13.8):连续的思考块与工具调用合并为统一工作簇,开头 / 中间 / 结尾的思考块一并收进组内;c3 还没有结果、Run 在跑 = 当前动作
+        Assert.Equal(["UserRow", "AssistantRow", "ToolRunGroupRow", "ThinkingRow", "ToolRow", "ThinkingRow", "ToolRow", "ToolRow", "ThinkingRow"],
             rows.Select(r => r.GetType().Name).Where(n => n != "StatusRow"));
-        var header = Assert.IsType<ToolRunGroupRow>(rows[3]);
+        var header = Assert.IsType<ToolRunGroupRow>(rows[2]);
         Assert.Equal("tools:call:c1", header.Key);
-        Assert.Equal((4, 3, 1, 1, 1, 0, 0, 1), (header.Members, header.Tools, header.Reads, header.Edits, header.Commands, header.Searches, header.Others, header.Failed));
+        Assert.Equal((6, 3, 3, 1, 1, 1, 0, 0, 1), (header.Members, header.Tools, header.Thoughts, header.Reads, header.Edits, header.Commands, header.Searches, header.Others, header.Failed));
         Assert.Equal((2, 1), (header.Added, header.Removed));
         Assert.Equal(new ToolRunActivity(ToolKind.Edit, "Edit", "/src/b.cs", 3), header.Active);
 
@@ -785,12 +781,15 @@ public class ConversationViewModelTests
     {
         var header = TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, groupToolRuns: true).OfType<ToolRunGroupRow>().Single();
 
-        // 按出现顺序(最新的在最后);c1、c2 有结果,c3 在跑;序号是它在组里的工具序号
-        Assert.Equal(["call:c1", "call:c2", "call:c3"], header.Steps.Select(s => s.Key));
-        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Running], header.Steps.Select(s => s.Status)); // c2 的结果是错误
-        Assert.Equal([1, 2, 3], header.Steps.Select(s => s.Index));
-        Assert.Equal([ToolKind.Read, ToolKind.Command, ToolKind.Edit], header.Steps.Select(s => s.Kind));
-        Assert.Equal("/src/b.cs", header.Steps[2].Target);
+        // 按出现顺序取最近 5 步(含思考块与工具调用,最新的在最后):lead 被截断,保留 c1、middle、c2、c3、trail
+        Assert.Equal(["call:c1", "a1:k1", "call:c2", "call:c3", "a1:k2"], header.Steps.Select(s => s.Key));
+        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Running, ToolRowStatus.Done], header.Steps.Select(s => s.Status)); // c2 的结果是错误
+        Assert.Equal([1, 0, 2, 3, 0], header.Steps.Select(s => s.Index));
+        Assert.Equal([false, true, false, false, true], header.Steps.Select(s => s.IsThought));
+        Assert.Equal([ToolKind.Read, ToolKind.Other, ToolKind.Command, ToolKind.Edit, ToolKind.Other], header.Steps.Select(s => s.Kind));
+        Assert.Equal("/src/b.cs", header.Steps[3].Target);
+        Assert.Equal((2, 1), (header.Steps[3].Added, header.Steps[3].Removed));
+        Assert.Equal("trail", header.Steps[4].Target);
     }
 
     [Fact]
@@ -815,8 +814,8 @@ public class ConversationViewModelTests
     {
         var header = TranscriptBuilder.Build(RunningTools().Conversations.State, Session, null, Now, deviceUnknown: true, groupToolRuns: true).OfType<ToolRunGroupRow>().Single();
 
-        // 规则 7:状态未知,不转圈、不扫光;已有结果的步骤不受影响
-        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Unknown], header.Steps.Select(s => s.Status));
+        // 规则 7:状态未知,不转圈、不扫光;已有结果的步骤与已落盘的思考块不受影响
+        Assert.Equal([ToolRowStatus.Done, ToolRowStatus.Done, ToolRowStatus.Failed, ToolRowStatus.Unknown, ToolRowStatus.Done], header.Steps.Select(s => s.Status));
     }
 
     [Fact]

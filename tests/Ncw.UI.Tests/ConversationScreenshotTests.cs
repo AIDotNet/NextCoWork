@@ -439,11 +439,12 @@ public class ConversationScreenshotTests
         popover.IsOpen = false;
         Dispatch();
 
-        // 不支持思考的模型(Claude Haiku 5 没有 ThinkingMode)只有「关」一档:思考按钮灰掉,刻度为 0
+        // 不支持思考的模型(Claude Haiku 5 没有 ThinkingMode)只有「关」一档:分割胶囊里的档位按钮收起,档位数为 0
         composerVm.PickModelCommand.Execute(composerVm.Models.Single(m => m.DisplayName == "Claude Haiku 5"));
         Dispatch();
-        Assert.False(composer.FindControl<Ncw.UI.Controls.NcwDropdownMenu>("ThinkingMenu")!.IsEnabled);
-        Assert.Equal(0, composer.FindControl<Ncw.UI.Controls.NcwLevelMeter>("ThinkingMeter")!.Level);
+        Assert.False(composerVm.CanThink);
+        Assert.Equal(0, composerVm.ThinkingBarCount);
+        Assert.False(composer.FindControl<Ncw.UI.Controls.PlainButton>("EffortCycleButton")!.IsVisible);
         Snapshot(window, "composer-nothink", width, dark);
     }
 
@@ -496,13 +497,12 @@ public class ConversationScreenshotTests
         var ticker = Assert.IsAssignableFrom<Ncw.Client.ViewModels.ITickerSource>(group.Ticker);
         Assert.Equal(5, ticker.VisibleCount);
 
-        // 视口里挂着 5 行:最近 5 步(c2–c6),最新的在最下面
+        // 视口里挂着 5 行:最近 5 步(c3–c6 与紧随其后的流式思考块 a2:k0 归入同一工作簇,最新的在最下面,03 §13.8)
         var viewport = window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwWorkTicker>().Single();
-        Assert.Equal(["call:c2", "call:c3", "call:c4", "call:c5", "call:c6"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
+        Assert.Equal(["call:c3", "call:c4", "call:c5", "call:c6", "a2:k0"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
+        Assert.True(((TickerLineViewModel)ticker.GetLine(4)).IsThought);
         Assert.True(viewport.Bounds.Height > 0);
         Assert.Equal(5, viewport.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
-        // 紧随其后的流式思考块折叠态也用 NcwTickerText 展示单行预览(03 §13.2)
-        Assert.Equal(6, window.GetVisualDescendants().OfType<Ncw.UI.Controls.NcwTickerText>().Count());
         Snapshot(window, "tools-live", width, dark, last: false);
 
         // 展开:ticker 卸载(看完整的步骤列表),表头恢复「正在 xxx · 第 N 个操作」

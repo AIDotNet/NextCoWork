@@ -6,6 +6,7 @@
              xmlns:ui="using:Ncw.UI.Controls"
              xmlns:cv="using:Ncw.UI.Converters"
              xmlns:vm="using:Ncw.Client.ViewModels"
+             xmlns:conv="using:Ncw.UI.Views.Desktop.Conversation"
              x:Class="Ncw.UI.Views.Desktop.Conversation.InteractionCard"
              x:DataType="vm:InteractionRowViewModel">
   <!--
@@ -18,6 +19,44 @@
     <Style Selector=":is(UserControl).touch StackPanel.pointerOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="StackPanel.touchOnly"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).touch StackPanel.touchOnly"><Setter Property="IsVisible" Value="True" /></Style>
+    <!-- 提问卡交互选项胶囊(Octopus chipChoice,03 §13.8) -->
+    <Style Selector="Border.choiceBox">
+      <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="Border.choiceBox:pointerover">
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+    </Style>
+    <Style Selector="Border.choiceBox.selected">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+    </Style>
+    <Style Selector="Border.choiceBox:motion-full, Border.choiceBox:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+          <BrushTransition Property="BorderBrush" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ui|PlainButton.chipChoice">
+      <Setter Property="Padding" Value="9,5" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ui|PlainButton.chipChoice:motion-full">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ui|PlainButton.chipChoice:motion-full:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
   </UserControl.Styles>
   <Border Classes="strip" Classes.ask="{Binding !IsToolPermission}" Classes.focused="{Binding IsHighlighted}" Margin="0,6">
     <StackPanel Spacing="10">
@@ -147,23 +186,22 @@
                 <ItemsControl ItemsSource="{Binding Options}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                      <StackPanel Spacing="4" />
+                      <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" />
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:AskOptionViewModel">
-                      <ui:PlainButton Padding="10,8" Click="OnToggleOption" Classes.active="{Binding IsSelected}">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                          <Panel Width="16" Height="16" VerticalAlignment="Top">
-                            <lucide:LucideIcon Kind="CircleCheck" Size="15" IsVisible="{Binding IsSelected}" Foreground="{arc:ArcDesignTokenResource Accent}" />
-                            <lucide:LucideIcon Kind="Circle" Size="15" IsVisible="{Binding !IsSelected}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-                          </Panel>
-                          <StackPanel Grid.Column="1" Spacing="1">
-                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                      <Border Classes="choiceBox" Classes.selected="{Binding IsSelected}">
+                        <ui:PlainButton Classes="chipChoice" Click="OnToggleOption" Classes.active="{Binding IsSelected}">
+                          <StackPanel Spacing="1">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                              <lucide:LucideIcon Kind="CircleCheck" Size="13" IsVisible="{Binding IsSelected}" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                              <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </StackPanel>
                             <TextBlock Classes="hint" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
                           </StackPanel>
-                        </Grid>
-                      </ui:PlainButton>
+                        </ui:PlainButton>
+                      </Border>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -178,12 +216,27 @@
         </WrapPanel>
       </StackPanel>
 
-      <!-- 计划批准 -->
+      <!-- 计划批准(Octopus PlanApprovalCardItem:顶部增加全屏查看与复制计划按钮) -->
       <StackPanel Spacing="10" IsVisible="{Binding IsPlan}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <lucide:LucideIcon Kind="ClipboardList" Size="18" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
-          <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{l:NcwText InteractionPlanTitle}" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <lucide:LucideIcon Kind="ClipboardList" Size="18" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+            <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{l:NcwText InteractionPlanTitle}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <ui:PlainButton Classes="planExpand" Padding="6,2" CornerRadius="6"
+                            Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).OpenPlanPreviewCommand}"
+                            CommandParameter="{Binding Plan}"
+                            AutomationProperties.Name="{l:NcwText PlanExpand}" arc:Tooltip.Tip="{l:NcwText PlanExpand}">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <lucide:LucideIcon Kind="Maximize2" Size="11.5" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" Text="{l:NcwText PlanExpand}" VerticalAlignment="Center" />
+              </StackPanel>
+            </ui:PlainButton>
+            <ui:NcwCopyButton IconSize="12" Value="{Binding Plan}"
+                              AutomationProperties.Name="{l:NcwText PlanCopy}" arc:Tooltip.Tip="{l:NcwText PlanCopy}" />
+          </StackPanel>
+        </Grid>
         <Border Padding="12,8" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" MaxHeight="260">
           <ScrollViewer><ui:NcwMarkdown Text="{Binding Plan}" /></ScrollViewer>
         </Border>

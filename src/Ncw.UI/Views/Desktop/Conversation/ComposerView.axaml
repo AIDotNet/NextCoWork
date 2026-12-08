@@ -10,17 +10,15 @@
              x:Class="Ncw.UI.Views.Desktop.Conversation.ComposerView"
              x:DataType="vm:ComposerViewModel">
   <!--
-    输入框(docs/design/03 §1、02 B1):多行输入、发送 / 中止、运行中的排队与插话、模型 / 思考 / 权限档位、图片选择与拖拽粘贴。
-    Enter 发送(运行中是排队),⌘/Ctrl+Enter 运行中立刻插话,Shift+Enter 换行。能做什么由 ComposerLogic 算(code-behind 只接键盘与拖拽)。
-    `@` 弹出项目文件候选(files.suggest),选中后写成草稿里的 `@名字` token;删掉 token 就去掉这个引用;
-    `/` 弹出设备上的命令清单(commands.list,含 /goal /compact /model /clear /plan);
-    版式见 docs/design/03 §6「输入框版式」:一张卡片(书写区是 Arc 的 token 编辑器,不画自己的框),工具行左边附件 | 模型 | 思考,右边权限 / 上下文环 / 插话 / 主按钮。
+    输入框(docs/design/03 §1 / §6 / §13.8,参考 Octopus AgentGuiTabView + AgentQueuedPromptsTrayView):
+    上方停靠可折叠排队托盘;卡片内含引用卡片、紧凑图片缩略图/附件条、无边框 token 书写区、
+    合并式模型+思考胶囊(左开可搜索弹层含星标/供应商筛选/步进思考滑块,右一键循环思考强度)、
+    模式胶囊(编码/规划)、权限胶囊、上下文环与圆形发送/排队/停止按钮;下方无边框页脚信息条。
   -->
   <UserControl.Styles>
     <!-- 卡片:焦点在里面任何位置时描边加深 -->
     <Style Selector="Border.panel"><Setter Property="arc:ArcMotion.Tracks" Value="True" /></Style>
     <Style Selector="Border.panel:focus-within"><Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderStrong}" /></Style>
-    <!-- 聚焦描边渐变(03 §13.6,Octopus 的聚焦边框过渡;此前是瞬时切换):完整 / 减弱级别有,关闭级别瞬时 -->
     <Style Selector="Border.panel:motion-full, Border.panel:motion-reduced">
       <Setter Property="Transitions">
         <Transitions>
@@ -28,14 +26,58 @@
         </Transitions>
       </Setter>
     </Style>
-    <!-- 工具行的按钮:胶囊圆角 999、次要文字色,悬停 / 打开时变成正文色(Octopus 的 composerChip,03 §13.2) -->
+
+    <!-- 上方停靠排队托盘(Octopus AgentQueuedPromptsTrayView) -->
+    <Style Selector="Border.queueTray">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.queueItem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="6,4" />
+    </Style>
+    <Style Selector="Border.queueItem:pointerover">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+    </Style>
+    <Style Selector="Border.queueIndex">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+    </Style>
+    <Style Selector="Border.queueIndex.next">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+    </Style>
+    <Style Selector="Border.queueIndex TextBlock">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="Border.queueIndex.next TextBlock">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+    </Style>
+    <Style Selector="ui|PlainButton.queueSendNowChip">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+    </Style>
+    <Style Selector="ui|PlainButton.queueSendNowChip.active">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+    </Style>
+
+    <!-- 工具行胶囊按钮(Octopus composerChip) -->
     <Style Selector="ui|PlainButton.tool">
       <Setter Property="CornerRadius" Value="999" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
     </Style>
     <Style Selector="ui|PlainButton.tool:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
     <Style Selector="ui|PlainButton.tool:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
-    <!-- 工具行按钮按下缩放 0.97(03 §13.6,Octopus 的 composerChip):只在完整级别。这里的 Transitions 会盖掉 PlainButton 主题里悬停底色的那条,所以把它一起写上 -->
     <Style Selector="ui|PlainButton.tool:motion-full">
       <Setter Property="RenderTransformOrigin" Value="50%,50%" />
       <Setter Property="Transitions">
@@ -46,18 +88,70 @@
       </Setter>
     </Style>
     <Style Selector="ui|PlainButton.tool:motion-full:pressed"><Setter Property="RenderTransform" Value="scale(0.97)" /></Style>
-    <Style Selector="TextBlock.modelName"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
-    <!-- 供应商首字母方块 -->
-    <Style Selector="Border.glyph">
-      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="CornerRadius" Value="4" />
+
+    <!-- 模式胶囊激活态(规划模式) -->
+    <Style Selector="ui|PlainButton.modeChip.active">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
     </Style>
-    <Style Selector="Border.glyph > TextBlock">
-      <Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
-      <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="ui|PlainButton.modeChip.active:pointerover">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
     </Style>
-    <!-- 权限按档位着色:询问是普通文字,自动是成功色,完全访问是警告色 + WarningSubtle 胶囊底色(Octopus 的 composerChip.danger) -->
+
+    <!-- 合并式引擎胶囊(模型选择 | 竖线 | 一键循环思考强度,Octopus splitModelCapsule) -->
+    <Style Selector="Border.splitModelCapsule">
+      <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="2" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.splitModelCapsule:motion-full, Border.splitModelCapsule:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="BorderBrush" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.splitModelCapsule:pointerover, Border.splitModelCapsule.open">
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+    </Style>
+    <Style Selector="ui|PlainButton.splitPart">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+    <Style Selector="ui|PlainButton.splitPart:motion-full">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="ui|PlainButton.splitPart:motion-full:pressed"><Setter Property="RenderTransform" Value="scale(0.96)" /></Style>
+
+    <!-- 4 格递增思考信号条(Octopus effortBar) -->
+    <Style Selector="Border.effortBar">
+      <Setter Property="Width" Value="2.5" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+    </Style>
+    <Style Selector="Border.effortBar.on">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+    </Style>
+
+    <Style Selector="TextBlock.modelName"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
+
+    <!-- 权限按档位着色 -->
     <Style Selector="ui|PlainButton.perm-auto, ui|PlainButton.perm-auto:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Success}" /></Style>
     <Style Selector="ui|PlainButton.perm-full">
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
@@ -67,22 +161,28 @@
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource WarningSubtle}" />
     </Style>
-    <!-- 中等宽度:模型名短一些,思考只留刻度 -->
+
+    <!-- 响应式宽度适配(对标 Octopus ComposerLayoutHelper) -->
     <Style Selector=":is(UserControl).tight TextBlock.modelName"><Setter Property="MaxWidth" Value="120" /></Style>
     <Style Selector=":is(UserControl).tight TextBlock.thinkText"><Setter Property="IsVisible" Value="False" /></Style>
-    <!-- 紧凑(手机 / 窄容器):思考和权限只留图标,模型名截短,上下文只留圆环,触控按钮更高 -->
+    <Style Selector=":is(UserControl).tight Border.providerBadge"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).tight TextBlock.footerShortcut"><Setter Property="IsVisible" Value="False" /></Style>
+
     <Style Selector=":is(UserControl).compact lucide|LucideIcon.chev"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.opt"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.thinkText"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector=":is(UserControl).compact ui|NcwLevelMeter"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).compact Border.providerBadge"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.pct"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector=":is(UserControl).compact Border.vsep"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).compact TextBlock.footerShortcut"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.modelName"><Setter Property="MaxWidth" Value="84" /></Style>
-    <Style Selector=":is(UserControl).compact ui|PlainButton.tool"><Setter Property="Height" Value="40" /><Setter Property="Padding" Value="10,0" /></Style>
+    <Style Selector=":is(UserControl).compact ui|PlainButton.tool"><Setter Property="Height" Value="36" /><Setter Property="Padding" Value="8,0" /></Style>
+    <Style Selector=":is(UserControl).compact Border.splitModelCapsule"><Setter Property="Height" Value="36" /></Style>
+    <Style Selector=":is(UserControl).compact ui|PlainButton.splitPart"><Setter Property="Height" Value="30" /></Style>
     <Style Selector=":is(UserControl).compact Border.panel"><Setter Property="Padding" Value="12,10,8,8" /></Style>
-    <!-- 浮在卡片上方的候选面板(/ 命令、@ 文件)与它的行 -->
+
+    <!-- 浮在卡片上方的候选面板(/ 命令、@ 文件、模型弹层) -->
     <Style Selector="Border.suggest">
-      <Setter Property="Padding" Value="4" />
+      <Setter Property="Padding" Value="5" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
@@ -93,12 +193,11 @@
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
     </Style>
     <Style Selector="ui|PlainButton.suggestRow">
-      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="Padding" Value="8,4" />
       <Setter Property="MinHeight" Value="26" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
-    <!-- 键盘高亮(`/` 与 `@` 候选):和悬停同一个底色,上下键移动时看得见落在哪一行 -->
     <Style Selector="ui|PlainButton.suggestRow.active">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
     </Style>
@@ -113,13 +212,40 @@
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
     </Style>
     <Style Selector="ui|PlainButton.modelRow">
-      <Setter Property="Padding" Value="12,4,8,4" />
+      <Setter Property="Padding" Value="8,5" />
       <Setter Property="MinHeight" Value="28" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
+    <Style Selector="ui|PlainButton.modelRow.kbFocus">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+    </Style>
     <Style Selector="ui|PlainButton.modelRow:disabled">
       <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="ui|PlainButton.pinStar">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Opacity" Value="0.4" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="ui|PlainButton.pinStar:pointerover, ui|PlainButton.pinStar.pinned">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" />
+    </Style>
+    <Style Selector="ui|PlainButton.filterChip">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="7,0" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="ui|PlainButton.filterChip.selected">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
     </Style>
     <Style Selector="TextBlock.modelGroupName, TextBlock.modelRowTitle, TextBlock.modelGroupCount, TextBlock.modelRowHint">
       <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
@@ -130,297 +256,472 @@
     <Style Selector="lucide|LucideIcon.modelRowCheck">
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" />
     </Style>
+
+    <!-- 页脚上下文摘要按钮 -->
+    <Style Selector="ui|PlainButton.footerMetric">
+      <Setter Property="Padding" Value="5,1" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="ui|PlainButton.footerMetric:pointerover">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
   </UserControl.Styles>
   <Panel>
-  <Border x:Name="Card" Classes="panel" Padding="12,10,10,10" CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}" BorderThickness="1"
-          BorderBrush="{arc:ArcDesignTokenResource Border}" Background="{arc:ArcDesignTokenResource Surface}"
-          DragDrop.AllowDrop="True">
-    <StackPanel Spacing="6">
-      <!-- 排队中的消息 -->
-      <ItemsControl ItemsSource="{Binding Queue}" IsVisible="{Binding HasQueue}" ui:NcwMotion.ShowMotion="Rise">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel Spacing="4" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:QueueItemView">
-            <Border Padding="10,6" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}">
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                <lucide:LucideIcon Kind="Clock" Size="13" VerticalAlignment="Center" IsVisible="{Binding !IsPromoted}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-                <lucide:LucideIcon Kind="CornerDownRight" Size="13" VerticalAlignment="Center" IsVisible="{Binding IsPromoted}" Foreground="{arc:ArcDesignTokenResource Accent}" />
-                <TextBlock Grid.Column="1" Text="{Binding Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                <ui:PlainButton Grid.Column="2" Padding="8,3" Click="OnPromote" Classes.active="{Binding IsPromoted}"
-                                arc:Tooltip.Tip="{l:NcwText QueueSteerHint}" AutomationProperties.Name="{l:NcwText QueueSteer}">
-                  <TextBlock Classes="hint" Text="{l:NcwText QueueSteer}" VerticalAlignment="Center" />
-                </ui:PlainButton>
-                <ui:PlainButton Grid.Column="3" Width="22" Height="22" Click="OnRemoveQueued" AutomationProperties.Name="{l:NcwText QueueRemove}" arc:Tooltip.Tip="{l:NcwText QueueRemove}">
-                  <lucide:LucideIcon Kind="X" Size="12" HorizontalAlignment="Center" />
-                </ui:PlainButton>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- 不能发送的原因 / 发送失败 -->
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasBlock}" ui:NcwMotion.ShowMotion="Rise">
-        <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" VerticalAlignment="Center" TextWrapping="Wrap"
-                   Text="{Binding State, Converter={x:Static cv:ComposerHintConverter.Block}}" />
-        <!-- 没有可用的模型:不止告诉人「去设置里加」,直接给入口(03 §11.4) -->
-        <ui:NcwButton Grid.Column="1" Variant="Primary" Height="26" MinHeight="0" Padding="10,0" Command="{Binding OpenProviderSettingsCommand}"
-                      IsVisible="{Binding NeedsProvider}" Content="{l:NcwText ComposerAddProvider}" />
-      </Grid>
-      <TextBlock Classes="hint" IsVisible="{Binding HasFailure}" ui:NcwMotion.ShowMotion="Fade" Foreground="{arc:ArcDesignTokenResource Danger}"
-                 Text="{Binding LastFailure, Converter={x:Static cv:ComposerHintConverter.Failure}}" />
-      <!-- 本地动作(/goal /compact /model /plan)的结果:用法、切换成功是告知,其余是警告 -->
-      <TextBlock Classes="hint slashNotice" Classes.warn="{Binding !NoticeIsInfo}" IsVisible="{Binding HasNotice}" ui:NcwMotion.ShowMotion="Fade" TextWrapping="Wrap"
-                 Text="{Binding Notice, Converter={x:Static cv:SlashNoticeConverter.Instance}}" />
-      <!-- /compact 进行中:要等一次模型调用 -->
-      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCompacting}" ui:NcwMotion.ShowMotion="Fade">
-        <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
-        <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText StatusCompacting}" />
-      </StackPanel>
-
-      <!-- 附件托盘:选好的照片 / 文件,上传进度、失败原因、重试 / 移除 -->
-      <ItemsControl ItemsSource="{Binding Attachments.Items}" IsVisible="{Binding Attachments.HasItems}" ui:NcwMotion.ShowMotion="Rise">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel Spacing="6" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:AttachmentItemViewModel">
-            <Border Padding="10,8" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}">
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
-                <Panel Grid.RowSpan="2" VerticalAlignment="Center" Width="20">
-                  <lucide:LucideIcon Kind="Image" Size="18" IsVisible="{Binding IsImage}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-                  <lucide:LucideIcon Kind="File" Size="18" IsVisible="{Binding !IsImage}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-                </Panel>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" Text="{Binding Size, Converter={x:Static cv:AttachmentSizeConverter.Instance}}" />
-                <!-- 上传中:细进度条 + 百分比;完成:已上传;失败:原因 -->
-                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*" IsVisible="{Binding IsUploading}" Height="4" VerticalAlignment="Center">
-                  <Border CornerRadius="2" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="{Binding Progress, Converter={x:Static cv:StarLengthConverter.Fill}}" />
-                      <ColumnDefinition Width="{Binding Progress, Converter={x:Static cv:StarLengthConverter.Rest}}" />
-                    </Grid.ColumnDefinitions>
-                    <Border CornerRadius="2" Background="{arc:ArcDesignTokenResource Accent}" />
-                  </Grid>
+    <StackPanel Spacing="5">
+      <!-- 1. 上方停靠排队托盘(Octopus AgentQueuedPromptsTrayView) -->
+      <Border x:Name="QueuedPromptsTray" Classes="queueTray" IsVisible="{Binding HasQueue}" ui:NcwMotion.ShowMotion="Rise">
+        <StackPanel Spacing="0">
+          <Border Background="{arc:ArcDesignTokenResource SurfaceMuted}" Padding="8,4">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+              <ui:PlainButton Grid.Column="0" Padding="2,1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              Command="{Binding ToggleQueueExpandedCommand}"
+                              AutomationProperties.Name="{l:NcwText ComposerQueueToggle}" arc:Tooltip.Tip="{l:NcwText ComposerQueueToggle}">
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+                  <lucide:LucideIcon Grid.Column="0" Kind="Clock" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                  <TextBlock Grid.Column="1" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold" VerticalAlignment="Center"
+                             Text="{Binding QueueCount, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ComposerQueueHeader}" />
+                  <TextBlock Grid.Column="2" Classes="hint" IsVisible="{Binding ShowCollapsedQueuePreview}"
+                             MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                             Text="{Binding FirstQueuedPreview}" />
                 </Grid>
-                <TextBlock Grid.Row="1" Grid.Column="2" Classes="hint" IsVisible="{Binding IsUploading}" Text="{Binding Progress, Converter={x:Static cv:UploadPercentTextConverter.Instance}}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="hint" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" Text="{l:NcwText AttachmentDone}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="hint" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
-                           Text="{Binding Failure, Converter={x:Static cv:AttachmentFailureTextConverter.Instance}}" TextWrapping="Wrap" />
-                <StackPanel Grid.Column="3" Grid.RowSpan="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                  <ui:PlainButton Width="32" Height="32" IsVisible="{Binding IsFailed}"
-                                  Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RetryCommand}" CommandParameter="{Binding}"
-                                  AutomationProperties.Name="{l:NcwText AttachmentRetry}" arc:Tooltip.Tip="{l:NcwText AttachmentRetry}">
-                    <lucide:LucideIcon Kind="RotateCw" Size="14" HorizontalAlignment="Center" />
-                  </ui:PlainButton>
-                  <ui:PlainButton Width="32" Height="32"
-                                  Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RemoveCommand}" CommandParameter="{Binding}"
-                                  AutomationProperties.Name="{l:NcwText AttachmentRemove}" arc:Tooltip.Tip="{l:NcwText AttachmentRemove}">
-                    <lucide:LucideIcon Kind="X" Size="14" HorizontalAlignment="Center" />
-                  </ui:PlainButton>
+              </ui:PlainButton>
+              <ui:PlainButton Grid.Column="1" Classes="tool" Height="22" Padding="6,0" Command="{Binding ClearQueueCommand}"
+                              AutomationProperties.Name="{l:NcwText ComposerQueueClear}" arc:Tooltip.Tip="{l:NcwText ComposerQueueClear}">
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                  <lucide:LucideIcon Kind="Trash2" Size="11" VerticalAlignment="Center" />
+                  <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText ComposerQueueClear}" VerticalAlignment="Center" />
                 </StackPanel>
-              </Grid>
+              </ui:PlainButton>
+              <ui:PlainButton Grid.Column="2" Classes="tool" Width="22" Height="22" Padding="0" Command="{Binding ToggleQueueExpandedCommand}"
+                              AutomationProperties.Name="{l:NcwText ComposerQueueToggle}" arc:Tooltip.Tip="{l:NcwText ComposerQueueToggle}">
+                <lucide:LucideIcon Classes="chevronDown" Classes.open="{Binding IsQueueExpanded}" Kind="ChevronDown" Size="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </ui:PlainButton>
+            </Grid>
+          </Border>
+          <ui:NcwCollapsible IsOpen="{Binding IsQueueExpanded}">
+            <Border BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="0,1,0,0">
+              <ScrollViewer MaxHeight="168" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Queue}" Margin="5,4">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="2" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:QueueItemView">
+                      <Border Classes="queueItem">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+                          <Border Grid.Column="0" Classes="queueIndex" Classes.next="{Binding IsNext}" Width="18" Height="18" CornerRadius="4" VerticalAlignment="Center">
+                            <TextBlock Classes="mono" FontWeight="SemiBold" Text="{Binding PositionText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                          <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                     MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                     arc:Tooltip.Tip="{Binding Text}" />
+                          <ui:PlainButton Grid.Column="2" Classes="queueSendNowChip" Classes.active="{Binding IsPromoted}" Click="OnPromote"
+                                          arc:Tooltip.Tip="{l:NcwText QueueSteerHint}" AutomationProperties.Name="{l:NcwText QueueSteer}">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                              <lucide:LucideIcon Kind="Zap" Size="10.5" VerticalAlignment="Center" />
+                              <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" Text="{l:NcwText QueueSteer}" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </ui:PlainButton>
+                          <ui:PlainButton Grid.Column="3" Width="22" Height="22" Click="OnRemoveQueued"
+                                          AutomationProperties.Name="{l:NcwText QueueRemove}" arc:Tooltip.Tip="{l:NcwText QueueRemove}">
+                            <lucide:LucideIcon Kind="X" Size="12" HorizontalAlignment="Center" />
+                          </ui:PlainButton>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
             </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <TextBlock Classes="hint" IsVisible="{Binding Attachments.IsUploading}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText AttachmentUploadingWait}" />
-
-      <!-- 计划模式指示条:仅在会话处于 plan 模式时显示,可点 X 切回正常模式 -->
-      <Border IsVisible="{Binding IsPlanMode}" ui:NcwMotion.ShowMotion="Fade" HorizontalAlignment="Left"
-              Padding="8,3" CornerRadius="999" Background="{arc:ArcDesignTokenResource SurfaceMuted}"
-              BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <lucide:LucideIcon Kind="Map" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
-          <TextBlock Classes="caption" VerticalAlignment="Center" Text="{l:NcwText PlanModeActiveBadge}" />
-          <ui:PlainButton Width="18" Height="18" Command="{Binding ExitPlanModeCommand}"
-                          AutomationProperties.Name="{l:NcwText PlanModeExitTip}" arc:Tooltip.Tip="{l:NcwText PlanModeExitTip}">
-            <lucide:LucideIcon Kind="X" Size="11" HorizontalAlignment="Center" />
-          </ui:PlainButton>
+          </ui:NcwCollapsible>
         </StackPanel>
       </Border>
 
-      <!-- 书写区:Arc 的 token 编辑器(不画自己的框,边框是这张卡片)。`@文件`、开头的 `/命令` 是整体的 token,规则在 ComposerLogic.Mentions。
-           Enter 由 code-behind 处理(发送 / 排队 / 选中候选),所以 SubmitOnEnter 关掉 -->
-      <ui:NcwTokenEditor x:Name="Input" Text="{Binding Draft, Mode=TwoWay}" Placeholder="{l:NcwText ComposerPlaceholder}"
-                         SubmitOnEnter="False" MinLines="2" MaxLines="10" Padding="0"
-                         FontSize="{arc:ArcDesignTokenResource TypeSM}" LineHeight="22" />
+      <!-- 2. 主输入卡片 -->
+      <Border x:Name="Card" Classes="panel" Padding="12,10,10,8" CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}" BorderThickness="1"
+              BorderBrush="{arc:ArcDesignTokenResource Border}" Background="{arc:ArcDesignTokenResource Surface}"
+              DragDrop.AllowDrop="True">
+        <StackPanel Spacing="6">
+          <!-- 不能发送的原因 / 发送失败 / 本地斜杠提示 / 压缩中 -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasBlock}" ui:NcwMotion.ShowMotion="Rise">
+            <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="{Binding State, Converter={x:Static cv:ComposerHintConverter.Block}}" />
+            <ui:NcwButton Grid.Column="1" Variant="Primary" Height="26" MinHeight="0" Padding="10,0" Command="{Binding OpenProviderSettingsCommand}"
+                          IsVisible="{Binding NeedsProvider}" Content="{l:NcwText ComposerAddProvider}" />
+          </Grid>
+          <TextBlock Classes="hint" IsVisible="{Binding HasFailure}" ui:NcwMotion.ShowMotion="Fade" Foreground="{arc:ArcDesignTokenResource Danger}"
+                     Text="{Binding LastFailure, Converter={x:Static cv:ComposerHintConverter.Failure}}" />
+          <TextBlock Classes="hint slashNotice" Classes.warn="{Binding !NoticeIsInfo}" IsVisible="{Binding HasNotice}" ui:NcwMotion.ShowMotion="Fade" TextWrapping="Wrap"
+                     Text="{Binding Notice, Converter={x:Static cv:SlashNoticeConverter.Instance}}" />
+          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCompacting}" ui:NcwMotion.ShowMotion="Fade">
+            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+            <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText StatusCompacting}" />
+          </StackPanel>
 
-      <!-- 工具行:左边附件 | 模型 | 思考(一行,不换行,放不下时裁掉),右边权限 / 上下文环 / 插话 / 主按钮 -->
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="-6,0,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" ClipToBounds="True">
-          <!-- 附件:桌面提供图片选择(另有剪贴板粘贴与拖拽);手机提供相册 / 拍照 / 文件 -->
-          <ui:NcwDropdownMenu x:Name="AttachMenu" IsEnabled="{Binding Attachments.CanPick}">
-            <ui:NcwDropdownMenu.Trigger>
-              <ui:PlainButton Classes="tool" Width="28" Height="28" AutomationProperties.Name="{l:NcwText AddAttachment}" arc:Tooltip.Tip="{l:NcwText AddAttachment}">
-                <lucide:LucideIcon Kind="Paperclip" Size="15" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-            </ui:NcwDropdownMenu.Trigger>
-          </ui:NcwDropdownMenu>
-          <Border Classes="vsep" Width="1" Height="16" Margin="4,0" VerticalAlignment="Center" Background="{arc:ArcDesignTokenResource Border}" />
-          <!-- 模型:供应商首字母 + 模型名;弹层按供应商分组并支持折叠/展开 -->
-          <ui:PlainButton x:Name="ModelButton" Classes="tool" Height="28" Padding="6,0,8,0" Click="OnModelButtonClick"
-                          AutomationProperties.Name="{l:NcwText ModelPickerLabel}" arc:Tooltip.Tip="{l:NcwText ModelPickerLabel}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <Border Classes="glyph" VerticalAlignment="Center">
-                <TextBlock x:Name="ModelGlyph" />
-              </Border>
-              <TextBlock x:Name="ModelText" Classes="modelName" FontSize="{arc:ArcDesignTokenResource TypeXS}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" />
-              <lucide:LucideIcon Classes="chev" Kind="ChevronDown" Size="12" VerticalAlignment="Center" />
-            </StackPanel>
-          </ui:PlainButton>
-          <!-- 思考:刻度条 + 短名;模型不支持思考时灰掉 -->
-          <ui:NcwDropdownMenu x:Name="ThinkingMenu">
-            <ui:NcwDropdownMenu.Trigger>
-              <ui:PlainButton x:Name="ThinkingButton" Classes="tool" Height="28" Padding="8,0" AutomationProperties.Name="{l:NcwText ThinkingPickerLabel}" arc:Tooltip.Tip="{l:NcwText ThinkingPickerLabel}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <lucide:LucideIcon Kind="Brain" Size="14" VerticalAlignment="Center" />
-                  <ui:NcwLevelMeter x:Name="ThinkingMeter" />
-                  <TextBlock x:Name="ThinkingText" Classes="thinkText" FontSize="{arc:ArcDesignTokenResource TypeXS}" VerticalAlignment="Center" />
-                  <lucide:LucideIcon Classes="chev" Kind="ChevronDown" Size="12" VerticalAlignment="Center" />
-                </StackPanel>
-              </ui:PlainButton>
-            </ui:NcwDropdownMenu.Trigger>
-          </ui:NcwDropdownMenu>
-        </StackPanel>
-
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <!-- 权限:按档位着色(perm-ask / perm-auto / perm-full 由 code-behind 设) -->
-          <ui:NcwDropdownMenu x:Name="PermissionMenu">
-            <ui:NcwDropdownMenu.Trigger>
-              <ui:PlainButton x:Name="PermissionButton" Classes="tool" Height="28" Padding="8,0" AutomationProperties.Name="{l:NcwText PermissionPickerLabel}" arc:Tooltip.Tip="{l:NcwText PermissionPickerLabel}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                  <lucide:LucideIcon x:Name="PermissionIcon" Kind="ShieldQuestion" Size="14" VerticalAlignment="Center" />
-                  <TextBlock x:Name="PermissionText" Classes="opt" FontSize="{arc:ArcDesignTokenResource TypeXS}" VerticalAlignment="Center" />
-                  <lucide:LucideIcon Classes="chev" Kind="ChevronDown" Size="12" VerticalAlignment="Center" />
-                </StackPanel>
-              </ui:PlainButton>
-            </ui:NcwDropdownMenu.Trigger>
-          </ui:NcwDropdownMenu>
-          <!-- 上下文占用(最近一次 context_usage;没有数据时不显示)。只在这里显示,标签栏 / 手机导航栏不再重复。
-               点开是 Arc 的上下文窗口卡片(NcwContextCard,只展示,见下面的 ContextPopup);Tag 把明细带给弹层里的卡片 -->
-          <ui:PlainButton x:Name="ContextMeter" Classes="tool" Height="28" Padding="6,0" Click="OnContextClick"
-                          IsVisible="{Binding HasContext}"
-                          Tag="{Binding Context}"
-                          AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsage}">
-            <StackPanel Orientation="Horizontal" Spacing="5">
-              <Panel Width="16" Height="16" VerticalAlignment="Center">
-                <Ellipse StrokeThickness="2" Stroke="{arc:ArcDesignTokenResource BorderStrong}" />
-                <Arc StartAngle="-90" StrokeThickness="2" StrokeLineCap="Round" Stroke="{arc:ArcDesignTokenResource TextSecondary}"
-                     SweepAngle="{Binding ContextPercent, Converter={x:Static cv:PercentSweepConverter.Instance}, FallbackValue=0}" />
-              </Panel>
-              <TextBlock Classes="caption pct">
-                <Run Text="{Binding ContextPercent}" /><Run Text="%" />
-              </TextBlock>
-            </StackPanel>
-          </ui:PlainButton>
-          <!-- 运行中有文字:插话(立即送进当前 Run) -->
-          <ui:NcwButton Variant="Secondary" Height="28" MinHeight="0" Padding="10,0" Command="{Binding SteerCommand}" IsVisible="{Binding State.CanSteer}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast"
-                        arc:Tooltip.Tip="{l:NcwText ComposerSteerHint}" Content="{l:NcwText ComposerSteer}" />
-          <!-- 主按钮(圆形):发送 / 排队 / 停止 -->
-          <ui:NcwButton x:Name="SendButton" Variant="Primary" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding SubmitCommand}"
-                        IsEnabled="{Binding State.CanSend}" IsVisible="{Binding PrimaryIsSend}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast"
-                        AutomationProperties.Name="{l:NcwText Send}" arc:Tooltip.Tip="{l:NcwText Send}">
-            <lucide:LucideIcon Kind="ArrowUp" Size="15" />
-          </ui:NcwButton>
-          <ui:NcwButton x:Name="QueueButton" Variant="Primary" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding SubmitCommand}"
-                        IsVisible="{Binding PrimaryIsQueue}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast" AutomationProperties.Name="{l:NcwText ComposerQueue}" arc:Tooltip.Tip="{l:NcwText ComposerQueueHint}">
-            <lucide:LucideIcon Kind="ListPlus" Size="15" />
-          </ui:NcwButton>
-          <ui:NcwButton x:Name="StopButton" Variant="Danger" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding StopCommand}"
-                        IsVisible="{Binding PrimaryIsStop}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast" AutomationProperties.Name="{l:NcwText Stop}" arc:Tooltip.Tip="{l:NcwText Stop}">
-            <lucide:LucideIcon Kind="Square" Size="12" />
-          </ui:NcwButton>
-        </StackPanel>
-      </Grid>
-
-    </StackPanel>
-  </Border>
-  <!-- 弹层不放进上面的 StackPanel:它们自己不占位,但 StackPanel 会在每个子项前加间距,卡片底部会凭空多出一截 -->
-  <!-- `/` 命令和 `@` 文件候选:浮在卡片上方(和卡片同宽,左对齐),不把卡片撑高。
-       不抢焦点、不点外面关闭:开关只跟草稿走(HasSlashQuery / ShowsSuggestions),键盘仍在输入框里 -->
-  <Popup x:Name="SlashPopup" IsOpen="{Binding HasSlashQuery}" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
-         IsLightDismissEnabled="False" ShouldUseOverlayLayer="True" TakesFocusFromNativeControl="False">
-    <Border Classes="suggest" Width="{Binding #Card.Bounds.Width}">
-      <ScrollViewer MaxHeight="264" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl ItemsSource="{Binding SlashCommands}" Grid.IsSharedSizeScope="True">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:SlashCommandItem">
-              <ui:PlainButton Classes="suggestRow" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).InsertSlashCommand}" CommandParameter="{Binding}">
-                <!-- 命令列各行同宽(SharedSizeGroup),说明列对齐 -->
-                <Grid ColumnSpacing="12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="cmd" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="mono" Text="{Binding Command}" VerticalAlignment="Center" />
-                    <TextBlock Classes="hint" Text="{Binding Converter={x:Static cv:SlashTextConverter.Hint}}" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="1" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Converter={x:Static cv:SlashTextConverter.Description}}" IsVisible="{Binding IsAvailable}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Classes="hint" Text="{l:NcwText SlashComingSoon}" IsVisible="{Binding !IsAvailable}" VerticalAlignment="Center" />
-                </Grid>
-              </ui:PlainButton>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-    </Border>
-  </Popup>
-
-  <Popup x:Name="FilePopup" IsOpen="{Binding ShowsSuggestions}" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
-         IsLightDismissEnabled="False" ShouldUseOverlayLayer="True" TakesFocusFromNativeControl="False">
-    <Border Classes="suggest" Width="{Binding #Card.Bounds.Width}">
-      <StackPanel Spacing="2">
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,4" IsVisible="{Binding IsSuggesting}">
-          <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-          <TextBlock Classes="hint" Text="{l:NcwText FileRefSearching}" />
-        </StackPanel>
-        <TextBlock Classes="hint" Margin="8,4" IsVisible="{Binding HasNoSuggestions}" Text="{l:NcwText FileRefNone}" />
-        <TextBlock Classes="hint" Margin="8,4" IsVisible="{Binding SuggestFailed}" Foreground="{arc:ArcDesignTokenResource Warning}" Text="{l:NcwText FileRefFailed}" />
-        <ScrollViewer MaxHeight="264" HorizontalScrollBarVisibility="Disabled">
-          <ItemsControl ItemsSource="{Binding FileSuggestions}">
+          <!-- 选区引用卡片(Octopus Quotes:2px 强调色左轨 + 引用预览 + 移除按钮) -->
+          <ItemsControl ItemsSource="{Binding Quotes}" IsVisible="{Binding HasQuotes}" ui:NcwMotion.ShowMotion="Rise">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:FileSuggestionRow">
-                <ui:PlainButton Classes="suggestRow" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).PickFileCommand}" CommandParameter="{Binding Item}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <lucide:LucideIcon Kind="File" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-                    <TextBlock Text="{Binding Name}" FontSize="{arc:ArcDesignTokenResource TypeXS}" VerticalAlignment="Center" />
-                    <TextBlock Classes="hint" Text="{Binding Directory}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  </StackPanel>
+              <DataTemplate x:DataType="vm:ComposerQuoteItem">
+                <Border Padding="8,5,4,5" CornerRadius="6"
+                        Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="1"
+                        arc:Tooltip.Tip="{Binding Tooltip}">
+                  <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+                    <Border Grid.Column="0" Width="2" CornerRadius="1" Margin="0,1" Background="{arc:ArcDesignTokenResource Accent}" />
+                    <lucide:LucideIcon Grid.Column="1" Kind="TextQuote" Size="12" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                    <TextBlock Grid.Column="2" Classes="hint" Text="{Binding Preview}" MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <ui:PlainButton Grid.Column="3" Width="18" Height="18" VerticalAlignment="Top" Command="{Binding RemoveCommand}"
+                                    AutomationProperties.Name="{l:NcwText ComposerQuoteRemove}" arc:Tooltip.Tip="{l:NcwText ComposerQuoteRemove}">
+                      <lucide:LucideIcon Kind="X" Size="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </ui:PlainButton>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 附件托盘(Octopus WrapPanel:图片为紧凑缩略图卡,文件与失败态为胶囊条) -->
+          <ItemsControl ItemsSource="{Binding Attachments.Items}" IsVisible="{Binding Attachments.HasItems}" ui:NcwMotion.ShowMotion="Rise">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AttachmentItemViewModel">
+                <Panel>
+                  <!-- 图片缩略图卡(56x56) -->
+                  <Border IsVisible="{Binding HasPreview}" Width="56" Height="56" CornerRadius="7" ClipToBounds="True"
+                          BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                          Background="{arc:ArcDesignTokenResource SurfaceMuted}" arc:Tooltip.Tip="{Binding Name}">
+                    <Panel>
+                      <Image Source="{Binding PreviewBytes, Converter={x:Static cv:ImageBytesConverter.Instance}, ConverterParameter=160}" Stretch="UniformToFill" />
+                      <Border IsVisible="{Binding IsUploading}" Background="{arc:ArcDesignTokenResource Scrim}" Padding="4">
+                        <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+                      </Border>
+                      <Border IsVisible="{Binding IsFailed}" Background="{arc:ArcDesignTokenResource Scrim}" Padding="4">
+                        <ui:PlainButton Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RetryCommand}" CommandParameter="{Binding}"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{l:NcwText AttachmentRetry}" arc:Tooltip.Tip="{l:NcwText AttachmentRetry}">
+                          <lucide:LucideIcon Kind="RotateCw" Size="14" Foreground="{arc:ArcDesignTokenResource Danger}" />
+                        </ui:PlainButton>
+                      </Border>
+                      <Border VerticalAlignment="Bottom" Background="{arc:ArcDesignTokenResource Scrim}" Padding="3,1">
+                        <TextBlock Text="{Binding Name}" FontSize="9" Foreground="{arc:ArcDesignTokenResource Foreground}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <ui:PlainButton Width="18" Height="18" Margin="2" Padding="0" CornerRadius="9"
+                                      HorizontalAlignment="Right" VerticalAlignment="Top"
+                                      Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                                      Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RemoveCommand}" CommandParameter="{Binding}"
+                                      AutomationProperties.Name="{l:NcwText AttachmentRemove}" arc:Tooltip.Tip="{l:NcwText AttachmentRemove}">
+                        <lucide:LucideIcon Kind="X" Size="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </ui:PlainButton>
+                    </Panel>
+                  </Border>
+
+                  <!-- 普通文件 / 未解码缩略图的紧凑附件胶囊 -->
+                  <Border IsVisible="{Binding !HasPreview}" Padding="8,5" CornerRadius="7"
+                          Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                          BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="3">
+                      <Panel Grid.RowSpan="2" VerticalAlignment="Center" Width="16">
+                        <lucide:LucideIcon Kind="Image" Size="14" IsVisible="{Binding IsImage}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                        <lucide:LucideIcon Kind="File" Size="14" IsVisible="{Binding !IsImage}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                      </Panel>
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="{arc:ArcDesignTokenResource TypeXS}" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" Text="{Binding Size, Converter={x:Static cv:AttachmentSizeConverter.Instance}}" />
+                      <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*" IsVisible="{Binding IsUploading}" Height="3" VerticalAlignment="Center">
+                        <Border CornerRadius="2" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding Progress, Converter={x:Static cv:StarLengthConverter.Fill}}" />
+                            <ColumnDefinition Width="{Binding Progress, Converter={x:Static cv:StarLengthConverter.Rest}}" />
+                          </Grid.ColumnDefinitions>
+                          <Border CornerRadius="2" Background="{arc:ArcDesignTokenResource Accent}" />
+                        </Grid>
+                      </Grid>
+                      <TextBlock Grid.Row="1" Grid.Column="2" Classes="hint" IsVisible="{Binding IsUploading}" Text="{Binding Progress, Converter={x:Static cv:UploadPercentTextConverter.Instance}}" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="hint" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" Text="{l:NcwText AttachmentDone}" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="hint" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
+                                 Text="{Binding Failure, Converter={x:Static cv:AttachmentFailureTextConverter.Instance}}" TextWrapping="Wrap" />
+                      <StackPanel Grid.Column="3" Grid.RowSpan="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <ui:PlainButton Width="22" Height="22" IsVisible="{Binding IsFailed}"
+                                        Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RetryCommand}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{l:NcwText AttachmentRetry}" arc:Tooltip.Tip="{l:NcwText AttachmentRetry}">
+                          <lucide:LucideIcon Kind="RotateCw" Size="12" HorizontalAlignment="Center" />
+                        </ui:PlainButton>
+                        <ui:PlainButton Width="22" Height="22"
+                                        Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).Attachments.RemoveCommand}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{l:NcwText AttachmentRemove}" arc:Tooltip.Tip="{l:NcwText AttachmentRemove}">
+                          <lucide:LucideIcon Kind="X" Size="12" HorizontalAlignment="Center" />
+                        </ui:PlainButton>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="hint" IsVisible="{Binding Attachments.IsUploading}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText AttachmentUploadingWait}" />
+
+          <!-- 无边框 token 书写区 -->
+          <ui:NcwTokenEditor x:Name="Input" Text="{Binding Draft, Mode=TwoWay}" Placeholder="{l:NcwText ComposerPlaceholder}"
+                             SubmitOnEnter="False" MinLines="2" MaxLines="10" Padding="0"
+                             FontSize="{arc:ArcDesignTokenResource TypeSM}" LineHeight="22" />
+
+          <!-- 紧凑动态工具行(左:附件 + 合并式模型/思考胶囊 + 模式胶囊;右:权限 + 上下文环 + 插话 + 主按钮) -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="-4,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" ClipToBounds="True">
+              <!-- 附件触发器 -->
+              <ui:NcwDropdownMenu x:Name="AttachMenu" IsEnabled="{Binding Attachments.CanPick}">
+                <ui:NcwDropdownMenu.Trigger>
+                  <ui:PlainButton Classes="tool" Width="28" Height="28" AutomationProperties.Name="{l:NcwText AddAttachment}" arc:Tooltip.Tip="{l:NcwText AddAttachment}">
+                    <lucide:LucideIcon Kind="Paperclip" Size="14" HorizontalAlignment="Center" />
+                  </ui:PlainButton>
+                </ui:NcwDropdownMenu.Trigger>
+              </ui:NcwDropdownMenu>
+
+              <!-- 合并式模型 + 一键思考循环胶囊(Octopus SplitModelCapsule) -->
+              <Border x:Name="SplitModelCapsule" Classes="splitModelCapsule">
+                <Grid ColumnDefinitions="Auto,Auto,Auto" VerticalAlignment="Center">
+                  <!-- 左段:模型选择器(带供应商单色 SVG logo + 模型名 + 可选供应商徽标 + 旋转箭头) -->
+                  <ui:PlainButton x:Name="ModelButton" Grid.Column="0" Classes="splitPart" Click="OnModelButtonClick"
+                                  AutomationProperties.Name="{l:NcwText ModelPickerLabel}" arc:Tooltip.Tip="{l:NcwText ModelPickerLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <ui:NcwProviderLogo x:Name="ModelLogo" Width="14" Height="14" VerticalAlignment="Center"
+                                          Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                      <TextBlock x:Name="ModelText" Classes="modelName" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold"
+                                 VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                      <Border x:Name="ModelProviderBadge" Classes="providerBadge" IsVisible="False"
+                              Padding="5,0" CornerRadius="999" Background="{arc:ArcDesignTokenResource AccentSubtle}" VerticalAlignment="Center">
+                        <TextBlock x:Name="ModelProviderBadgeText" FontSize="9.5" FontWeight="SemiBold"
+                                   Foreground="{arc:ArcDesignTokenResource AccentStrong}" MaxWidth="68" TextTrimming="CharacterEllipsis" />
+                      </Border>
+                      <lucide:LucideIcon x:Name="ModelChevron" Classes="chev chevronDown" Kind="ChevronDown" Size="11" Opacity="0.7" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ui:PlainButton>
+
+                  <!-- 竖线分割 + 右段:一键循环思考强度(4 格信号条 + 短名;模型不支持思考时隐藏) -->
+                  <Border Grid.Column="1" Width="1" Height="13" Margin="1,0" Background="{arc:ArcDesignTokenResource Border}"
+                          IsVisible="{Binding CanThink}" VerticalAlignment="Center" />
+                  <ui:PlainButton x:Name="EffortCycleButton" Grid.Column="2" Classes="splitPart"
+                                  IsVisible="{Binding CanThink}" Command="{Binding CycleThinkingCommand}"
+                                  AutomationProperties.Name="{l:NcwText ThinkingPickerLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="2" Height="10" VerticalAlignment="Center">
+                        <Border Classes="effortBar" Classes.on="{Binding IsEffortBar1On}" Height="4" />
+                        <Border Classes="effortBar" Classes.on="{Binding IsEffortBar2On}" Height="6" />
+                        <Border Classes="effortBar" Classes.on="{Binding IsEffortBar3On}" Height="8" />
+                        <Border Classes="effortBar" Classes.on="{Binding IsEffortBar4On}" Height="10" />
+                      </StackPanel>
+                      <TextBlock x:Name="ThinkingText" Classes="thinkText" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold"
+                                 Foreground="{arc:ArcDesignTokenResource TextSecondary}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ui:PlainButton>
+                </Grid>
+              </Border>
+
+              <!-- 模式切换胶囊(编码 / 规划,同步 /plan) -->
+              <ui:PlainButton x:Name="ModeButton" Classes="tool modeChip" Classes.active="{Binding IsPlanMode}"
+                              Height="28" Padding="8,0" Command="{Binding ToggleModeCommand}"
+                              AutomationProperties.Name="{l:NcwText ComposerModeCode}">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Panel VerticalAlignment="Center">
+                    <lucide:LucideIcon Kind="Layers" Size="12" IsVisible="{Binding !IsPlanMode}" VerticalAlignment="Center" />
+                    <lucide:LucideIcon Kind="Map" Size="12" IsVisible="{Binding IsPlanMode}" VerticalAlignment="Center" />
+                  </Panel>
+                  <TextBlock Classes="opt" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" VerticalAlignment="Center"
+                             IsVisible="{Binding !IsPlanMode}" Text="{l:NcwText ComposerModeCode}" />
+                  <TextBlock Classes="opt" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" VerticalAlignment="Center"
+                             IsVisible="{Binding IsPlanMode}" Text="{l:NcwText ComposerModePlan}" />
+                </StackPanel>
+              </ui:PlainButton>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <!-- 权限:按档位着色 -->
+              <ui:NcwDropdownMenu x:Name="PermissionMenu">
+                <ui:NcwDropdownMenu.Trigger>
+                  <ui:PlainButton x:Name="PermissionButton" Classes="tool" Height="28" Padding="8,0" AutomationProperties.Name="{l:NcwText PermissionPickerLabel}" arc:Tooltip.Tip="{l:NcwText PermissionPickerLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <lucide:LucideIcon x:Name="PermissionIcon" Kind="ShieldQuestion" Size="13" VerticalAlignment="Center" />
+                      <TextBlock x:Name="PermissionText" Classes="opt" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" VerticalAlignment="Center" />
+                      <lucide:LucideIcon Classes="chev" Kind="ChevronDown" Size="11" Opacity="0.7" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ui:PlainButton>
+                </ui:NcwDropdownMenu.Trigger>
+              </ui:NcwDropdownMenu>
+
+              <!-- 上下文占用环 -->
+              <ui:PlainButton x:Name="ContextMeter" Classes="tool" Height="28" Padding="6,0" Click="OnContextClick"
+                              IsVisible="{Binding HasContext}" Tag="{Binding Context}"
+                              AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsage}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Panel Width="15" Height="15" VerticalAlignment="Center">
+                    <Ellipse StrokeThickness="2" Stroke="{arc:ArcDesignTokenResource BorderStrong}" />
+                    <Arc StartAngle="-90" StrokeThickness="2" StrokeLineCap="Round" Stroke="{arc:ArcDesignTokenResource TextSecondary}"
+                         SweepAngle="{Binding ContextPercent, Converter={x:Static cv:PercentSweepConverter.Instance}, FallbackValue=0}" />
+                  </Panel>
+                  <TextBlock Classes="caption pct">
+                    <Run Text="{Binding ContextPercent}" /><Run Text="%" />
+                  </TextBlock>
+                </StackPanel>
+              </ui:PlainButton>
+
+              <!-- 运行中有文字:插话 -->
+              <ui:NcwButton Variant="Secondary" Height="28" MinHeight="0" Padding="10,0" Command="{Binding SteerCommand}" IsVisible="{Binding State.CanSteer}"
+                            ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast"
+                            arc:Tooltip.Tip="{l:NcwText ComposerSteerHint}" Content="{l:NcwText ComposerSteer}" />
+
+              <!-- 主按钮(圆形):发送 / 排队 / 停止 -->
+              <ui:NcwButton x:Name="SendButton" Variant="Primary" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding SubmitCommand}"
+                            IsEnabled="{Binding State.CanSend}" IsVisible="{Binding PrimaryIsSend}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast"
+                            AutomationProperties.Name="{l:NcwText Send}" arc:Tooltip.Tip="{l:NcwText Send}">
+                <lucide:LucideIcon Kind="ArrowUp" Size="14" />
+              </ui:NcwButton>
+              <ui:NcwButton x:Name="QueueButton" Variant="Primary" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding SubmitCommand}"
+                            IsVisible="{Binding PrimaryIsQueue}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast"
+                            AutomationProperties.Name="{l:NcwText ComposerQueue}" arc:Tooltip.Tip="{l:NcwText ComposerQueueHint}">
+                <lucide:LucideIcon Kind="ListPlus" Size="14" />
+              </ui:NcwButton>
+              <ui:NcwButton x:Name="StopButton" Variant="Danger" Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0" CornerRadius="14" Command="{Binding StopCommand}"
+                            IsVisible="{Binding PrimaryIsStop}" ui:NcwMotion.ShowMotion="Grow" ui:NcwMotion.ShowTier="Fast"
+                            AutomationProperties.Name="{l:NcwText Stop}" arc:Tooltip.Tip="{l:NcwText Stop}">
+                <lucide:LucideIcon Kind="Square" Size="11" />
+              </ui:NcwButton>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- 3. 无边框页脚信息条(Octopus Scheme 3:左上下文摘要,右响应式快捷键提示) -->
+      <Grid x:Name="FooterCaption" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="4,-1,4,0" MinHeight="16">
+        <ui:PlainButton Grid.Column="0" Classes="footerMetric" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        IsVisible="{Binding HasContext}" Click="OnContextClick"
+                        AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsage}">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <lucide:LucideIcon Kind="Zap" Size="10.5" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+            <TextBlock Classes="mono" FontSize="10.5" Text="{Binding ContextSummaryText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </ui:PlainButton>
+        <TextBlock x:Name="FooterShortcutText" Grid.Column="1" Classes="hint footerShortcut" FontSize="10.5" Opacity="0.52" VerticalAlignment="Center" />
+      </Grid>
+    </StackPanel>
+
+    <!-- 弹层区域(放外层 Panel 不占 StackPanel 间距) -->
+    <Popup x:Name="SlashPopup" IsOpen="{Binding HasSlashQuery}" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
+           IsLightDismissEnabled="False" ShouldUseOverlayLayer="True" TakesFocusFromNativeControl="False">
+      <Border Classes="suggest" Width="{Binding #Card.Bounds.Width}">
+        <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding SlashCommands}" Grid.IsSharedSizeScope="True">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SlashCommandItem">
+                <ui:PlainButton Classes="suggestRow" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).InsertSlashCommand}" CommandParameter="{Binding}">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="cmd" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Classes="mono" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentStrong}" Text="{Binding Command}" VerticalAlignment="Center" />
+                      <TextBlock Classes="hint" Text="{Binding Converter={x:Static cv:SlashTextConverter.Hint}}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Converter={x:Static cv:SlashTextConverter.Description}}" IsVisible="{Binding IsAvailable}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="hint" Text="{l:NcwText SlashComingSoon}" IsVisible="{Binding !IsAvailable}" VerticalAlignment="Center" />
+                  </Grid>
                 </ui:PlainButton>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-      </StackPanel>
-    </Border>
-  </Popup>
+      </Border>
+    </Popup>
 
-  <Popup x:Name="ModelPopup" PlacementTarget="{Binding #ModelButton}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
-         IsLightDismissEnabled="True" ShouldUseOverlayLayer="True">
-    <Border Classes="suggest" MinWidth="280" MaxWidth="420">
-      <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="ModelListPanel" Spacing="2" />
-      </ScrollViewer>
-    </Border>
-  </Popup>
+    <Popup x:Name="FilePopup" IsOpen="{Binding ShowsSuggestions}" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
+           IsLightDismissEnabled="False" ShouldUseOverlayLayer="True" TakesFocusFromNativeControl="False">
+      <Border Classes="suggest" Width="{Binding #Card.Bounds.Width}">
+        <StackPanel Spacing="2">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,4" IsVisible="{Binding IsSuggesting}">
+            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            <TextBlock Classes="hint" Text="{l:NcwText FileRefSearching}" />
+          </StackPanel>
+          <TextBlock Classes="hint" Margin="8,4" IsVisible="{Binding HasNoSuggestions}" Text="{l:NcwText FileRefNone}" />
+          <TextBlock Classes="hint" Margin="8,4" IsVisible="{Binding SuggestFailed}" Foreground="{arc:ArcDesignTokenResource Warning}" Text="{l:NcwText FileRefFailed}" />
+          <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding FileSuggestions}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FileSuggestionRow">
+                  <ui:PlainButton Classes="suggestRow" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ComposerViewModel)DataContext).PickFileCommand}" CommandParameter="{Binding Item}">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                      <lucide:LucideIcon Grid.Column="0" Kind="File" Size="12" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="hint" Text="{Binding Directory}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </ui:PlainButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Popup>
 
-  <!-- 上下文窗口卡片:浮在输入框卡片上方、右对齐,和卡片同宽(最宽 744,Arc 卡片的上限),再整体缩放到 0.8(LayoutTransformControl,占位跟着缩小;缩窄卡片不行:Arc 只在接近 744 宽时才把图例放到格子右边,更窄会上下堆叠、反而更高);点外面关闭。
-       不用 Arc 的 Popover:它的面板最宽 22rem,还会在卡片外面再套一层边框和内边距 -->
-  <Popup x:Name="ContextPopup" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedRight" VerticalOffset="-6"
-         IsLightDismissEnabled="True" ShouldUseOverlayLayer="True">
-    <LayoutTransformControl LayoutTransform="scale(0.8)">
-      <ui:NcwContextCard x:Name="ContextCard" Width="{Binding #Card.Bounds.Width}" MaxWidth="744"
-                         Usage="{Binding #ContextMeter.Tag}" ModelName="{Binding SelectedModel.DisplayName, FallbackValue={x:Null}}" />
-    </LayoutTransformControl>
-  </Popup>
-</Panel>
+    <!-- 升级版可搜索模型 + 思考强度步进滑块弹层(Octopus ModelPickerPopover) -->
+    <Popup x:Name="ModelPopup" PlacementTarget="{Binding #SplitModelCapsule}" Placement="TopEdgeAlignedLeft" VerticalOffset="-6"
+           IsLightDismissEnabled="True" ShouldUseOverlayLayer="True">
+      <Border Classes="suggest" Width="390" MaxWidth="460" Padding="8">
+        <StackPanel Spacing="6">
+          <ui:NcwSearchField x:Name="ModelSearchBox" Size="Small" IsLabelVisible="False"
+                             Label="{l:NcwText ComposerModelSearch}" Placeholder="{l:NcwText ComposerModelSearch}" />
+          <WrapPanel x:Name="PinnedModelsStrip" Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" IsVisible="False" />
+          <WrapPanel x:Name="ProviderFilterStrip" Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" IsVisible="False" />
+          <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="2">
+              <TextBlock x:Name="ModelNoMatchText" Classes="hint" Margin="10,12" HorizontalAlignment="Center" IsVisible="False"
+                         Text="{l:NcwText ComposerModelNoMatch}" />
+              <StackPanel x:Name="ModelListPanel" Spacing="2" />
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- 统一思考强度步进滑块页脚(Octopus SteppedPillSlider) -->
+          <Border x:Name="EffortFooter" IsVisible="{Binding CanThink}" Padding="10,8,10,6" CornerRadius="9"
+                  Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                  BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="1">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold"
+                           Foreground="{arc:ArcDesignTokenResource Foreground}" Text="{l:NcwText ThinkingPickerLabel}" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Padding="7,1" CornerRadius="999" Background="{arc:ArcDesignTokenResource AccentSubtle}" VerticalAlignment="Center">
+                  <TextBlock x:Name="EffortFooterBadge" Classes="mono" FontSize="10.5" FontWeight="SemiBold"
+                             Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                </Border>
+              </Grid>
+              <ui:NcwSteppedSlider x:Name="EffortSlider" SelectedIndex="{Binding ThinkingIndex, Mode=TwoWay}" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Classes="hint" Classes.mono="True" FontSize="10" Opacity="0.7" HorizontalAlignment="Right"
+                     Text="{l:NcwText ComposerModelShortcutHint}" />
+        </StackPanel>
+      </Border>
+    </Popup>
+
+    <!-- 上下文窗口卡片 -->
+    <Popup x:Name="ContextPopup" PlacementTarget="{Binding #Card}" Placement="TopEdgeAlignedRight" VerticalOffset="-6"
+           IsLightDismissEnabled="True" ShouldUseOverlayLayer="True">
+      <LayoutTransformControl LayoutTransform="scale(0.8)">
+        <ui:NcwContextCard x:Name="ContextCard" Width="{Binding #Card.Bounds.Width}" MaxWidth="744"
+                           Usage="{Binding #ContextMeter.Tag}" ModelName="{Binding SelectedModel.DisplayName, FallbackValue={x:Null}}" />
+      </LayoutTransformControl>
+    </Popup>
+  </Panel>
 </UserControl>

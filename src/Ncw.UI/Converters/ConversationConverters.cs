@@ -602,10 +602,10 @@ public sealed class ToolRunTextConverter : IValueConverter
         return Summary(row);
     }
 
-    /// <summary>各类工具的个数(「读取 2 个文件，运行 1 条命令」),不含「当前动作」。</summary>
+    /// <summary>工作簇的统计摘要(「思考 1 次，读取 2 个文件，运行 1 条命令」),不含「当前动作」。</summary>
     public static string Summary(Ncw.Client.Transcript.ToolRunGroupRow row)
     {
-        var parts = new List<string>(5);
+        var parts = new List<string>(6);
         void Add(int count, NcwTextKind kind)
         {
             if (count > 0)
@@ -614,6 +614,7 @@ public sealed class ToolRunTextConverter : IValueConverter
             }
         }
 
+        Add(row.Thoughts, NcwTextKind.ToolRunThoughts);
         Add(row.Reads, NcwTextKind.ToolRunReads);
         Add(row.Searches, NcwTextKind.ToolRunSearches);
         Add(row.Edits, NcwTextKind.ToolRunEdits);
@@ -670,6 +671,32 @@ public sealed class TickerVerbConverter : IValueConverter
             (_, true) => NcwTextKind.TickerOtherActive,
             _ => NcwTextKind.TickerOtherDone,
         });
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>实时状态条的轮换工作文案(参考 Octopus <c>WorkingPhrases</c>,docs/design/03 §13.8)。绑定 <c>LivePhraseIndex</c>(0–7)。</summary>
+public sealed class LivePhraseConverter : IValueConverter
+{
+    public static readonly LivePhraseConverter Instance = new();
+
+    private static readonly NcwTextKind[] Phrases =
+    [
+        NcwTextKind.LivePhrase01,
+        NcwTextKind.LivePhrase02,
+        NcwTextKind.LivePhrase03,
+        NcwTextKind.LivePhrase04,
+        NcwTextKind.LivePhrase05,
+        NcwTextKind.LivePhrase06,
+        NcwTextKind.LivePhrase07,
+        NcwTextKind.LivePhrase08,
+    ];
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var index = value is int i ? Math.Abs(i) % Phrases.Length : 0;
+        return NcwTexts.Get(Phrases[index]);
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();

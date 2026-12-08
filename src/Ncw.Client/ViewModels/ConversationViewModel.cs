@@ -44,6 +44,8 @@ public sealed partial class ConversationViewModel : ObservableObject
     /// <summary>空会话为哪个会话拉过一次 git 概览(每个空会话最多拉一次,见 <see cref="RefreshEmptyContext"/>)。</summary>
     private SessionRef? _gitProbed;
 
+    private DateTimeOffset? _runStartedAt;
+
     /// <summary>当前会话已主动附着过的 Run(排队续跑 / 目标续跑 / 后台报告 / 定时任务 / 其他控制端发起的 Run),避免每次刷新重复调用。</summary>
     private readonly ConcurrentDictionary<RunRef, byte> _watchedRuns = [];
 
@@ -125,6 +127,57 @@ public sealed partial class ConversationViewModel : ObservableObject
 
     [RelayCommand]
     private void CloseLightbox() => Lightbox = null;
+
+    /// <summary>计划文档全屏预览浮层(docs/design/03 §13.8,Octopus PlanPreviewModal):纯 UI 状态,换会话时关掉。</summary>
+    [ObservableProperty] public partial string? PlanPreviewMarkdown { get; private set; }
+
+    public bool HasPlanPreview => PlanPreviewMarkdown is not null;
+
+    partial void OnPlanPreviewMarkdownChanged(string? value) => OnPropertyChanged(nameof(HasPlanPreview));
+
+    [RelayCommand]
+    private void OpenPlanPreview(string? markdown)
+    {
+        if (!string.IsNullOrWhiteSpace(markdown))
+        {
+            PlanPreviewMarkdown = markdown;
+        }
+    }
+
+    [RelayCommand]
+    private void ClosePlanPreview() => PlanPreviewMarkdown = null;
+
+    /// <summary>当前活跃 Run 的持续秒数(设备断开时清零,规则 7)。</summary>
+    [ObservableProperty] public partial int LiveElapsedSeconds { get; private set; }
+
+    /// <summary>实时状态条的等宽耗时文案(例如 <c>0:12</c>),不足 1 秒或设备断开时为空。</summary>
+    public string LiveElapsedText => LiveElapsedSeconds >= 1
+        ? LiveElapsedSeconds >= 60
+            ? $"{LiveElapsedSeconds / 60}:{LiveElapsedSeconds % 60:00}"
+            : $"{LiveElapsedSeconds}s"
+        : "";
+
+    public bool HasLiveElapsed => LiveElapsedSeconds >= 1;
+
+    /// <summary>实时状态条的轮换文案槽位(每 4 秒轮换一次,由界面按索引取本地化词条)。</summary>
+    public int LivePhraseIndex => (LiveElapsedSeconds / 4) % 8;
+
+    partial void OnLiveElapsedSecondsChanged(int value)
+    {
+        OnPropertyChanged(nameof(LiveElapsedText));
+        OnPropertyChanged(nameof(HasLiveElapsed));
+        OnPropertyChanged(nameof(LivePhraseIndex));
+    }
+
+    /// <summary>从转录选区引用回复(docs/design/03 §13.8):加入输入框引用卡片并聚焦输入框。</summary>
+    [RelayCommand]
+    private void QuoteSelection(string? text)
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            Composer.AddQuote(text);
+        }
+    }
 
     /// <summary>上下文占用 0–100;没有数据时为 0(<see cref="HasContext"/> 为假)。</summary>
     [ObservableProperty] public partial int ContextPercent { get; private set; }
@@ -233,13 +286,17 @@ public sealed partial class ConversationViewModel : ObservableObject
             Goal = null;
             IsLoading = false;
             IsRunning = false;
+            _runStartedAt = null;
+            LiveElapsedSeconds = 0;
+            PlanPreviewMarkdown = null;
             CanEditHistory = false;
             HasContext = false;
             ContextPercent = 0;
             Context = null;
             NeedsTick = false;
+            Composer.SetHistory([]);
             Composer.UpdateContext(null);
-        Composer.Update(null, null, null, null, SessionActivity.Idle, DeviceConnection.Connecting, null, []);
+            Composer.Update(null, null, null, null, SessionActivity.Idle, DeviceConnection.Connecting, null, []);
             OnPropertyChanged(nameof(IsEmpty));
             RefreshEmptyContext();
             return;
@@ -252,6 +309,9 @@ public sealed partial class ConversationViewModel : ObservableObject
             OnPropertyChanged(nameof(HasNotices));
             _pendingFocus = null;
             Lightbox = null;
+            PlanPreviewMarkdown = null;
+            _runStartedAt = null;
+            LiveElapsedSeconds = 0;
             _watchedRuns.Clear();
         }
 
@@ -276,10 +336,12 @@ public sealed partial class ConversationViewModel : ObservableObject
         var rows = _lastRows;
         if (_forceRebuild || !inputs.SameAs(_lastInputs))
         {
-            rows = TranscriptBuilder.Build(conversations, session, fallback, _clock.GetUtcNow(), unknown, groupFinishedWork: true, sessionRunning: sessionRunning, groupToolRuns: true);
+            // Octopus 方案 A(docs/design/03 §13.8):按时间交错的块流——中间助手正文原地保留,连续思考与工具收成统一工作簇(不再套外层 WorkGroupRow)
+            rows = TranscriptBuilder.Build(conversations, session, fallback, _clock.GetUtcNow(), unknown, groupFinishedWork: false, sessionRunning: sessionRunning, groupToolRuns: true);
             _lastInputs = inputs;
             _lastRows = rows;
             _lastUserText = rows.OfType<UserRow>().LastOrDefault()?.Text ?? _lastUserText;
+            Composer.SetHistory([.. rows.OfType<UserRow>().Select(static u => u.Text).Where(static t => !string.IsNullOrWhiteSpace(t))]);
             Reconcile(rows);
         }
 
@@ -287,9 +349,20 @@ public sealed partial class ConversationViewModel : ObservableObject
         TryFocus();
 
         IsRunning = sessionRunning;
+        if (sessionRunning && !unknown)
+        {
+            _runStartedAt ??= _clock.GetUtcNow();
+            LiveElapsedSeconds = (int)Math.Max(0, (_clock.GetUtcNow() - _runStartedAt.Value).TotalSeconds);
+        }
+        else
+        {
+            _runStartedAt = null;
+            LiveElapsedSeconds = 0;
+        }
+
         CanEditHistory = _messages is not null && !unknown && !IsRunning && device?.Role is not "viewer";
         MarkRegenerable();
-        NeedsTick = !unknown && rows.OfType<SubagentRow>().Any(r => r.View.IsActive);
+        NeedsTick = !unknown && (IsRunning || rows.OfType<SubagentRow>().Any(r => r.View.IsActive));
 
         Todo = view?.Todo is { } todo && !(Todo?.View.Equals(todo) ?? false) ? new TodoPanelViewModel(todo) : view?.Todo is null ? null : Todo;
         EnsureSessionWorkflowsLoaded(session);

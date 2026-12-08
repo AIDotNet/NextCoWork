@@ -39,7 +39,20 @@
       <Setter Property="BorderThickness" Value="1.5,0,0,0" />
       <Setter Property="Padding" Value="12,0,0,0" />
     </Style>
+    <!-- 实时 ticker 思考目标文字:正文比例字 + 淡色,区别于工具的等宽路径(Octopus tickerTarget.thought) -->
+    <Style Selector="ui|NcwTickerText.tickerTarget">
+      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="ui|NcwTickerText.tickerTarget:not(.thought)">
+      <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource MonoFontFamily}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="ui|NcwTickerText.tickerTarget.failed">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
+    </Style>
   </UserControl.Styles>
+  <Grid>
   <ItemsControl x:Name="Transcript"
                 ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource AncestorType=conv:TranscriptList}}">
     <ItemsControl.Template>
@@ -131,10 +144,8 @@
                         Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Height="24">
               <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !IsConfirmingDelete}"
                          Text="{Binding At, Converter={x:Static cv:MessageTimeConverter.Instance}}" />
-              <ui:PlainButton Width="24" Height="24" Click="OnCopyText" Tag="{Binding Text}"
-                              AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" IsVisible="{Binding !IsConfirmingDelete}">
-                <lucide:LucideIcon Kind="Copy" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
+              <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
+                                AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
               <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
                               IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
                               Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BeginEditCommand}" CommandParameter="{Binding}"
@@ -173,21 +184,22 @@
           <StackPanel Spacing="4">
             <!-- 流式中只把新增的一截推给 Markdown 的流(增量解析),落库后收尾;不是每个增量整篇重新解析 -->
             <ui:NcwStreamingMarkdown Source="{Binding Text}" IsLive="{Binding IsStreaming}" />
-            <!-- 实时状态条(03 §13.2,Octopus 的 liveStatusBar):转圈 + 扫光文字,SurfaceMuted 圆角 6。没有耗时——转录行里没有可靠的耗时,不画假数字 -->
+            <!-- 实时状态条(03 §13.2 / §13.8,Octopus liveStatusBar):转圈 + 扫光文字 + 运行耗时(设备断开时不显示耗时) -->
             <Border HorizontalAlignment="Left" Margin="0,2,0,0" Padding="8,4" CornerRadius="6" IsVisible="{Binding IsStreaming}"
                     Background="{arc:ArcDesignTokenResource SurfaceMuted}">
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="11" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
                 <ui:NcwTextShimmer FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                    Text="{l:NcwText GeneratingLabel}" IsActive="{Binding IsStreaming}" VerticalAlignment="Center" />
+                <TextBlock Classes="hint mono" VerticalAlignment="Center"
+                           IsVisible="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).HasLiveElapsed, FallbackValue=False}"
+                           Text="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).LiveElapsedText, FallbackValue=''}" />
               </StackPanel>
             </Border>
             <!-- 复制整段回复的 Markdown 原文;流式中不显示(文字还在变) -->
             <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}" Orientation="Horizontal" HorizontalAlignment="Left" Height="24" IsVisible="{Binding !IsStreaming}">
-              <ui:PlainButton Width="24" Height="24" Click="OnCopyText" Tag="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
-                              AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}">
-                <lucide:LucideIcon Kind="Copy" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
+              <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
+                                AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
               <!-- 重新生成:只在最近一轮的最后一段回复上出现(更早的回复后面还有对话,重跑会把后面全截掉) -->
               <ui:PlainButton Width="24" Height="24" IsVisible="{Binding ShowRegenerate}"
                               IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
@@ -273,25 +285,36 @@
       <DataTemplate DataType="vm:ToolRunTicker">
         <ui:NcwWorkTicker Spacing="1" />
       </DataTemplate>
-      <!-- ticker 的一行:状态符号 | 动词 | 目标(等宽,换行时上滚,活跃时扫光)。成功是淡淡的对勾,失败标红,进行中转圈;设备断开(Unknown)什么都不画 -->
+      <!-- ticker 的一行:状态符号 | 动词(支持思考与工具) | 目标(思考用正文比例字,工具用等宽) | 增删行统计 -->
       <DataTemplate DataType="vm:TickerLineViewModel">
-        <Grid ColumnDefinitions="14,Auto,*" ColumnSpacing="6">
+        <Grid ColumnDefinitions="14,Auto,*,Auto" ColumnSpacing="6">
           <Panel Width="14" Height="14" VerticalAlignment="Center">
             <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="11" IsVisible="{Binding IsRunning}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
             <lucide:LucideIcon Kind="Check" Size="11" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
             <lucide:LucideIcon Kind="X" Size="11" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}" />
           </Panel>
           <Panel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsRunning}"
-                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=active}" />
-            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsDone}"
-                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
-            <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
-                       Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
+            <!-- 思考步骤动词 -->
+            <Panel IsVisible="{Binding IsThought}">
+              <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsRunning}" Text="{l:NcwText TickerThoughtActive}" />
+              <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding !IsRunning}" Text="{l:NcwText TickerThoughtDone}" />
+            </Panel>
+            <!-- 工具步骤动词 -->
+            <Panel IsVisible="{Binding !IsThought}">
+              <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsRunning}"
+                         Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=active}" />
+              <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsDone}"
+                         Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
+              <TextBlock Classes="hint" FontWeight="Medium" IsVisible="{Binding IsFailed}" Foreground="{arc:ArcDesignTokenResource Danger}"
+                         Text="{Binding Kind, Converter={x:Static cv:TickerVerbConverter.Instance}, ConverterParameter=done}" />
+            </Panel>
           </Panel>
-          <ui:NcwTickerText Grid.Column="2" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" FontSize="{arc:ArcDesignTokenResource TypeXS}"
-                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+          <ui:NcwTickerText Grid.Column="2" Classes="tickerTarget" Classes.thought="{Binding IsThought}" Classes.failed="{Binding IsFailed}"
                             StepKey="{Binding StepKey}" AnimateUpdates="{Binding IsRunning}" Text="{Binding DisplayTarget}" />
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasStats}" VerticalAlignment="Center">
+            <TextBlock Classes="hint mono" Text="{Binding AddedText}" IsVisible="{Binding HasAdded}" Foreground="{arc:ArcDesignTokenResource Success}" />
+            <TextBlock Classes="hint mono" Text="{Binding RemovedText}" IsVisible="{Binding HasRemoved}" Foreground="{arc:ArcDesignTokenResource Danger}" />
+          </StackPanel>
         </Grid>
       </DataTemplate>
       <!-- 思考块:默认折叠。标题三选一:流式中「思考中…」/ 有耗时「思考了 N 秒」/ 量不出耗时只写「思考」(不画假的「0 秒」)。
@@ -409,19 +432,60 @@
           <TextBlock Classes="hint" Margin="19,0,0,0" IsVisible="{Binding HasReason}" Text="{Binding Reason}" TextWrapping="Wrap" />
         </StackPanel>
       </DataTemplate>
-      <!-- 运行状态提示 -->
+      <!-- 运行状态提示:生成中采用 Octopus liveStatusBar(转圈 + 轮换扫光文案 + 等宽运行耗时),重试/压缩/断线照旧 -->
       <DataTemplate DataType="vm:StatusRowViewModel">
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4">
-          <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-          <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasNoDelay}"
-                     Text="{Binding Attempt, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=StatusRetrying}" />
-          <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasDelay}"
-                     Text="{Binding Converter={x:Static cv:RetryDelayTextConverter.Instance}}" />
-          <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding IsCompacting}" Text="{l:NcwText StatusCompacting}" />
-          <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding IsGenerating}" Text="{l:NcwText StatusGenerating}" />
-          <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding IsUnknown}" Text="{l:NcwText ConversationDeviceUnknown}" />
+        <StackPanel Margin="0,4">
+          <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="6" IsVisible="{Binding IsGenerating}"
+                  Background="{arc:ArcDesignTokenResource SurfaceMuted}">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="11" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+              <ui:NcwTextShimmer FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                                 Text="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).LivePhraseIndex, Converter={x:Static cv:LivePhraseConverter.Instance}, FallbackValue={l:NcwText StatusGenerating}}"
+                                 IsActive="{Binding IsGenerating}" VerticalAlignment="Center" />
+              <TextBlock Classes="hint mono" VerticalAlignment="Center"
+                         IsVisible="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).HasLiveElapsed, FallbackValue=False}"
+                         Text="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).LiveElapsedText, FallbackValue=''}" />
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsGenerating}">
+            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasNoDelay}"
+                       Text="{Binding Attempt, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=StatusRetrying}" />
+            <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasDelay}"
+                       Text="{Binding Converter={x:Static cv:RetryDelayTextConverter.Instance}}" />
+            <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding IsCompacting}" Text="{l:NcwText StatusCompacting}" />
+            <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding IsUnknown}" Text="{l:NcwText ConversationDeviceUnknown}" />
+          </StackPanel>
         </StackPanel>
       </DataTemplate>
     </ItemsControl.DataTemplates>
   </ItemsControl>
+
+  <!-- 选区悬浮条(Octopus SelectionBar,03 §13.8):选中消息文字后浮出「引用回复 / 复制」 -->
+  <Border x:Name="SelectionBar"
+          IsVisible="False"
+          HorizontalAlignment="Left"
+          VerticalAlignment="Top"
+          Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+          BorderBrush="{arc:ArcDesignTokenResource Border}"
+          BorderThickness="1"
+          CornerRadius="8"
+          Padding="3"
+          BoxShadow="{arc:ArcDesignTokenResource ShadowFloating}">
+    <StackPanel Orientation="Horizontal" Spacing="2">
+      <ui:NcwButton x:Name="QuoteSelectionButton" Variant="Ghost" Size="Small" Focusable="False" Click="OnQuoteSelectionClick">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <lucide:LucideIcon Kind="TextQuote" Size="12" VerticalAlignment="Center" />
+          <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText ComposerQuoteReply}" VerticalAlignment="Center" />
+        </StackPanel>
+      </ui:NcwButton>
+      <ui:NcwButton x:Name="CopySelectionButton" Variant="Ghost" Size="Small" Focusable="False" Click="OnCopySelectionClick">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <lucide:LucideIcon Kind="Copy" Size="12" VerticalAlignment="Center" />
+          <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText MsgCopy}" VerticalAlignment="Center" />
+        </StackPanel>
+      </ui:NcwButton>
+    </StackPanel>
+  </Border>
+  </Grid>
 </UserControl>

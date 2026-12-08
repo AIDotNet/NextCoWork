@@ -9,17 +9,73 @@ using Ncw.Protocol.Methods;
 namespace Ncw.Client.ViewModels;
 
 /// <summary>模型选择器里的一行(<c>providers.models.list</c> 的候选,设备端算好的)。</summary>
-public sealed record ModelChoice(string ProviderId, string ProviderName, string Alias, string DisplayName, string WindowText, bool SupportsImages, bool CanThink, bool IsAvailable)
+public sealed record ModelChoice(
+    string ProviderId,
+    string ProviderName,
+    string Alias,
+    string DisplayName,
+    string WindowText,
+    bool SupportsImages,
+    bool CanThink,
+    bool IsAvailable,
+    string Protocol = "")
 {
     public string Key => $"{ProviderId}/{Alias}";
 
+    /// <summary>用于 <c>NcwProviderLogo</c> 查找单色 SVG 的服务标识。</summary>
+    public string LogoService => ResolveLogoService(ProviderId, Protocol, ProviderName);
+
     public static ModelChoice Of(ModelOptionDto o) => new(
         o.ProviderId, o.ProviderName, o.Alias, o.DisplayName.Length > 0 ? o.DisplayName : o.Alias,
-        ComposerLogic.WindowText(o.ContextWindow), o.SupportsImages, o.ThinkingMode is not null and not "unsupported", o.Enabled && o.ProviderEnabled);
+        ComposerLogic.WindowText(o.ContextWindow), o.SupportsImages, o.ThinkingMode is not null and not "unsupported",
+        o.Enabled && o.ProviderEnabled, o.Protocol);
+
+    private static string ResolveLogoService(string providerId, string protocol, string providerName)
+    {
+        foreach (var raw in new[] { providerId, protocol, providerName })
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var lower = raw.Trim().ToLowerInvariant();
+            if (lower.Contains("anthropic", StringComparison.Ordinal) || lower.Contains("claude", StringComparison.Ordinal)) return "anthropic";
+            if (lower.Contains("openai", StringComparison.Ordinal) || lower.Contains("codex", StringComparison.Ordinal)) return "openai";
+            if (lower.Contains("gemini", StringComparison.Ordinal) || lower.Contains("google", StringComparison.Ordinal)) return "gemini";
+            if (lower.Contains("deepseek", StringComparison.Ordinal)) return "deepseek";
+            if (lower.Contains("openrouter", StringComparison.Ordinal)) return "openrouter";
+            if (lower.Contains("ollama", StringComparison.Ordinal)) return "ollama";
+            if (lower.Contains("lmstudio", StringComparison.Ordinal)) return "lmstudio";
+            if (lower.Contains("mistral", StringComparison.Ordinal)) return "mistral";
+            if (lower.Contains("groq", StringComparison.Ordinal)) return "groq";
+            if (lower.Contains("xai", StringComparison.Ordinal) || lower.Contains("grok", StringComparison.Ordinal)) return "xai";
+            if (lower.Contains("moonshot", StringComparison.Ordinal) || lower.Contains("kimi", StringComparison.Ordinal)) return "moonshot";
+            if (lower.Contains("zhipu", StringComparison.Ordinal) || lower.Contains("glm", StringComparison.Ordinal)) return "zhipu";
+            if (lower.Contains("dashscope", StringComparison.Ordinal) || lower.Contains("qwen", StringComparison.Ordinal)) return "dashscope";
+            if (lower.Contains("volcengine", StringComparison.Ordinal) || lower.Contains("doubao", StringComparison.Ordinal)) return "volcengine";
+            if (lower.Contains("minimax", StringComparison.Ordinal)) return "minimax";
+            if (lower.Contains("siliconflow", StringComparison.Ordinal)) return "siliconflow";
+            if (lower.Contains("together", StringComparison.Ordinal)) return "together";
+            if (lower.Contains("fireworks", StringComparison.Ordinal)) return "fireworks";
+            if (lower.Contains("cerebras", StringComparison.Ordinal)) return "cerebras";
+            if (lower.Contains("perplexity", StringComparison.Ordinal)) return "perplexity";
+            if (lower.Contains("nvidia", StringComparison.Ordinal)) return "nvidia";
+            if (lower.Contains("stepfun", StringComparison.Ordinal)) return "stepfun";
+            if (lower.Contains("modelscope", StringComparison.Ordinal)) return "modelscope";
+        }
+
+        return providerId.Trim().ToLowerInvariant();
+    }
 }
 
 /// <summary>排队消息的一行。<see cref="IsPromoted"/> = 已经「插话」(下一个回合边界送进正在跑的 Run)。</summary>
-public sealed record QueueItemView(string Id, string Text, bool IsPromoted);
+public sealed record QueueItemView(string Id, string Text, bool IsPromoted, int Position = 1)
+{
+    public bool IsNext => Position == 1;
+
+    public string PositionText => Position.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
 
 /// <summary>
 /// 斜杠菜单一行。<see cref="Action"/> 非空 = 内置的本地动作(<see cref="ComposerSlash"/>,说明和参数提示由界面按动作翻译);否则是设备上的命令(<c>commands.list</c>,
@@ -246,6 +302,7 @@ public sealed partial class ComposerViewModel : ObservableObject
             Notice = null;
         }
 
+        ResetHistoryBrowse();
         RefreshState();
         UpdateTriggers(value);
     }
@@ -318,8 +375,10 @@ public sealed partial class ComposerViewModel : ObservableObject
             // 换会话:先换回这个会话的引用,再换草稿(草稿里的 @名字 要对得上引用);换的过程中不按草稿删引用
             _restoring = true;
             Sync(FileRefs, session is { } rs && _refs.TryGetValue(rs, out var chips) ? chips : []);
+            RestoreQuotesForSession(session);
             Draft = session is { } s && _drafts.TryGetValue(s, out var draft) ? draft : "";
             _restoring = false;
+            ResetHistoryBrowse();
             LastFailure = null;
             Attachments.SetSession(session);
             OnPropertyChanged(nameof(HasFileRefs));
@@ -333,13 +392,18 @@ public sealed partial class ComposerViewModel : ObservableObject
         Thinking = ComposerLogic.ClampThinking(_preferredThinking, CurrentOption());
         Sync(PermissionChoices, ComposerLogic.PermissionModesFor(role));
         Sync(ThinkingChoices, ComposerLogic.ThinkingLevels(CurrentOption()));
+        NotifyThinkingVisuals();
         if (CanUseFull != canUseFullBefore)
         {
             OnPropertyChanged(nameof(CanUseFull));
         }
 
-        Sync(Queue, queue?.Items.Select(i => new QueueItemView(i.Id, string.Concat(i.Parts.Where(p => p.Kind == InputPartKinds.Text).Select(p => p.Text)), i.State == QueueStates.Promoted)).ToList() ?? []);
-        OnPropertyChanged(nameof(HasQueue));
+        Sync(Queue, queue?.Items.Select((i, idx) => new QueueItemView(
+            i.Id,
+            string.Concat(i.Parts.Where(p => p.Kind == InputPartKinds.Text).Select(p => p.Text)),
+            i.State == QueueStates.Promoted,
+            idx + 1)).ToList() ?? []);
+        NotifyQueueSummary();
         RefreshState();
     }
 
@@ -384,6 +448,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         Context = valid ? usage : null;
         HasContext = valid;
         ContextPercent = valid ? (int)Math.Clamp(Math.Round(100.0 * usage!.Used / usage.Window), 0, 100) : 0;
+        OnPropertyChanged(nameof(ContextSummaryText));
     }
 
     private ModelOptionDto? CurrentOption() =>
@@ -393,7 +458,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     {
         State = ComposerLogic.Of(Draft, _session is not null, _activity, _connection, _role,
             hasModel: SelectedModel is not null || _rememberedModel.Length > 0,
-            hasAttachments: Attachments.Ready().Count > 0);
+            hasAttachments: Attachments.Ready().Count > 0 || Quotes.Count > 0);
         if (IsCompacting)
         {
             // 手动压缩在进行:会话被设备锁着,现在发出去只会被拒绝
@@ -729,6 +794,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         SelectedModel = choice;
         Thinking = ComposerLogic.ClampThinking(_preferredThinking, CurrentOption());
         Sync(ThinkingChoices, ComposerLogic.ThinkingLevels(CurrentOption()));
+        NotifyThinkingVisuals();
         RefreshState();
         if (_session is { } session && (choice.Alias != _rememberedModel || choice.ProviderId != _rememberedProvider))
         {
@@ -806,13 +872,14 @@ public sealed partial class ComposerViewModel : ObservableObject
         }
 
         var text = Draft.Trim();
+        var payload = ComposeWithQuotes(text);
         var options = Options();
         var files = InputFiles();
         IsSending = true;
         Draft = "";
         try
         {
-            var final = await ExpandedAsync(session, text);
+            var final = await ExpandedAsync(session, payload);
             var result = final is null
                 ? new SendResult(SendOutcome.Unavailable)
                 : await _commands.SendAsync(session, final, files, options);
@@ -821,6 +888,7 @@ public sealed partial class ComposerViewModel : ObservableObject
             {
                 LastFailure = null;
                 ClearRefs();
+                ClearQuotes();
                 if (_rememberedModel.Length == 0 && options.Model.Length > 0 && _session == session)
                 {
                     // 会话上还没记模型(老会话、设备上没配默认模型):这一条真的用了它,记在会话上,重开时还是它。只写会话,不写项目默认值
@@ -865,14 +933,16 @@ public sealed partial class ComposerViewModel : ObservableObject
         }
 
         var text = Draft.Trim();
+        var payload = ComposeWithQuotes(text);
         var options = Options();
         var files = InputFiles();
         Draft = "";
-        var final = await ExpandedAsync(session, text);
+        var final = await ExpandedAsync(session, payload);
         if (final is not null && await call(session, final, files, options))
         {
             LastFailure = null;
             ClearRefs();
+            ClearQuotes();
         }
         else
         {

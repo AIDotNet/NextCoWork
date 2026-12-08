@@ -422,11 +422,7 @@ public class MessageActionsViewModelTests
         var (conversation, _, _) = Rig(Stores(history: TwoTurns()));
         List<(string, bool, bool)> Flags() => conversation.Rows.OfType<AssistantRowViewModel>().Select(r => (r.MessageId, r.HasTurn, r.CanRegenerate)).ToList();
 
-        // 第二轮已经完成:中间那段文字(a2)收在「工作区」里,收起时只看得到 a1 和最后一段 a3
-        Assert.Equal([("a1", true, false), ("a3", true, true)], Flags());
-
-        conversation.Rows.OfType<WorkGroupRowViewModel>().Single().IsExpanded = true;
-
+        // Octopus 方案 A(03 §13.8):中间那段正文(a2)原位展示,不再藏进外层工作区;每段回复都可分支,但只有最后一段可重新生成
         Assert.Equal([("a1", true, false), ("a2", true, false), ("a3", true, true)], Flags());
     }
 
@@ -434,7 +430,6 @@ public class MessageActionsViewModelTests
     public async Task Deleting_a_reply_asks_twice_and_removes_the_whole_ai_reply_of_that_turn_keeping_the_question()
     {
         var (conversation, messages, _) = Rig(Stores(history: TwoTurns()));
-        conversation.Rows.OfType<WorkGroupRowViewModel>().Single().IsExpanded = true; // 中间那段(a2)在「工作区」里,先展开
         var row = conversation.Rows.OfType<AssistantRowViewModel>().First(r => r.MessageId == "a2");
 
         conversation.AskDeleteReplyCommand.Execute(row);

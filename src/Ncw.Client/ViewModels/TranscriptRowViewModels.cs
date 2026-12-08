@@ -517,6 +517,30 @@ public sealed partial class ToolRowViewModel(ToolRow row, Func<string, string> d
     /// <summary>可展开 = 有摘要可看。</summary>
     public bool CanExpand => HasPreview;
 
+    /// <summary>供步骤行悬停快拷与展开态复制按钮使用的纯文本输出(命令带上命令行,其余取预览或目标)。</summary>
+    public string CopyableOutput
+    {
+        get
+        {
+            if (IsMedia)
+            {
+                return "";
+            }
+
+            if (Row.Preview.Length > 0)
+            {
+                var lines = Row.Preview.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(static l => l.Length > 0 && l[0] is '+' or '-' ? l : l.Length > 1 ? l[1..] : "");
+                var body = string.Join('\n', lines);
+                return IsCommand && Row.Target.Length > 0 ? $"$ {Row.Target}\n{body}" : body;
+            }
+
+            return Row.Target;
+        }
+    }
+
+    public bool HasCopyableOutput => !IsMedia && CopyableOutput.Length > 0;
+
     /// <summary>如果是当前项目内的文件(Read / Edit / Write),返回项目相对路径,供快捷在工作区标签页打开。</summary>
     public string? RelativePath
     {

@@ -71,6 +71,13 @@ public sealed partial class AttachmentItemViewModel : ObservableObject
     /// <summary>上传完成后设备给的 <c>ncw://</c> 引用和附件 id。</summary>
     public AttachmentDto? Uploaded { get; internal set; }
 
+    /// <summary>图片附件的本地预览字节(≤ 8 MiB,仅用于输入框缩略图卡,不进 Store)。</summary>
+    [ObservableProperty] public partial byte[]? PreviewBytes { get; internal set; }
+
+    public bool HasPreview => IsImage && PreviewBytes is { Length: > 0 };
+
+    partial void OnPreviewBytesChanged(byte[]? value) => OnPropertyChanged(nameof(HasPreview));
+
     public bool IsUploading => State == AttachmentState.Uploading;
 
     public bool IsDone => State == AttachmentState.Done;
@@ -265,6 +272,11 @@ public sealed partial class AttachmentTrayViewModel : ObservableObject
             {
                 Fail(item, AttachmentFailure.ReadFailed);
                 return;
+            }
+
+            if (item.IsImage && bytes.Length <= 8 * 1024 * 1024)
+            {
+                item.PreviewBytes = bytes;
             }
 
             // 进度回调可能在线程池线程:回到创建这次上传的同步上下文(UI 线程)再改 ViewModel

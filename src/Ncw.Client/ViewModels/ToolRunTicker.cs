@@ -40,11 +40,22 @@ public sealed partial class TickerLineViewModel : ObservableObject
 
     [ObservableProperty] public partial ToolRowStatus Status { get; set; }
 
-    /// <summary>显示的目标:文件只取文件名,命令 / 其他是第一行;没有目标时退回工具名(和表头的「当前动作」同一条规则)。</summary>
+    [ObservableProperty] public partial bool IsThought { get; set; }
+
+    [ObservableProperty] public partial int Added { get; set; }
+
+    [ObservableProperty] public partial int Removed { get; set; }
+
+    /// <summary>显示的目标:思考步骤原样显示摘要,文件只取文件名,命令 / 其他是第一行;没有目标时退回工具名。</summary>
     public string DisplayTarget
     {
         get
         {
+            if (IsThought)
+            {
+                return Target;
+            }
+
             var target = ToolRunGroupRowViewModel.TargetNameOf(Kind, Target);
             return target.Length > 0 ? target : Name;
         }
@@ -57,31 +68,50 @@ public sealed partial class TickerLineViewModel : ObservableObject
 
     public bool IsDone => Status == ToolRowStatus.Done;
 
+    public bool HasAdded => Added > 0;
+
+    public bool HasRemoved => Removed > 0;
+
+    public bool HasStats => HasAdded || HasRemoved;
+
+    public string AddedText => $"+{Added}";
+
+    public string RemovedText => $"−{Removed}";
+
     public void SetFrom(ToolRunStep step)
     {
         IsVisible = true;
-        // 先写 StepKey 再写 Target:目标文字控件靠它判断「同一步在更新」还是「换了一步」
+        // 先写 StepKey 与 IsThought 再写 Target:目标文字控件靠它判断「同一步在更新」还是「换了一步」
         StepKey = step.Key;
+        IsThought = step.IsThought;
         Kind = step.Kind;
         Name = step.Name;
         Target = step.Target;
         Status = step.Status;
+        Added = step.Added;
+        Removed = step.Removed;
     }
 
     public void CopyFrom(TickerLineViewModel source)
     {
         IsVisible = source.IsVisible;
         StepKey = source.StepKey;
+        IsThought = source.IsThought;
         Kind = source.Kind;
         Name = source.Name;
         Target = source.Target;
         Status = source.Status;
+        Added = source.Added;
+        Removed = source.Removed;
     }
 
     public void Clear()
     {
         IsVisible = false;
         StepKey = null;
+        IsThought = false;
+        Added = 0;
+        Removed = 0;
     }
 
     partial void OnKindChanged(ToolKind value) => OnPropertyChanged(nameof(DisplayTarget));
@@ -89,6 +119,22 @@ public sealed partial class TickerLineViewModel : ObservableObject
     partial void OnNameChanged(string value) => OnPropertyChanged(nameof(DisplayTarget));
 
     partial void OnTargetChanged(string value) => OnPropertyChanged(nameof(DisplayTarget));
+
+    partial void OnIsThoughtChanged(bool value) => OnPropertyChanged(nameof(DisplayTarget));
+
+    partial void OnAddedChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasAdded));
+        OnPropertyChanged(nameof(HasStats));
+        OnPropertyChanged(nameof(AddedText));
+    }
+
+    partial void OnRemovedChanged(int value)
+    {
+        OnPropertyChanged(nameof(HasRemoved));
+        OnPropertyChanged(nameof(HasStats));
+        OnPropertyChanged(nameof(RemovedText));
+    }
 
     partial void OnStatusChanged(ToolRowStatus value)
     {

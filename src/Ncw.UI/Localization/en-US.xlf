@@ -2279,5 +2279,39 @@
     <unit id="QuitConfirmTitle"><segment><source>Quit NextCoWork?</source><target state="final">Quit NextCoWork?</target></segment></unit>
     <unit id="QuitConfirmRunning"><segment><source>{0} task(s) are currently running. Quitting now will interrupt them.</source><target state="final">{0} task(s) are currently running. Quitting now will interrupt them.</target></segment></unit>
     <unit id="QuitConfirmAction"><segment><source>Quit Anyway</source><target state="final">Quit Anyway</target></segment></unit>
+    <unit id="CopiedLabel"><segment><source>Copied</source><target state="final">Copied</target></segment></unit>
+    <unit id="ComposerQuoteReply"><segment><source>Quote reply</source><target state="final">Quote reply</target></segment></unit>
+    <unit id="ComposerQuoteRemove"><segment><source>Remove quote</source><target state="final">Remove quote</target></segment></unit>
+    <unit id="ComposerModelSearch"><segment><source>Search models…</source><target state="final">Search models…</target></segment></unit>
+    <unit id="ComposerModelNoMatch"><segment><source>No matching models</source><target state="final">No matching models</target></segment></unit>
+    <unit id="ComposerModelAllProviders"><segment><source>All</source><target state="final">All</target></segment></unit>
+    <unit id="ComposerModelPinned"><segment><source>Pinned</source><target state="final">Pinned</target></segment></unit>
+    <unit id="ComposerModelTogglePin"><segment><source>Pin or unpin model</source><target state="final">Pin or unpin model</target></segment></unit>
+    <unit id="ComposerModelShortcutHint"><segment><source>↑↓ select · ←→ thinking · ↵ apply</source><target state="final">↑↓ select · ←→ thinking · ↵ apply</target></segment></unit>
+    <unit id="ComposerEffortCycleTip"><segment><source>Thinking: {0} (click to cycle)</source><target state="final">Thinking: {0} (click to cycle)</target></segment></unit>
+    <unit id="ComposerModeCode"><segment><source>Code</source><target state="final">Code</target></segment></unit>
+    <unit id="ComposerModePlan"><segment><source>Plan</source><target state="final">Plan</target></segment></unit>
+    <unit id="ComposerModeTip"><segment><source>Mode: {0} (click to toggle)</source><target state="final">Mode: {0} (click to toggle)</target></segment></unit>
+    <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="final">{0} queued</target></segment></unit>
+    <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="final">Clear</target></segment></unit>
+    <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="final">Toggle queued messages</target></segment></unit>
+    <unit id="ComposerFooterShortcuts"><segment><source>↵ Send · ⇧↵ New line · ⌘M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · ⌘M Model · / Commands</target></segment></unit>
+    <unit id="ComposerFooterShortcutsWin"><segment><source>↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</target></segment></unit>
+    <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="final">Drop files or images to attach</target></segment></unit>
+    <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="final">thought ({0})</target></segment></unit>
+    <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="final">Copy output</target></segment></unit>
+    <unit id="TickerThoughtActive"><segment><source>Thinking</source><target state="final">Thinking</target></segment></unit>
+    <unit id="TickerThoughtDone"><segment><source>Thought</source><target state="final">Thought</target></segment></unit>
+    <unit id="PlanExpand"><segment><source>Expand</source><target state="final">Expand</target></segment></unit>
+    <unit id="PlanCopy"><segment><source>Copy plan</source><target state="final">Copy plan</target></segment></unit>
+    <unit id="PlanPreviewTitle"><segment><source>Plan</source><target state="final">Plan</target></segment></unit>
+    <unit id="LivePhrase01"><segment><source>Thinking…</source><target state="final">Thinking…</target></segment></unit>
+    <unit id="LivePhrase02"><segment><source>Analyzing context…</source><target state="final">Analyzing context…</target></segment></unit>
+    <unit id="LivePhrase03"><segment><source>Working on it…</source><target state="final">Working on it…</target></segment></unit>
+    <unit id="LivePhrase04"><segment><source>Inspecting details…</source><target state="final">Inspecting details…</target></segment></unit>
+    <unit id="LivePhrase05"><segment><source>Connecting the dots…</source><target state="final">Connecting the dots…</target></segment></unit>
+    <unit id="LivePhrase06"><segment><source>Drafting response…</source><target state="final">Drafting response…</target></segment></unit>
+    <unit id="LivePhrase07"><segment><source>Checking changes…</source><target state="final">Checking changes…</target></segment></unit>
+    <unit id="LivePhrase08"><segment><source>Almost ready…</source><target state="final">Almost ready…</target></segment></unit>
   </file>
 </xliff>

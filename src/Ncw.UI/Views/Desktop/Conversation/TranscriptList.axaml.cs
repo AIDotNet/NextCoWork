@@ -1,8 +1,10 @@
 using System.Collections;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Ncw.Client.ViewModels;
 using Ncw.UI.Controls;
@@ -11,7 +13,7 @@ namespace Ncw.UI.Views.Desktop.Conversation;
 
 /// <summary>
 /// 虚拟化转录列表(<see cref="ConversationView"/> 与 <see cref="Inspector.SubagentsPane"/> 共用)。
-/// 暴露内部 <see cref="ItemsControl"/>(<see cref="Inner"/>)供宿主接入滚动跟踪、动画复位与工作区缩进。
+/// 暴露内部 <see cref="ItemsControl"/>(<see cref="Inner"/>)供宿主接入滚动跟踪、动画复位、工作区缩进与选区引用条。
 /// </summary>
 public partial class TranscriptList : UserControl
 {
@@ -24,6 +26,8 @@ public partial class TranscriptList : UserControl
     public static readonly StyledProperty<Thickness> ContentMarginProperty =
         AvaloniaProperty.Register<TranscriptList, Thickness>(nameof(ContentMargin), new Thickness(16, 12));
 
+    private string? _selectedText;
+
     public TranscriptList()
     {
         InitializeComponent();
@@ -34,6 +38,9 @@ public partial class TranscriptList : UserControl
             e.Container.Classes.Set("groupMember", false);
             e.Container.Margin = default;
         };
+        AddHandler(PointerPressedEvent, OnTranscriptPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, OnTranscriptPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(PointerWheelChangedEvent, (_, _) => HideSelectionBar(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     public ItemsControl Inner => Transcript;
@@ -56,12 +63,153 @@ public partial class TranscriptList : UserControl
         set => SetValue(ContentMarginProperty, value);
     }
 
+    /// <summary>当前浮出的选区条是否可见(测试用)。</summary>
+    internal bool IsSelectionBarVisible => SelectionBar.IsVisible;
+
+    /// <summary>隐藏选区引用条。</summary>
+    public void HideSelectionBar()
+    {
+        _selectedText = null;
+        SelectionBar.IsVisible = false;
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == IsReadOnlyProperty)
         {
             Classes.Set("readonly", IsReadOnly);
+            if (IsReadOnly)
+            {
+                HideSelectionBar();
+            }
+        }
+    }
+
+    private void OnTranscriptPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Source is Visual v && v.FindAncestorOfType<Border>(includeSelf: true) == SelectionBar)
+        {
+            return;
+        }
+
+        HideSelectionBar();
+    }
+
+    private void OnTranscriptPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (IsReadOnly || (e.Source is Visual v && v.FindAncestorOfType<Border>(includeSelf: true) == SelectionBar))
+        {
+            return;
+        }
+
+        var releasePoint = e.GetPosition(this);
+        var source = e.Source as Visual;
+        // 延后到 Input 之后,等 SelectableTextBlock / NcwMarkdown 完成本次释放后的选区更新
+        Dispatcher.UIThread.Post(() => TryShowSelectionBar(source, releasePoint), DispatcherPriority.Input);
+    }
+
+    private void TryShowSelectionBar(Visual? source, Point anchor)
+    {
+        var text = ExtractSelectedText(source);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            HideSelectionBar();
+            return;
+        }
+
+        _selectedText = text.Trim();
+        SelectionBar.IsVisible = true;
+        SelectionBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var barW = Math.Max(120, SelectionBar.DesiredSize.Width);
+        var barH = Math.Max(30, SelectionBar.DesiredSize.Height);
+        var x = Math.Clamp(anchor.X - (barW / 2.0), 8, Math.Max(8, Bounds.Width - barW - 8));
+        var y = anchor.Y - barH - 12;
+        if (y < 8)
+        {
+            y = Math.Min(Math.Max(8, Bounds.Height - barH - 8), anchor.Y + 14);
+        }
+
+        SelectionBar.Margin = new Thickness(x, y, 0, 0);
+    }
+
+    private string? ExtractSelectedText(Visual? source)
+    {
+        if (source is not null)
+        {
+            if (source.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) is { SelectedText.Length: > 0 } tb)
+            {
+                return tb.SelectedText;
+            }
+
+            if (source.FindAncestorOfType<NcwMarkdown>(includeSelf: true) is { } md)
+            {
+                var mdSelected = md.GetSelectedMarkdown();
+                if (!string.IsNullOrWhiteSpace(mdSelected))
+                {
+                    return mdSelected;
+                }
+
+                var plain = md.GetSelectedText();
+                if (!string.IsNullOrWhiteSpace(plain))
+                {
+                    return plain;
+                }
+            }
+        }
+
+        foreach (var md in this.GetVisualDescendants().OfType<NcwMarkdown>())
+        {
+            var mdSelected = md.GetSelectedMarkdown();
+            if (!string.IsNullOrWhiteSpace(mdSelected))
+            {
+                return mdSelected;
+            }
+
+            var plain = md.GetSelectedText();
+            if (!string.IsNullOrWhiteSpace(plain))
+            {
+                return plain;
+            }
+        }
+
+        foreach (var tb in this.GetVisualDescendants().OfType<SelectableTextBlock>())
+        {
+            if (!string.IsNullOrWhiteSpace(tb.SelectedText))
+            {
+                return tb.SelectedText;
+            }
+        }
+
+        return null;
+    }
+
+    private void OnQuoteSelectionClick(object? sender, RoutedEventArgs e)
+    {
+        var text = _selectedText;
+        HideSelectionBar();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            this.FindAncestorOfType<ConversationView>()?.QuoteSelection(text);
+        }
+    }
+
+    private async void OnCopySelectionClick(object? sender, RoutedEventArgs e)
+    {
+        var text = _selectedText;
+        HideSelectionBar();
+        if (string.IsNullOrWhiteSpace(text) || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        try
+        {
+            await clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // 剪贴板不可用时不打断对话
         }
     }
 
@@ -87,22 +235,6 @@ public partial class TranscriptList : UserControl
         if ((sender as Control)?.DataContext is ImageThumbViewModel thumb)
         {
             this.FindAncestorOfType<ConversationView>()?.OpenImage(thumb);
-        }
-    }
-
-    /// <summary>复制一条消息的文字(<c>Tag</c> 绑的是消息正文):本机剪贴板,纯 UI 动作,不经设备。</summary>
-    private async void OnCopyText(object? sender, RoutedEventArgs e)
-    {
-        if ((sender as Control)?.Tag is string text && text.Length > 0 && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-        {
-            try
-            {
-                await clipboard.SetTextAsync(text);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                // 剪贴板被别的程序占着:复制失败不值得打断对话
-            }
         }
     }
 
@@ -133,7 +265,6 @@ public partial class TranscriptList : UserControl
         {
             if (!row.IsExpanded)
             {
-                // 展开会让内容变高,和展开思考块 / 工具行一样先暂停跟随最新
                 this.FindAncestorOfType<ConversationView>()?.PauseFollowing();
             }
 

@@ -14,8 +14,25 @@
     项目里的路径显示成项目相对的(完整路径在提示里)。
     完整内容不在转录里画(太长),按需在以后的详情页看。
   -->
+  <UserControl.Styles>
+    <!-- 悬停在工具步骤行上才淡入快拷按钮(Octopus stepQuickCopy,03 §13.8;NcwCopyButton 的 StyleKey 是 PlainButton) -->
+    <Style Selector="Grid.workStepRow ui|PlainButton.stepQuickCopy">
+      <Setter Property="arc:ArcMotion.Tracks" Value="True" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Grid.workStepRow ui|PlainButton.stepQuickCopy:motion-full, Grid.workStepRow ui|PlainButton.stepQuickCopy:motion-reduced">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="{arc:ArcDesignTokenResource DurationInstant}" Easing="{arc:ArcDesignTokenResource EaseStandard}" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.workStepRow:pointerover ui|PlainButton.stepQuickCopy, Grid.workStepRow:focus-within ui|PlainButton.stepQuickCopy, Grid.workStepRow ui|PlainButton.stepQuickCopy.copied">
+      <Setter Property="Opacity" Value="0.92" />
+    </Style>
+  </UserControl.Styles>
   <StackPanel Margin="0,1">
-    <Grid x:Name="ToolHeader" ColumnDefinitions="*,Auto" ColumnSpacing="2" IsVisible="{Binding !IsMedia}">
+    <Grid x:Name="ToolHeader" Classes="workStepRow" Background="Transparent" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2" IsVisible="{Binding !IsMedia}">
       <ui:PlainButton Classes="workStep" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="2,2" Click="OnToggle" IsEnabled="{Binding CanExpand}"
                       arc:Tooltip.Tip="{Binding Tip}">
       <!-- 严格单行:图标 | 工具名(至少 44、至多 160:常见的短名各行对齐,长名如 visualize_read_me / MCP 工具不被截成「visuali…」)|
@@ -65,7 +82,10 @@
         </StackPanel>
       </Grid>
       </ui:PlainButton>
-      <ui:PlainButton Grid.Column="1" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center"
+      <ui:NcwCopyButton Grid.Column="1" Classes="stepQuickCopy" IconSize="11.5" Width="22" Height="22" VerticalAlignment="Center"
+                        IsVisible="{Binding HasCopyableOutput}" Value="{Binding CopyableOutput}"
+                        AutomationProperties.Name="{l:NcwText ToolCopyOutput}" arc:Tooltip.Tip="{l:NcwText ToolCopyOutput}" />
+      <ui:PlainButton Grid.Column="2" Width="24" Height="24" CornerRadius="6" VerticalAlignment="Center"
                       IsVisible="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}"
                       AutomationProperties.Name="{l:NcwText ToolOpenFile}" arc:Tooltip.Tip="{l:NcwText ToolOpenFile}">
         <lucide:LucideIcon Kind="ExternalLink" Size="12" HorizontalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
@@ -124,11 +144,24 @@
       <TextBlock x:Name="MediaFeedback" IsVisible="False" Classes="hint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Classes="hint" IsVisible="{Binding ShowsEnv}" Text="{Binding EnvLabel}" />
     </StackPanel>
-    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧 1.5px 线,diff 行带 SuccessSubtle / DangerSubtle 底色 -->
+    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧 1.5px 线,顶部带纯文字操作条(Octopus toolDetailBox) -->
     <ui:NcwCollapsible IsVisible="{Binding !IsMedia}" IsOpen="{Binding IsExpanded}">
       <Border Margin="8,0,0,4" Padding="10,2,0,2" BorderThickness="1.5,0,0,0"
               BorderBrush="{arc:ArcDesignTokenResource Border}">
-        <StackPanel Spacing="1">
+        <StackPanel Spacing="3">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <TextBlock Classes="hint mono" IsVisible="{Binding HasMore}" VerticalAlignment="Center"
+                         Text="{Binding MoreLines, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolMoreLines}" />
+              <ui:PlainButton Padding="2,0" MinHeight="0" IsVisible="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}"
+                              AutomationProperties.Name="{l:NcwText ToolOpenFile}">
+                <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" Text="{l:NcwText ToolOpenFile}" />
+              </ui:PlainButton>
+            </StackPanel>
+            <ui:NcwCopyButton Grid.Column="1" IconSize="11.5" Width="22" Height="22" VerticalAlignment="Center"
+                              IsVisible="{Binding HasCopyableOutput}" Value="{Binding CopyableOutput}"
+                              AutomationProperties.Name="{l:NcwText ToolCopyOutput}" arc:Tooltip.Tip="{l:NcwText ToolCopyOutput}" />
+          </Grid>
           <ItemsControl ItemsSource="{Binding PreviewLines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DiffLine">
@@ -136,14 +169,12 @@
                   <Grid ColumnDefinitions="14,*">
                     <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="+" IsVisible="{Binding IsAdded}" />
                     <TextBlock Classes="mono" HorizontalAlignment="Center" Opacity="0.8" Text="−" IsVisible="{Binding IsRemoved}" />
-                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
                   </Grid>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Classes="hint" IsVisible="{Binding HasMore}"
-                     Text="{Binding MoreLines, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolMoreLines}" />
         </StackPanel>
       </Border>
     </ui:NcwCollapsible>

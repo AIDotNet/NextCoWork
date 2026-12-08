@@ -1180,15 +1180,37 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
 
 ### 13.7 没做的
 
-- 输入框主题光晕 / 玻璃背板 / 吉祥物、`@session` / `@agent` 令牌、选中引用条(§13.2)。
+- 输入框主题光晕 / 玻璃背板 / 吉祥物、`@session` / `@agent` 令牌(§13.2)。
 - ticker 的高度弹簧(§13.4,换成一步到位的布局高度)。
 - 手机端另做一套(`SessionPage` 与桌面共用行模板,窄屏下只验证 600 宽截图)。
-- 审批 / 提问卡解决后的渐隐、助手行末尾的耗时、发送按钮的图标形变、输入框页脚的遥测小字(原因见 §13.2 / §13.6)。
-- `ToolRunGroupRow` 之外的连续步骤(单个工具、「工作区」分组)没有 ticker:它们要么只有一行,要么已经写完。
+- 审批 / 提问卡解决后的渐隐(原因见 §13.6)。
+- 多智能体中段切换分割线(本应用单会话切换模型,没有多 ACP 智能体进程切换)。
 
-### 13.8 测试与验证
+### 13.8 输入框、AI 响应结构与整体交互的 Octopus 对齐(2026-12 第二阶段)
 
-- 单测:`NcwTickerShift`(`TickerShiftTests`,前后快照 → 上移行数:精确后缀匹配、增长 1→5、乱序完成、整批替换);`TranscriptBuilder` 的 `Recent` / `Live`(顺序、最多 5 个、终态压过运行中、重放旧事件不回退、设备断开不带运行中);`ToolRunTickerTests`(槽位同步与原地更新)。
-- 无头 UI 测试(`ManualFrameClock`):`TickerMotionTests`(ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留);`OctopusConversationUiTests`(用户长消息 8 行折叠与暂停跟随、展开分组 1.5px 左轨、diff 底色、思考块 `NcwTickerText` 流式上滚与 220px 限高、空会话起步建议按压缩放、紧凑「回到最新」);`ComposerMenuUiTests`(聚焦描边渐变与工具行按压缩放)。
-- 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`MotionScreenshotTests` 抓 ticker 终态矩阵(关闭 / 减弱 × 4 宽 × 深浅)与完整级别中段帧截图(`motion-ticker-mid-*`,同 §9.6);`MobileScreenshotTests` 验证 360 / 390 / 430 宽触控会话页。
+在 §13.1–§13.6 的视觉与动效基础上,进一步对齐 Octopus(`AgentGuiTabView`、`AgentTimelineView`、`AgentQueuedPromptsTrayView`、`SteppedPillSlider`)的输入框结构、AI 响应结构与整体交互,同时遵守 `AGENTS.md` 全部约束(全用 Arc token、文字走 `NcwTextKind`、业务视图只用 `Ncw.UI.Controls` 封装、状态单一真源):
+
+1. **输入框(`ComposerView` / `ComposerViewModel`)**:
+   - **停靠在卡片上方的排队托盘**:排队列表移出输入框卡片内部,改成贴在卡片上方的可折叠托盘(`Border.queueTray`),表头带排队数、折叠态首条预览、全部清空与旋转箭头;展开后每项带 1 起编号徽标(`#1` 强调色)、单行预览、「插话」强调色胶囊与移除按钮。
+   - **合并式引擎胶囊(`SplitModelCapsule`)**:圆角 `999`,左侧为 `NcwProviderLogo` + 模型名 + 供应商标签徽标 + 旋转箭头,右侧为 1px 竖线 + **一键循环思考强度**的 4 格信号条与档位短名(不支持思考的模型隐藏右侧与竖线)。
+   - **可搜索模型 + 思考滑块弹层(`ModelPopup`)**:顶部 `NcwSearchField`(打开自动聚焦,支持 `↑↓` 移动高亮、`←→` 调整思考、`Enter` 应用、`Esc` 关回输入框;`⌘M / Ctrl+M` 直接开关);星标置顶收藏(顶部显示快选胶囊);多供应商时显示「全部」+ 各供应商筛选胶囊;模型行展示 `NcwProviderLogo`、模型名、窗口与能力等宽徽标、选中勾与星标;底部内嵌步进思考滑块(`NcwSteppedSlider`,全用 Arc token、支持点选 / 拖拽 / 键盘左右、遵守动效级别)与快捷键提示。
+   - **模式切换胶囊(`Code / Plan`)与权限弹层**:工具行直接放置模式切换胶囊(同步 `/plan` 与 `sessions.setMode`),权限按钮按档位着色并在向上弹层中列出图标、名称与说明。
+   - **引用卡片与缩略图附件**:选区引用在输入区上方以左侧 2px 强调色条带卡片展示(可逐条移除,发送 / 排队 / 插话时自动转为 Markdown `>` 引用块前置);图片附件在 `WrapPanel` 里以紧凑缩略图卡展示上传进度、重试与移除。
+   - **无边框页脚信息条(`ComposerFooterCaption`)**:左侧安静的上下文占用摘要(点击打开上下文详情),右侧响应式快捷键提示(窄屏自动隐去)。
+2. **AI 响应结构(Octopus 方案 A:按时间交错的块流)**:
+   - **正文原地保留,不再双层嵌套**:主对话启用 `groupToolRuns: true`、`groupFinishedWork: false`——中间的助手 Markdown 正文保持在发生位置,不再在回合结束后被拉进外层 `WorkGroupRow` 藏起(避免 `WorkGroupRow` 套 `ToolRunGroupRow` 的双层折叠)。`WorkGroupRow` 保留兼容,但主对话不再把中间正文折走。
+   - **统一工作簇(`ToolRunGroupRow`)**:正文之间连续的思考块与工具调用(≥ 2 个工具,或思考块配 ≥ 1 个工具)收成同一个工作簇;思考步骤纳入工作簇的 `Recent` 5 行实时 ticker(`TickerStepKind.Thinking`),进行中同流上滑与扫光;后续正文到来或回合结束即封口成单行纯文字摘要(含思考、读 / 写 / 命令 / 搜索计数、增删行、失败数与旋转箭头),点开以 1.5px `BorderSubtle` 左轨平铺成员。
+   - **统一实时状态条(`liveStatusBar`)**:回合活跃时在转录底部显示单一状态条(转圈 + `NcwTextShimmer` 轮换状态文案 + 等宽运行耗时;设备断开按规则 7 不显示耗时与扫光)。
+   - **带反馈的复制与步骤快拷**:新增 `NcwCopyButton`(复制后 1.5s 变为绿色 `Check` 确认),覆盖用户消息、助手回复、工具行悬停快拷、展开态工具操作条与计划预览。
+   - **交互卡片精修**:提问卡选项改用 Octopus `chipChoice` 胶囊流(`WrapPanel`);计划批准卡新增「全屏查看」与复制按钮。
+3. **整体交互**:
+   - **选区悬浮条(`SelectionBar`)**:选中用户消息或助手回复中的文字时,在选区上方浮出「引用回复 / 复制」,点击「引用回复」将选文加入输入框引用区并聚焦输入框。
+   - **输入历史(`↑` / `↓`)**:空草稿或历史浏览态按 `↑` 回溯当前会话已发送的用户提示,按 `↓` 前进并恢复草稿。
+   - **全对话区拖放高亮遮罩(`DropOverlay`)** 与 **计划文档全屏阅读浮层(`PlanPreviewModal`,打开时挂起 WebView 空域)**,以及 `Esc` 分层关闭(计划浮层 → 灯箱 → 弹层 → 候选 → 行内编辑)。
+
+### 13.9 测试与验证
+
+- 单测:`NcwTickerShift`(`TickerShiftTests`,前后快照 → 上移行数:精确后缀匹配、增长 1→5、乱序完成、整批替换);`TranscriptBuilder` 的 `Recent` / `Live`(顺序、最多 5 个、含思考步骤与 `+N −M` 统计、终态压过运行中、重放旧事件不回退、设备断开不带运行中);`ToolRunTickerTests`(槽位同步与原地更新);`ComposerOctopusTests`(引用卡片 Markdown 拼装与按会话隔离、空草稿 ↑/↓ 历史导航、思考档位一键循环/步进与 4 格信号条、排队托盘序号/折叠预览/清空、模型星标置顶、实况耗时与断线归零规则 7、计划全屏预览状态)。
+- 无头 UI 测试(`ManualFrameClock`):`TickerMotionTests`(ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留);`OctopusConversationUiTests`(用户长消息 8 行折叠与暂停跟随、展开分组 1.5px 左轨、diff 底色、思考块 `NcwTickerText` 流式上滚与 220px 限高、空会话起步建议按压缩放、紧凑「回到最新」);`OctopusComposerAndInteractionUiTests`(`NcwSteppedSlider` 键盘与动效级别、`NcwCopyButton` 确认反馈与卸载清理、分割引擎胶囊一键循环与可搜索模型弹层/供应商筛选/置顶/⌘M、排队折叠托盘与引用卡片、AskUser `chipChoice` 与 `PlanPreviewModal` 挂起 WebView 空域 + 分层 `Esc` 退场);`ComposerMenuUiTests`(聚焦描边渐变与工具行按压缩放)。
+- 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`OctopusComposerAndInteractionUiTests` 补充 `convo-octopus-model-popup-*`、`convo-octopus-quotes-queue-*`、`convo-octopus-plan-modal-*`;`MotionScreenshotTests` 抓 ticker 终态矩阵(关闭 / 减弱 × 4 宽 × 深浅)与完整级别中段帧截图(`motion-ticker-mid-*`,同 §9.6);`MobileScreenshotTests` 验证 360 / 390 / 430 宽触控会话页。
 - 真窗口:`tools/MotionSmoke` 在 macOS 60 Hz 真窗口实测通过(`ticker.frames` 56 帧、p50 16.7 ms、p95 18.5 ms、max 18.6 ms、> 33 ms 为 0、布局高度 89.0 px 恒定,完整 / 减弱 / 关闭终态一致,并留存 `ticker-slide-60/140/260ms.png` 中间帧)。

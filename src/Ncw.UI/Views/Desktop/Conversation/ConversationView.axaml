@@ -96,7 +96,7 @@
       <Setter Property="Opacity" Value="0.78" />
     </Style>
   </UserControl.Styles>
-  <Grid x:Name="Root" RowDefinitions="Auto,*,Auto,Auto">
+  <Grid x:Name="Root" RowDefinitions="Auto,*,Auto,Auto" DragDrop.AllowDrop="True">
     <!-- 设备断开:运行中的状态未知,不判结束、不继续计时(规则 7) -->
     <Border Grid.Row="0" IsVisible="{Binding IsDeviceUnknown}" ui:NcwMotion.ShowMotion="Fade" Padding="16,8" Margin="16,8,16,0" CornerRadius="10"
             Background="{arc:ArcDesignTokenResource SurfaceMuted}">
@@ -277,7 +277,7 @@
         </Grid>
       </Border>
 
-      <conv:ComposerView DataContext="{Binding Composer}" />
+      <conv:ComposerView x:Name="Composer" DataContext="{Binding Composer}" />
     </StackPanel>
 
     <!-- 空会话:输入框下方的起步建议(点了填进输入框,不直接发送,可以改;悬停看完整的那句话)和输入提示 -->
@@ -332,6 +332,47 @@
           <lucide:LucideIcon Kind="X" Size="16" />
         </ui:NcwButton>
       </Grid>
+    </Border>
+
+    <!-- 计划文档全屏阅读浮层(Octopus PlanPreviewModal,03 §13.8):打开时挂起 WebView 空域,点空白或 Esc 关闭 -->
+    <Border x:Name="PlanPreviewModal" Grid.RowSpan="4" IsVisible="{Binding HasPlanPreview}" Background="{arc:ArcDesignTokenResource Scrim}"
+            Padding="24" ui:NcwMotion.ShowMotion="Fade" PointerPressed="OnPlanPreviewBackdropPressed">
+      <Border MaxWidth="920" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="0,8"
+              Background="{arc:ArcDesignTokenResource Background}" BorderBrush="{arc:ArcDesignTokenResource Border}"
+              BorderThickness="1" CornerRadius="12" BoxShadow="{arc:ArcDesignTokenResource ShadowFloating}"
+              ClipToBounds="True" PointerPressed="OnPlanPreviewCardPressed">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                  BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="16,10">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+              <lucide:LucideIcon Grid.Column="0" Kind="FileText" Size="15" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{l:NcwText PlanPreviewTitle}" FontWeight="SemiBold" FontSize="{arc:ArcDesignTokenResource TypeSM}" VerticalAlignment="Center" />
+              <ui:NcwCopyButton Grid.Column="2" Value="{Binding PlanPreviewMarkdown}" VerticalAlignment="Center"
+                                AutomationProperties.Name="{l:NcwText PlanCopy}" arc:Tooltip.Tip="{l:NcwText PlanCopy}" />
+              <ui:NcwButton Grid.Column="3" Classes="icon" Variant="Ghost" Command="{Binding ClosePlanPreviewCommand}"
+                            AutomationProperties.Name="{l:NcwText Close}" arc:Tooltip.Tip="{l:NcwText Close}">
+                <lucide:LucideIcon Kind="X" Size="14" />
+              </ui:NcwButton>
+            </Grid>
+          </Border>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Padding="24,18">
+            <ui:NcwMarkdown Text="{Binding PlanPreviewMarkdown}" />
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- 全对话区拖放高亮遮罩(Octopus DropOverlay,03 §13.8) -->
+    <Border x:Name="DropOverlay" Grid.RowSpan="4" IsVisible="False" IsHitTestVisible="False" Margin="10" CornerRadius="12"
+            Background="{arc:ArcDesignTokenResource AccentSubtle}" BorderBrush="{arc:ArcDesignTokenResource AccentStrong}" BorderThickness="2">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="14,8" CornerRadius="8"
+              Background="{arc:ArcDesignTokenResource Surface}" BorderBrush="{arc:ArcDesignTokenResource AccentStrong}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <lucide:LucideIcon Kind="Paperclip" Size="14" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center" />
+          <TextBlock Text="{l:NcwText ComposerDropHint}" FontSize="{arc:ArcDesignTokenResource TypeSM}" FontWeight="SemiBold"
+                     Foreground="{arc:ArcDesignTokenResource Foreground}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
     </Border>
   </Grid>
 </UserControl>

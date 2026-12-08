@@ -578,13 +578,21 @@ public class MotionScreenshotTests : IDisposable
 
     // ───────────────────────── 实时 ticker(docs/design/03 §13.4 / §13.8) ─────────────────────────
 
-    private static void AppendLiveStep(ClientStores stores, string callId, string target) =>
-        ConversationFixtures.Run(stores, "run-4", "s-ncw-4", v => v with
+    private static void AppendLiveStep(ClientStores stores, string callId, string target)
+    {
+        var run = new RunRef("local", "run-4");
+        stores.Conversations.Update(c =>
         {
-            Tools = v.Tools
-                .SetItem("c6", new ToolCallView("c6", "Bash", "{\"command\":\"dotnet test tests/Ncw.Client.Tests --no-build\"}", Ncw.Client.Stores.ToolCallStatus.Done, "Passed!", null))
-                .SetItem(callId, new ToolCallView(callId, "Read", $"{{\"file_path\":\"/Users/token/code/NextCoWork/{target}\"}}", Ncw.Client.Stores.ToolCallStatus.Running, null, null)),
+            var current = c.Runs.TryGetValue(run, out var existing) ? existing : RunView.New(run, "s-ncw-4", 1) with { Phase = Ncw.Core.Domain.RunPhase.Running };
+            var next = current with
+            {
+                Tools = current.Tools
+                    .SetItem("c6", new ToolCallView("c6", "Bash", "{\"command\":\"dotnet test tests/Ncw.Client.Tests --no-build\"}", Ncw.Client.Stores.ToolCallStatus.Done, "Passed!", null))
+                    .SetItem(callId, new ToolCallView(callId, "Read", $"{{\"file_path\":\"/Users/token/code/NextCoWork/{target}\"}}", Ncw.Client.Stores.ToolCallStatus.Running, null, null)),
+            };
+            return c with { Runs = c.Runs.SetItem(run, next) };
         });
+    }
 
     [AvaloniaTheory]
     [MemberData(nameof(Matrix))]
@@ -604,7 +612,7 @@ public class MotionScreenshotTests : IDisposable
         var group = vm.Conversation.Rows.OfType<ToolRunGroupRowViewModel>().Single();
         var ticker = Assert.IsAssignableFrom<ITickerSource>(group.Ticker);
         Assert.Equal(5, ticker.VisibleCount);
-        Assert.Equal(["call:c3", "call:c4", "call:c5", "call:c6", "call:c7"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
+        Assert.Equal(["call:c4", "call:c5", "call:c6", "a2:k0", "call:c7"], Enumerable.Range(0, 5).Select(i => ((TickerLineViewModel)ticker.GetLine(i)).StepKey));
         Assert.False(viewport.IsRunning);
         Assert.Equal(0, viewport.RemainingShift, 3);
         Assert.Equal(initialHeight, viewport.Bounds.Height, 0.5);

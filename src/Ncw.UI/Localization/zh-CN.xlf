@@ -2279,5 +2279,39 @@
     <unit id="QuitConfirmTitle"><segment><source>Quit NextCoWork?</source><target state="translated">确定退出 NextCoWork？</target></segment></unit>
     <unit id="QuitConfirmRunning"><segment><source>{0} task(s) are currently running. Quitting now will interrupt them.</source><target state="translated">当前有 {0} 个任务正在运行，现在退出将会中断它们。</target></segment></unit>
     <unit id="QuitConfirmAction"><segment><source>Quit Anyway</source><target state="translated">仍要退出</target></segment></unit>
+    <unit id="CopiedLabel"><segment><source>Copied</source><target state="translated">已复制</target></segment></unit>
+    <unit id="ComposerQuoteReply"><segment><source>Quote reply</source><target state="translated">引用回复</target></segment></unit>
+    <unit id="ComposerQuoteRemove"><segment><source>Remove quote</source><target state="translated">移除引用</target></segment></unit>
+    <unit id="ComposerModelSearch"><segment><source>Search models…</source><target state="translated">搜索模型…</target></segment></unit>
+    <unit id="ComposerModelNoMatch"><segment><source>No matching models</source><target state="translated">没有匹配的模型</target></segment></unit>
+    <unit id="ComposerModelAllProviders"><segment><source>All</source><target state="translated">全部</target></segment></unit>
+    <unit id="ComposerModelPinned"><segment><source>Pinned</source><target state="translated">常用</target></segment></unit>
+    <unit id="ComposerModelTogglePin"><segment><source>Pin or unpin model</source><target state="translated">置顶 / 取消置顶模型</target></segment></unit>
+    <unit id="ComposerModelShortcutHint"><segment><source>↑↓ select · ←→ thinking · ↵ apply</source><target state="translated">↑↓ 选择 · ←→ 思考 · ↵ 应用</target></segment></unit>
+    <unit id="ComposerEffortCycleTip"><segment><source>Thinking: {0} (click to cycle)</source><target state="translated">思考：{0}（点击切换）</target></segment></unit>
+    <unit id="ComposerModeCode"><segment><source>Code</source><target state="translated">编码</target></segment></unit>
+    <unit id="ComposerModePlan"><segment><source>Plan</source><target state="translated">规划</target></segment></unit>
+    <unit id="ComposerModeTip"><segment><source>Mode: {0} (click to toggle)</source><target state="translated">会话模式：{0}（点击切换）</target></segment></unit>
+    <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="translated">已排队 {0} 条</target></segment></unit>
+    <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="translated">清空</target></segment></unit>
+    <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="translated">展开 / 收起排队列表</target></segment></unit>
+    <unit id="ComposerFooterShortcuts"><segment><source>↵ Send · ⇧↵ New line · ⌘M Model · / Commands</source><target state="translated">↵ 发送 · ⇧↵ 换行 · ⌘M 模型 · / 命令</target></segment></unit>
+    <unit id="ComposerFooterShortcutsWin"><segment><source>↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</source><target state="translated">↵ 发送 · ⇧↵ 换行 · Ctrl+M 模型 · / 命令</target></segment></unit>
+    <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="translated">拖放文件或图片以添加附件</target></segment></unit>
+    <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="translated">思考 {0} 次</target></segment></unit>
+    <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="translated">复制输出</target></segment></unit>
+    <unit id="TickerThoughtActive"><segment><source>Thinking</source><target state="translated">正在思考</target></segment></unit>
+    <unit id="TickerThoughtDone"><segment><source>Thought</source><target state="translated">已思考</target></segment></unit>
+    <unit id="PlanExpand"><segment><source>Expand</source><target state="translated">全屏查看</target></segment></unit>
+    <unit id="PlanCopy"><segment><source>Copy plan</source><target state="translated">复制计划</target></segment></unit>
+    <unit id="PlanPreviewTitle"><segment><source>Plan</source><target state="translated">执行计划</target></segment></unit>
+    <unit id="LivePhrase01"><segment><source>Thinking…</source><target state="translated">正在思考…</target></segment></unit>
+    <unit id="LivePhrase02"><segment><source>Analyzing context…</source><target state="translated">正在分析上下文…</target></segment></unit>
+    <unit id="LivePhrase03"><segment><source>Working on it…</source><target state="translated">正在处理…</target></segment></unit>
+    <unit id="LivePhrase04"><segment><source>Inspecting details…</source><target state="translated">正在查看细节…</target></segment></unit>
+    <unit id="LivePhrase05"><segment><source>Connecting the dots…</source><target state="translated">正在梳理思路…</target></segment></unit>
+    <unit id="LivePhrase06"><segment><source>Drafting response…</source><target state="translated">正在组织回复…</target></segment></unit>
+    <unit id="LivePhrase07"><segment><source>Checking changes…</source><target state="translated">正在核对细节…</target></segment></unit>
+    <unit id="LivePhrase08"><segment><source>Almost ready…</source><target state="translated">正在整理结果…</target></segment></unit>
   </file>
 </xliff>

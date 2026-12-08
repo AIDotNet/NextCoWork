@@ -138,11 +138,21 @@ public abstract record GroupHeaderRow(string Key, int Members) : TranscriptRow(K
 public sealed record ToolRunActivity(ToolKind Kind, string Name, string Target, int Index);
 
 /// <summary>
-/// 连续工具分组里的一步(实时 ticker 的一行,docs/design/03 §13.3)。<see cref="Key"/> 就是对应工具行的 key,所以滑动用 key 比较;
+/// 工作簇 / 连续工具分组里的一步(实时 ticker 的一行,docs/design/03 §13.3 / §13.8)。<see cref="Key"/> 就是对应行的 key,所以滑动用 key 比较;
+/// <see cref="IsThought"/> 为真表示思考步骤(正文摘要走流式尾巴展开,不按路径截文件名);
 /// <see cref="Status"/> 只会是 Running / Done / Failed / Interrupted / Unknown(等待审批的工具不进组,见 <c>IsToolRunMember</c>);
-/// 设备断开时运行中的步骤是 Unknown(规则 7:不转圈、不扫光)。<see cref="Index"/> 是它在组里的工具序号(从 1 起)。
+/// 设备断开时运行中的步骤是 Unknown(规则 7:不转圈、不扫光)。<see cref="Index"/> 是它在组里的工具序号(从 1 起,思考步骤为 0)。
 /// </summary>
-public sealed record ToolRunStep(string Key, string Name, ToolKind Kind, string Target, ToolRowStatus Status, int Index);
+public sealed record ToolRunStep(
+    string Key,
+    string Name,
+    ToolKind Kind,
+    string Target,
+    ToolRowStatus Status,
+    int Index,
+    bool IsThought = false,
+    int Added = 0,
+    int Removed = 0);
 
 /// <summary>
 /// 一串工具里最近的几步(最多 <see cref="Ncw.Core.Domain.TickerShift.MaxRows"/> 个,按出现顺序,最新的在最后)。
@@ -181,8 +191,8 @@ public sealed class ToolRunSteps : IReadOnlyList<ToolRunStep>, IEquatable<ToolRu
 }
 
 /// <summary>
-/// 连续工具分组表头(03 §6「连续工具分组」):两段文字之间连续的工具调用(至少 2 个,可以夹着思考块)收成一行,运行中也收。
-/// 只带数,界面据此拼摘要(Client 不产出界面文字):各类工具个数、失败个数、增删行合计;组里有正在跑的工具且设备没断开时带 <see cref="Active"/>。
+/// 工作簇 / 连续工具分组表头(03 §6 / §13.8):两段正文之间连续的思考与工具调用(≥ 2 个工具,或思考块配 ≥ 1 个工具)收成一行,运行中也收。
+/// 只带数,界面据此拼摘要(Client 不产出界面文字):思考块个数、各类工具个数、失败个数、增删行合计;组里有正在跑的工具且设备没断开时带 <see cref="Active"/>。
 /// key 取第一个工具行的 key,一串变长、从流式到落库都不变。
 /// </summary>
 public sealed record ToolRunGroupRow(
@@ -199,7 +209,8 @@ public sealed record ToolRunGroupRow(
     int Removed,
     ToolRunActivity? Active,
     ToolRunSteps? Recent = null,
-    bool Live = false) : GroupHeaderRow(Key, Members)
+    bool Live = false,
+    int Thoughts = 0) : GroupHeaderRow(Key, Members)
 {
     /// <summary>
     /// 最近几步(实时 ticker 用)。没有时是空的,不是 null。<see cref="Live"/> = 这一串还在进行:有 Run 在跑、设备没断开,
