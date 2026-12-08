@@ -22,6 +22,6 @@
     <UseOptimizedPublish>false</UseOptimizedPublish>
     <Company>NextCoWork</Company>
     <Product>NextCoWork</Product>
-    <Version>3.0.11</Version>
+    <Version>3.0.12</Version>
   </PropertyGroup>
 </Project>
