@@ -71,4 +71,14 @@ public sealed class ProviderTemplatesTests
         Assert.Contains(ProviderTemplates.All, t => t.Featured && t.Id == "anthropic");
         Assert.Contains(ProviderTemplates.All, t => t.Featured && t.Id == "ollama" && !t.NeedsKey);
     }
+
+    [Fact]
+    public void Aimlapi_is_an_openai_chat_template_in_the_aggregator_group()
+    {
+        var aiml = Assert.Single(ProviderTemplates.All, t => t.Service == "aimlapi");
+        Assert.Equal(("aimlapi", "AI/ML API", ProviderTemplateGroups.Aggregator, ProviderProtocol.OpenAiChat, "https://api.aimlapi.com/v1", "https://aimlapi.com/app/keys"),
+            (aiml.Id, aiml.Name, aiml.Group, aiml.Protocol, aiml.BaseUrl, aiml.KeyUrl));
+        Assert.True(aiml.NeedsKey);
+        Assert.True(aiml.Featured); // 也出现在「常用」分组
+    }
 }

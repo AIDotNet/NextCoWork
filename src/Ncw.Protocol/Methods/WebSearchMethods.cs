@@ -8,7 +8,7 @@ namespace Ncw.Protocol.Methods;
 // 没有 reveal 方法——`web_search` 工具自己也拿不到 Key(只有搜索服务经 ISearchConfigSource 取)。
 // 读 member 起(状态里没有任何凭据内容),写和测试 owner(Key 是设备的秘密;「测试」真发一次最小查询、花额度)。`test` 只回通不通,不回搜索结果(否则它就成了绕过联网开关的搜索入口)。
 
-/// <param name="Id">稳定 id:<c>tavily</c> / <c>exa</c> / <c>brave</c> / <c>serper</c> / <c>serpapi</c> / <c>metaso</c> / <c>doubao</c> / <c>bing</c>。</param>
+/// <param name="Id">稳定 id:<c>tavily</c> / <c>exa</c> / <c>brave</c> / <c>serper</c> / <c>serpapi</c> / <c>metaso</c> / <c>aimlapi</c> / <c>doubao</c> / <c>bing</c>。</param>
 /// <param name="Name">品牌名(不翻译)。</param>
 /// <param name="KeyUrl">「获取 Key」的链接,由控制端在系统浏览器里打开。</param>
 /// <param name="UnavailableKey">非 null = 这家此刻就用不了(不是「还没做」),值是稳定原因 key(<c>websearch.unavailable.doubao</c> / <c>.bing</c>),控制端翻译并禁掉开关;Agent 也拒绝启用它。</param>

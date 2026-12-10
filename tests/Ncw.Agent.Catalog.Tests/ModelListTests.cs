@@ -278,4 +278,33 @@ public class ModelListTests
         Assert.Contains("[redacted key]", safe);
         Assert.Equal("ECONNREFUSED 127.0.0.1:11434", ModelList.RedactSecrets("ECONNREFUSED 127.0.0.1:11434"));
     }
+
+    [Fact]
+    public void Aimlapi_rows_take_their_kind_from_the_endpoint_in_type()
+    {
+        var models = ModelList.Parse(WireProtocol.OpenAiChat, Json("""
+            {"object":"list","data":[
+              {"id":"openai/gpt-4o-mini","type":"openai/chat-completions","info":{"name":"GPT-4o mini"}},
+              {"id":"flux/schnell","type":"openai/image-generations"},
+              {"id":"claude-sonnet-4-5","type":"anthropic/batches"},
+              {"id":"openai/gpt-5","type":"openai/responses/submit"}
+            ]}
+            """));
+        Assert.Equal(["text", "image", "other", "other"], models.Select(m => m.DeclaredKind));
+    }
+
+    [Fact]
+    public void A_repeated_id_listed_under_an_unusable_endpoint_first_keeps_the_usable_row()
+    {
+        var models = ModelList.Parse(WireProtocol.OpenAiChat, Json("""
+            {"data":[
+              {"id":"openai/gpt-4o-mini","type":"openai/responses/submit"},
+              {"id":"openai/gpt-4o-mini","type":"openai/chat-completions"},
+              {"id":"gpt-y","type":"openai/chat-completions"},
+              {"id":"gpt-y","type":"anthropic/batches"}
+            ]}
+            """));
+        Assert.Equal([new FetchedModel("openai/gpt-4o-mini", null, "text"), new FetchedModel("gpt-y", null, "text")], models.ToArray());
+    }
 }
+

@@ -19,6 +19,9 @@ public static partial class ModelKindClassifier
     /// <summary>嵌入、重排、内容审核等非对话 / 非媒体的工具模型(四种供应商拉取时都过滤掉)。</summary>
     public const string Other = "other";
 
+    /// <summary>AI/ML API <c>/v1/models</c> 里 <c>type</c> 字段的端点族前缀(见 <see cref="NormalizeDeclared"/>)。</summary>
+    private static readonly string[] EndpointTypeFamilies = ["openai/", "anthropic/", "internal/", "realtime/"];
+
     public static string Classify(
         string modelId,
         string? declaredKind = null,
@@ -127,6 +130,19 @@ public static partial class ModelKindClassifier
             {
                 return ProviderKinds.Text;
             }
+        }
+
+        // AI/ML API 风格:type 是调用该模型的端点("openai/chat-completions"、"anthropic/messages"、"internal/video-generations/submit"……)。
+        // 只有 chat-completions 能走 openai-chat,image-generations / image-editing 走 openai-images;其余端点本项目调不了,归 Other 过滤掉,
+        // 不然 batches / realtime / 异步任务这类条目会按 ID 启发式落进文本模型列表。
+        if (EndpointTypeFamilies.Any(f => value.StartsWith(f, StringComparison.Ordinal)))
+        {
+            return value switch
+            {
+                "openai/chat-completions" => ProviderKinds.Text,
+                "openai/image-generations" or "openai/image-editing" => ProviderKinds.Image,
+                _ => Other,
+            };
         }
 
         return value switch
