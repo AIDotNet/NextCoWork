@@ -134,10 +134,10 @@ public static partial class ModelList
     public static IReadOnlyList<FetchedModel> Parse(ProviderProtocol protocol, JsonElement payload)
     {
         var result = new List<FetchedModel>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var row in Envelope(payload))
         {
-            if (IdOf(row) is not { } id || !seen.Add(id))
+            if (IdOf(row) is not { } id)
             {
                 continue;
             }
@@ -145,6 +145,19 @@ public static partial class ModelList
             // OpenAI 族不读 display_name:那是 Anthropic 的字段。
             var name = protocol == ProviderProtocol.Anthropic ? DisplayNameOf(row) : null;
             var declaredKind = DeclaredKindOf(row, id);
+            if (seen.TryGetValue(id, out var index))
+            {
+                // 同一个 id 按端点各列一行(AI/ML API:先 openai/responses/submit 再 openai/chat-completions):先到的那行被判成 Other 时,
+                // 让后面能用的那行顶上,否则模型会因为排序被整个过滤掉。其余情况仍然先到先得。
+                if (result[index].DeclaredKind == ModelKindClassifier.Other && declaredKind is not null && declaredKind != ModelKindClassifier.Other)
+                {
+                    result[index] = new FetchedModel(id, name ?? result[index].DisplayName, declaredKind);
+                }
+
+                continue;
+            }
+
+            seen[id] = result.Count;
             result.Add(new FetchedModel(id, name, declaredKind));
         }
 

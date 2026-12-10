@@ -13,7 +13,7 @@ public sealed record AdapterInput(string Query, int Count);
 public delegate Task<IReadOnlyList<SearchResult>> SearchAdapter(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct);
 
 /// <summary>
-/// 六个适配器(2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
+/// 七个适配器(六个来自 2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
 /// 豆包和 Bing 在目录里标了 unavailable,它们没有适配器,也不该有(写成全表就得为这两家各造一个「抛异常」的假适配器,那种占位实现迟早会被当成「已经接上了,只是有 bug」)。
 /// </summary>
 public static class SearchAdapters
@@ -26,6 +26,7 @@ public static class SearchAdapters
         [SearchProviders.Serper] = Serper,
         [SearchProviders.SerpApi] = SerpApi,
         [SearchProviders.Metaso] = Metaso,
+        [SearchProviders.AimlApi] = AimlApi,
     };
 
     /// <summary>响应正文里截多长进错误信息。够看清 <c>{"error":"invalid api key"}</c>,又不至于把一整页 HTML 倒进去。</summary>
@@ -131,6 +132,33 @@ public static class SearchAdapters
         return Map(SearchProviders.Metaso, [.. Harvest.All(Harvest.FindResultArray(doc.RootElement)).Take(input.Count)]);
     }
 
+    // AI/ML API —— POST https://tools.aimlapi.com/v1/tools/run;Authorization: Bearer;{ tool: "web/search", input: { query, max_results } };
+    // { status, is_error, output: { results: [{ title, url, snippet, published_at? }] } }。max_results 上限 20。
+    // ★ 网关在 HTTP 200 里也可能给出失败的运行(status ≠ completed 或 is_error = true),这种要抛,不能当成「没搜到」。
+    private static async Task<IReadOnlyList<SearchResult>> AimlApi(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct)
+    {
+        var body = Json(w =>
+        {
+            w.WriteString("tool", "web/search");
+            w.WriteStartObject("input");
+            w.WriteString("query", input.Query);
+            w.WriteNumber("max_results", Math.Clamp(input.Count, 1, 20));
+            w.WriteEndObject();
+        });
+        using var request = Post("https://tools.aimlapi.com/v1/tools/run", body);
+        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+        using var doc = await SendAsync(http, request, "AI/ML API", ct).ConfigureAwait(false);
+        var root = doc.RootElement;
+        var status = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+        var isError = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+        if (isError || (status is not null && status != "completed"))
+        {
+            throw new SearchProviderException($"AI/ML API run ended with status \"{status ?? "unknown"}\".");
+        }
+
+        return Map(SearchProviders.AimlApi, Harvest.All(Harvest.ArrayAt(root, "output", "results")));
+    }
+
     // ───────────────────────── 共用 ─────────────────────────
 
     private static IReadOnlyList<SearchResult> Map(string provider, IReadOnlyList<Harvest.Item> items, int? snippetLimit = null) =>
@@ -157,7 +185,7 @@ public static class SearchAdapters
     }
 
     /// <summary>
-    /// 六个适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
+    /// 各适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
     /// 「Tavily: 401 Unauthorized」比「搜索失败」有用得多——用户据此知道该去改哪个 Key);响应不是合法 JSON 也抛。
     /// </summary>
     private static async Task<JsonDocument> SendAsync(IWebHttp http, HttpRequestMessage request, string who, CancellationToken ct)

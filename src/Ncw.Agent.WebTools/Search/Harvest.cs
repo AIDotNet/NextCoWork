@@ -12,7 +12,7 @@ public static class Harvest
     private static readonly string[] TitleKeys = ["title", "name", "heading"];
     private static readonly string[] UrlKeys = ["url", "link", "href", "source", "displayUrl", "display_url"];
     private static readonly string[] SnippetKeys = ["content", "snippet", "description", "text", "summary", "abstract", "excerpt", "body"];
-    private static readonly string[] DateKeys = ["publishedAt", "published_date", "publishedDate", "date", "page_age", "time"];
+    private static readonly string[] DateKeys = ["publishedAt", "published_at", "published_date", "publishedDate", "date", "page_age", "time"];
 
     public sealed record Item(string Title, string Url, string Snippet, string? PublishedAt);
 
