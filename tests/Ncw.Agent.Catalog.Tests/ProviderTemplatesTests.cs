@@ -79,6 +79,6 @@ public sealed class ProviderTemplatesTests
         Assert.Equal(("aimlapi", "AI/ML API", ProviderTemplateGroups.Aggregator, ProviderProtocol.OpenAiChat, "https://api.aimlapi.com/v1", "https://aimlapi.com/app/keys"),
             (aiml.Id, aiml.Name, aiml.Group, aiml.Protocol, aiml.BaseUrl, aiml.KeyUrl));
         Assert.True(aiml.NeedsKey);
-        Assert.False(aiml.Featured);
+        Assert.True(aiml.Featured); // 也出现在「常用」分组
     }
 }

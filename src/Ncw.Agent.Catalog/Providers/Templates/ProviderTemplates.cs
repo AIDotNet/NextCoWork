@@ -143,7 +143,7 @@ public static class ProviderTemplates
         ["lingyi"] = new(C, "https://platform.lingyiwanwu.com/apikeys"),
         ["baichuan"] = new(C, "https://platform.baichuan-ai.com/console/apikey"),
         ["openrouter"] = new(A, "https://openrouter.ai/keys", Featured: true),
-        ["aimlapi"] = new(A, "https://aimlapi.com/app/keys"),
+        ["aimlapi"] = new(A, "https://aimlapi.com/app/keys", Featured: true),
         ["siliconflow"] = new(A, "https://cloud.siliconflow.cn/account/ak",
             Extra: [new(ProviderTemplateVariants.International, ProviderProtocol.OpenAiChat, "https://api.siliconflow.com/v1", "https://cloud.siliconflow.com/account/ak")],
             Media:
