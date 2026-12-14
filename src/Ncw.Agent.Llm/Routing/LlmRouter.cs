@@ -564,7 +564,7 @@ public sealed class LlmRouter : ILlmClient
                     AgentErrorCode.Auth, "A signature credential needs a request signer for this provider.", false), sawContent));
             }
 
-            var (body, fixedHeaders) = await BuildBodyAsync(c, request, protocol, context, decoration, token).ConfigureAwait(false);
+            var (body, fixedHeaders, sentImages) = await BuildBodyAsync(c, request, protocol, context, decoration, token).ConfigureAwait(false);
             var url = WireProtocols.JoinUrl(c.Provider.BaseUrl, protocol.PathOf());
             var payload = body.ToJsonString();
 
@@ -602,7 +602,7 @@ public sealed class LlmRouter : ILlmClient
                         error = error with { RetryAfterMs = after };
                     }
 
-                    return Finish(new AttemptOutcome(false, error, sawContent));
+                    return Finish(new AttemptOutcome(false, ExplainImageRejection(error, sentImages), sawContent));
                 }
 
                 ResetIdle();
@@ -617,7 +617,7 @@ public sealed class LlmRouter : ILlmClient
 
                     if (ev is StreamError streamError)
                     {
-                        return Finish(new AttemptOutcome(false, streamError.Error, sawContent));
+                        return Finish(new AttemptOutcome(false, ExplainImageRejection(streamError.Error, sentImages), sawContent));
                     }
 
                     switch (ev)
@@ -773,7 +773,7 @@ public sealed class LlmRouter : ILlmClient
     /// 每次尝试:历史转换 → 解析图片引用(只在发出去的副本上)→ 编码 → 思考参数适配 → 用户请求补丁(禁止改 model/messages/tools/鉴权)
     /// → 再次强制思考偏好 → 重新应用 Anthropic 缓存和身份(补丁不能覆盖)→ 传输装饰。
     /// </summary>
-    private async Task<(System.Text.Json.Nodes.JsonObject Body, IReadOnlyDictionary<string, string> Headers)> BuildBodyAsync(
+    private async Task<(System.Text.Json.Nodes.JsonObject Body, IReadOnlyDictionary<string, string> Headers, bool SentImages)> BuildBodyAsync(
         Candidate c, LlmRequest request, WireProtocol protocol, RequestContext context, TransportDecoration decoration, CancellationToken ct)
     {
         var target = HistoryTarget.For(protocol, c.Provider.Id, c.Binding.UpstreamModel, c.Binding.SupportsImages);
@@ -781,8 +781,23 @@ public sealed class LlmRouter : ILlmClient
         messages = await ResolveImagesAsync(messages, context, ct).ConfigureAwait(false);
         var prepared = request with { Messages = messages };
 
-        return WireRequests.EncodeBody(c.Provider, c.Binding, prepared, protocol, context, decoration);
+        var (body, headers) = WireRequests.EncodeBody(c.Provider, c.Binding, prepared, protocol, context, decoration);
+        return (body, headers, HasWireImages(messages));
     }
+
+    /// <summary>这次实际上行的消息里有没有会变成线协议图片块的图片(无效 data URL 在编码期已经变占位文本,不算)。</summary>
+    private static bool HasWireImages(IReadOnlyList<Message> messages) => messages.Any(m => m.Parts.Any(p =>
+        p is ImagePart image && DataUrls.TryParseImage(image.DataRef, out _, out _)
+        || p is ToolResultPart { Output.Images: { } images } && images.Any(i => DataUrls.TryParseImage(i.DataRef, out _, out _))));
+
+    /// <summary>
+    /// 带图请求被上游按「请求不合法」拒掉时补一个稳定 key:控制端第一层就能说明「图片输入被拒」,英文原文和嵌套细节仍完整收在详情里。
+    /// 只补没有 key 的上游错误;本地读图失败、 malformed response、配额与缓存类错误各自已经有更准确的归类。
+    /// </summary>
+    private static AgentError ExplainImageRejection(AgentError error, bool sentImages) =>
+        sentImages && error is { Code: AgentErrorCode.Provider, Retryable: false, MessageKey: null } && HistoryTransform.IsUpstreamInvalidRequest(error)
+            ? error with { MessageKey = LlmErrorKeys.ImageRejected }
+            : error;
 
     private async ValueTask<IReadOnlyList<Message>> ResolveImagesAsync(IReadOnlyList<Message> messages, RequestContext context, CancellationToken ct)
     {

@@ -229,8 +229,11 @@ public static partial class HistoryTransform
     }
 
     private static bool IsImageRejection(AgentError error) =>
+        error.MessageKey == LlmErrorKeys.ImageInput || IsUpstreamInvalidRequest(error);
+
+    /// <summary>上游把请求本身拒掉(和限流、鉴权、配额、5xx、网络错误区分开)。路由也用它给「带图请求被拒」补结构化 key。</summary>
+    internal static bool IsUpstreamInvalidRequest(AgentError error) =>
         error.Status is 400 or 413 or 415 or 422
-        || error.MessageKey == LlmErrorKeys.ImageInput
         || (error is { Code: AgentErrorCode.Provider, Retryable: false, Status: null, MessageKey: null } && !QuotaOrBilling().IsMatch(error.Message));
 
     private static Part StripImages(Part part, HistoryTarget target, bool rejected = false)
