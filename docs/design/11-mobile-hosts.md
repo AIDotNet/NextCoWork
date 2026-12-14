@@ -131,7 +131,7 @@ emulator -avd ncw_test -no-snapshot -no-audio -no-window -no-boot-anim -gpu host
 adb emu kill
 ```
 
-`global.json` 钉的是 SDK 11.0.100(2026-11 从 10.0.401 升级),workload 必须装在这一个特性带(11.0.100)上(§2 的误操作就是在仓库外用了别的 SDK)。本机 11.0.100 带已装 android 37.2.31 / ios 27.2.11039;上表 §2 的安装记录是 10.0.400 带时期的。
+`global.json` 钉的是 SDK 11.0.101(2026-11 从 10.0.401 升级到 11.0.100 带,2026-12 跟补丁),workload 必须装在这一个特性带(11.0.1xx)上(§2 的误操作就是在仓库外用了别的 SDK)。本机 11.0.1xx 带已装 android 37.2.31 / ios 27.2.11039;上表 §2 的安装记录是 10.0.400 带时期的。
 `dotnet build NextCoWork.slnx` 不依赖 Android workload,零警告。
 
 ## 6. 设计里的几个决定和在模拟器上发现的问题

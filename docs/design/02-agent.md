@@ -222,7 +222,7 @@ Jaunt 是纯托管、兼容 NativeAOT 的 JS 引擎(ES2025、ES Modules、async)
 
 | 评估项 | 实测结果 |
 |---|---|
-| 包与版本 | NuGet `Jaunt` **1.0.3**(2026-11-11 发布,MIT,依赖 Acornima 1.9.1;1.0.1 / 1.0.2 / 1.0.3 三个版本)。版本只写在 `Directory.Packages.props`;只有 `Ncw.Agent.Plugins` 引用它(`ArchitectureTests` 机械检查:别的项目没有 Jaunt 引用、没有 `new JsEngine`) |
+| 包与版本 | NuGet `Jaunt` **1.0.5**(2026-12-10 发布,MIT;M4 最初评估的是 1.0.3,当前 1.0.5 重新跑过本表下面的 NativeAOT 探针)。版本只写在 `Directory.Packages.props`;只有 `Ncw.Agent.Plugins` 引用它(`ArchitectureTests` 机械检查:别的项目没有 Jaunt 引用、没有 `new JsEngine`) |
 | NativeAOT / 裁剪 | **零警告**。`tools/PluginAotProbe`(最小程序,`dotnet publish -r osx-arm64`,`IlcTreatWarningsAsErrors`)发布 0 条 IL / AOT 警告,**原生二进制里**实跑:目录安装 → 授权 → 激活(Hardened)→ 异步命令(顶层 await、定时器、宿主调用)→ 工具(文本 + 卡片)→ 死循环被指令预算终止、插件 faulted、宿主不受影响。`ncw-agent` 引用插件宿主之后 `dotnet publish src/Ncw.Agent -c Release -r osx-arm64` 同样零 IL / 裁剪警告(只有 macOS 工具链两条 clang 模块缓存提示)。Jaunt 自带的 `eng/verify-aot.sh` 在 net8 / net10 / net11 上发布并运行「发布之后才写出的 JS」,`eval` / `Function` 在 AOT 下也能用(Hardened 里禁用) |
 | `JsLimits` 预算 | `Timeout`(整个根执行的墙钟,含等待异步宿主工作)、`MaxInstructions`(工作单位:循环回边、调用、长内置的逐元素步骤,正则引擎也计)、`MaxStackDepth`、`MaxTrackedBytes`(**引擎生命周期内累计**的保守分配计数,垃圾也算,不是 RSS)、`MaxPendingJobs`、`MaxOutputBytes`、`MaxModules`、`MaxStringLength`;每次执行可用 `JsExecutionOptions` 再收紧。越界 = 根执行被终止、JS 抓不到、**引擎进入故障态**(只能丢弃);调用方取消同样让引擎故障 |
 | `JsProfile.Hardened` | 内建对象全部冻结;`eval` / `Function` / 生成器与异步函数构造器及其别名抛 `EvalError`。裸引擎没有 `console` / 计时器 / 网络 / 文件 / `process` / `require`,宿主显式加。注意:这是语义上的限制,不是进程沙箱——CPU / 内存预算才是真正的隔离手段 |

@@ -13,7 +13,7 @@ using Ncw.UI.Chrome;
 using Ncw.UI.Views.Desktop;
 using Ncw.UI.Views.Desktop.Conversation;
 using TKCode.Arc;
-using ToolCallStatus = Ncw.Client.Stores.ToolCallStatus; // TKCode.Arc.Special 里也有同名类型
+using ToolCallStatus = Ncw.Client.Stores.ToolCallStatus; // TKCode.Arc.Special.Ai 里也有同名类型
 using static Ncw.UI.Tests.ConversationFixtures;
 
 namespace Ncw.UI.Tests;

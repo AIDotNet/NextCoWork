@@ -298,7 +298,7 @@ record ProjectAppearance(ProjectRef Ref, string? Icon, string? Color, string? Al
   - 思考:脑图标 + 六格刻度条(关 = 0 格、最大 = 6 格,「自动」用强调色画 3 格)+ 档位短名;模型不支持思考时整个按钮灰掉。
   - 权限:放到右侧并按档位着色——询问是普通文字、自动是成功色、完全访问是警告色,图标分别是 ShieldQuestion / ShieldCheck / ShieldAlert;菜单行右侧是档位说明。
   - 上下文占用从标签栏(桌面)和导航栏(手机)**挪到输入框**里,只在这一处显示:圆环 + 百分比,数据仍是 `ConversationViewModel.ContextPercent`(最近一次 `context_usage`)。
-    点圆环弹出 Arc 的上下文窗口卡片(`TKCode.Arc.Special` 的 `ContextWindow`,封装 `NcwContextCard`):用 `context_usage` 的分段画满 200 格
+    点圆环弹出 Arc 的上下文窗口卡片(`TKCode.Arc.Special.Ai` 的 `ContextWindow`,封装 `NcwContextCard`):用 `context_usage` 的分段画满 200 格
     (system → 系统提示、tools → 工具定义、instructions → 「项目说明与提醒」那一档、messages → 对话),窗口取事件里的 `Window`,留给回复的部分和虚线(自动压缩阈值)
     用 Core 的 `ContextWindows.ResolveMaxOutputTokens` / `AutoCompactThreshold`,和 Agent 真正触发压缩的判据是同一个。卡片**只展示**:Arc 自带的发送 / 附加 / 折叠演示全部关掉
     (不给回合与文件、`AutoCompact = false`、保留消息数设成最大),「立即压缩」因此是灰的——真正的压缩只由 Agent 做。
@@ -309,7 +309,7 @@ record ProjectAppearance(ProjectRef Ref, string? Icon, string? Color, string? Al
   **差异**:计划批准目前只有「批准 / 要求修改 / 驳回」,「在新会话中批准执行」随计划执行入口一起做。
 - **标签栏**现在有会话标签和文件标签(打开了哪些标签是按项目记的纯 UI 状态);终端、Diff 标签随各自功能加入。
 - **工具调用行**:转录里的工具调用不是卡片,是一行文字,严格单行(图标 | 工具名:至少 44、至多 160,常见短名各行对齐,`visualize_read_me` / MCP 工具这类长名不被截成「visuali…」| 目标:路径是文件名在前、目录淡色在后,命令取第一行 | 改动量 · 状态 · 环境 · 箭头,靠右)。
-  - **生成媒体**:图片、视频、音频结果不显示通用工具名称或扳手行，直接呈现媒体或对应状态。图片用 `NcwImageReveal`（Arc Special），无可靠进度时不估算步数；点击成品或「查看图片」打开大图，可复制原图到系统剪贴板或保存原始附件。视频用 Arc `VideoPlayer`，有原生播放后端的平台按需读取会话附件、不自动播放；仍可另存为。音频保留状态和「另存为」。媒体只经 `attachments.read` 读取，不自动加载外部 URL；读取失败可重试但不会重跑生成。媒体行不折进「工作区」。
+  - **生成媒体**:图片、视频、音频结果不显示通用工具名称或扳手行，直接呈现媒体或对应状态。图片用 `NcwImageReveal`（Arc Special.Ai），无可靠进度时不估算步数；点击成品或「查看图片」打开大图，可复制原图到系统剪贴板或保存原始附件。视频用 Arc `VideoPlayer`，有原生播放后端的平台按需读取会话附件、不自动播放；仍可另存为。音频保留状态和「另存为」。媒体只经 `attachments.read` 读取，不自动加载外部 URL；读取失败可重试但不会重跑生成。媒体行不折进「工作区」。
   目标是 `*` 列里的**一个** `TextBlock`(文件名与目录是两个 `Run`,整体截断):此前文件名放在嵌套网格的 `Auto` 列,按内容宽度量,长命令会画到右侧的状态 / 环境标识上面(两段文字叠在一起)。执行环境标识(AGENTS.md §5)只在**非本机环境**(SSH 等)的行上画;默认的本机环境不画(每行都写「本机 · local」是噪音),它在整行的悬停提示里。结果一律默认收起(包括失败的,失败只把名称和目标标红),有摘要的才有展开箭头,点开在左侧一条线的缩进块里看。
 - **连续工具分组**(运行中也收,2026-11 方案 A):两段文字之间**连续的**工具调用收成一行摘要,默认收起,点开在下面平铺出成员(缩进一格,还是原来的单行工具行)。
   - **派生在 `TranscriptBuilder`**(`groupToolRuns: true`,只有主对话打开):表头是 `ToolRunGroupRow`,和「工作区」一样后面紧跟 `Members` 行就是成员,转录仍然平铺。

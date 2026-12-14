@@ -12,7 +12,7 @@ using Ncw.UI.Views.Desktop;
 using Ncw.UI.Views.Desktop.Conversation;
 using Ncw.UI.Views;
 using TKCode.Arc;
-using ToolCallStatus = Ncw.Client.Stores.ToolCallStatus; // TKCode.Arc.Special 里也有同名类型
+using ToolCallStatus = Ncw.Client.Stores.ToolCallStatus; // TKCode.Arc.Special.Ai 里也有同名类型
 using TKCode.Arc.Motion;
 using static Ncw.UI.Tests.ConversationFixtures;
 
