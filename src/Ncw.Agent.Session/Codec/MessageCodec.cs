@@ -24,7 +24,7 @@ namespace Ncw.Agent.Kernel.Session;
 /// 写回时 anthropic 去掉标签(和 2.x 字节一致),其余把标签写回去。认不出的透传数据丢掉(标签对不上的编码器本来就忽略)。
 /// </para>
 /// <para>
-/// 助手消息的来源(<see cref="Provenance"/>)和停止原因 2.x 没有,存在 <c>meta</c> 列(迁移 39):<c>{"source":{"api","provider","model"},"stop":"aborted"}</c>。
+/// 助手消息的来源(<see cref="Provenance"/>)和停止原因 2.x 没有,存在 <c>meta</c> 列(迁移 39):<c>{"source":{"api","provider","model"},"stop":"aborted"}</c>;用户输入的服务端来源标记是 <c>{"input":{"origin":"gateway"}}</c>。
 /// 2.x 写的旧消息没有它(<c>Source = null</c> = 来源未知:换模型时丢弃思考块,01-llm §4)。
 /// </para>
 /// </remarks>
@@ -53,14 +53,17 @@ public static class MessageCodec
             DateTimeOffset.FromUnixTimeMilliseconds(record.CreatedAt),
             record.Internal,
             meta.Source,
-            meta.Stop);
+            meta.Stop,
+            meta.InputOrigin);
     }
 
     // ── meta ──
 
     private static string? MetaToJson(Message message)
     {
-        if (message.Role != Role.Assistant || (message.Source is null && message.Stop is null))
+        var assistantMeta = message.Role == Role.Assistant && (message.Source is not null || message.Stop is not null);
+        var inputMeta = message.Role == Role.User && message.InputOrigin is { Length: > 0 };
+        if (!assistantMeta && !inputMeta)
         {
             return null;
         }
@@ -83,17 +86,24 @@ public static class MessageCodec
                 w.WriteString("stop", StopName(stop));
             }
 
+            if (inputMeta)
+            {
+                w.WriteStartObject("input");
+                w.WriteString("origin", message.InputOrigin);
+                w.WriteEndObject();
+            }
+
             w.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
-    private static (Provenance? Source, StopReason? Stop) MetaFromJson(string? json)
+    private static (Provenance? Source, StopReason? Stop, string? InputOrigin) MetaFromJson(string? json)
     {
         if (string.IsNullOrEmpty(json) || !Jsn.TryParse(json, out var meta) || !meta.IsObject())
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         Provenance? source = null;
@@ -102,7 +112,7 @@ public static class MessageCodec
             source = new Provenance(api, provider, model);
         }
 
-        return (source, StopFromName(meta.Str("stop")));
+        return (source, StopFromName(meta.Str("stop")), meta.Obj("input").Str("origin"));
     }
 
     private static string StopName(StopReason stop) => stop switch

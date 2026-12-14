@@ -28,6 +28,7 @@ internal static class ConversationHandlers
         router.Handle(ConversationMethods.SessionsList, (p, _, _) => Sync(() => SessionsList(service(), p)));
         router.Handle(ConversationMethods.SessionsGet, (p, _, _) => Sync(() => SessionsGet(service(), p)));
         router.Handle(ConversationMethods.SessionsGetPage, (p, _, _) => Sync(() => SessionsGetPage(service(), p)));
+        router.Handle(ConversationMethods.SessionsChildren, (p, _, _) => Sync(() => SessionsChildren(service(), p)));
         router.Handle(ConversationMethods.SessionsCreate, (p, ctx, _) => Sync(() => SessionsCreate(service(), p, ctx)));
         router.Handle(ConversationMethods.SessionsRename, (p, _, _) => Sync(() => Mutate(service(), p.SessionId, s => s.Sessions.Rename(p.SessionId, p.Title))));
         router.Handle(ConversationMethods.SessionsSetMode, (p, _, _) => Sync(() => SetMode(service(), p)));
@@ -93,6 +94,12 @@ internal static class ConversationHandlers
     private static SessionPageDto SessionsGetPage(ConversationService s, SessionsGetPageParams p) =>
         Mapping.ToDto(s.Sessions.Page(p.SessionId, Math.Clamp(p.Limit, 1, MaxPage), p.BeforeMessageId) ?? throw NotFound(p.SessionId));
 
+    private static SessionsChildrenResult SessionsChildren(ConversationService s, SessionRefParams p)
+    {
+        _ = s.RequireSession(p.SessionId);
+        return new SessionsChildrenResult([.. s.Sessions.ChildrenOf(p.SessionId).Select(static child => Mapping.ToDto(child))]);
+    }
+
     private static SessionDto SessionsCreate(ConversationService s, SessionsCreateParams p, CallContext context)
     {
         var project = s.RequireProject(p.WorkspaceId);
@@ -124,7 +131,7 @@ internal static class ConversationHandlers
         // 给了 id 用 Ensure:同 id 已存在就返回现有的,不整行覆盖(控制端生成 id 的重试 / 重复创建是安全的)。
         var input = new SessionCreate(
             project.Id, p.Id, Title: p.Title, Model: pick.IsSet ? pick.Model : null, ModelProviderId: pick.IsSet ? pick.ProviderId : null, Mode: p.Mode, Thinking: p.Thinking,
-            RootPathAtCreation: project.RootPath, PermissionMode: permissionMode);
+            RootPathAtCreation: project.RootPath, PermissionMode: permissionMode, Origin: context.IsGateway ? "gateway" : null);
         var created = p.Id is null ? s.Sessions.Create(input) : s.Sessions.Ensure(input);
         return Mapping.ToDto(created);
     }
@@ -240,7 +247,10 @@ internal static class ConversationHandlers
         // SSH 项目:惰性连接(首次指纹 / 凭据以交互出现,等用户回答)。连不上就在这里明确失败,而不是起一个必然失败的 Run。
         _ = await s.EnvironmentOfAsync(project, ct).ConfigureAwait(false);
 
-        var send = new UserSend(new RunId(p.RunId), session.Id, session.WorkspaceId, new MessageId(p.MessageId), parts, options);
+        var send = new UserSend(new RunId(p.RunId), session.Id, session.WorkspaceId, new MessageId(p.MessageId), parts, options)
+        {
+            Origin = context.IsGateway ? RunOrigin.Gateway : RunOrigin.User,
+        };
         // 云端:配额 / 收尾中的闸门(Run 发起之前)。没有真正发起 Run 时(被拒绝 / 抛异常)把这一次从账本里退掉。
         var ticket = s.RunGate?.AdmitRun();
         try
@@ -288,7 +298,7 @@ internal static class ConversationHandlers
         var options = Mapping.ToOptions(p.Options, session);
         ConversationService.RequirePermissionModeAllowed(options.PermissionMode, context);
         var id = p.MessageId.Length > 0 ? new MessageId(p.MessageId) : (MessageId?)null;
-        var enqueued = await EnqueueCoreAsync(s, session, id, Mapping.ToParts(p.Parts), options).ConfigureAwait(false);
+        var enqueued = await EnqueueCoreAsync(s, session, id, Mapping.ToParts(p.Parts), options, InputOrigin(context)).ConfigureAwait(false);
         if (!enqueued.Accepted)
         {
             return Mapping.ToResult(enqueued);
@@ -373,6 +383,8 @@ internal static class ConversationHandlers
         }
     }
 
+    private static string? InputOrigin(CallContext context) => context.IsGateway ? InputOrigins.Gateway : null;
+
     // ───────────────────────── queue ─────────────────────────
 
     private static QueueDto QueueList(ConversationService s, SessionRefParams p)
@@ -394,15 +406,15 @@ internal static class ConversationHandlers
 
         // 排队的消息之后由注册表在会话空闲时起 Run:SSH 环境得在这里先连上(起 Run 时只会取已就绪的环境)
         _ = await s.EnvironmentOfAsync(s.RequireProject(session.WorkspaceId), ct).ConfigureAwait(false);
-        return Mapping.ToResult(await EnqueueCoreAsync(s, session, p.MessageId is { Length: > 0 } id ? new MessageId(id) : null, parts, options).ConfigureAwait(false));
+        return Mapping.ToResult(await EnqueueCoreAsync(s, session, p.MessageId is { Length: > 0 } id ? new MessageId(id) : null, parts, options, InputOrigin(context)).ConfigureAwait(false));
     }
 
-    private static async Task<QueueResult> EnqueueCoreAsync(ConversationService s, SessionRecord session, MessageId? id, IReadOnlyList<Part> parts, SendOptions options)
+    private static async Task<QueueResult> EnqueueCoreAsync(ConversationService s, SessionRecord session, MessageId? id, IReadOnlyList<Part> parts, SendOptions options, string? inputOrigin)
     {
         s.RunGate?.CheckInput(); // 云端:配额用尽 / 收尾中不再接新输入(排队的消息之后会变成 Run)
         try
         {
-            return await s.Registry.EnqueueAsync(session.Id, session.WorkspaceId, id, parts, options).ConfigureAwait(false);
+            return await s.Registry.EnqueueAsync(session.Id, session.WorkspaceId, id, parts, options, inputOrigin).ConfigureAwait(false);
         }
         catch (QueuePersistenceException e)
         {

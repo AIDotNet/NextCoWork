@@ -42,6 +42,17 @@ public sealed class QueueBatchTests
     }
 
     [Fact]
+    public void Promoted_items_of_different_input_origins_are_not_merged_into_one_message()
+    {
+        var gateway = Item("g", "G", QueueState.Promoted, 1) with { InputOrigin = InputOrigins.Gateway };
+        var user = Item("u", "U", QueueState.Promoted, 2);
+
+        var picked = QueueBatches.PickNext([gateway, user]);
+
+        Assert.Equal(["g"], picked.Select(i => i.Id.Value));
+    }
+
+    [Fact]
     public void Merge_joins_with_a_blank_line_and_skips_whitespace_only_items()
     {
         var merged = QueueBatches.Merge([Item("a", "one"), Item("b", "  \n "), Item("c", "two ")]);
@@ -78,7 +89,7 @@ public sealed class QueueBatchTests
     public void An_item_survives_the_storage_round_trip_with_text_attachments_and_options()
     {
         var options = new SendOptions(new ModelRef("prov", "alias"), ThinkingLevel.High, true, "plan", "fullAccess");
-        var item = new QueueItem(new MessageId("m1"), [new TextPart("hello"), new ImagePart("image/jpeg", "ncw://attachments/a.jpg"), new FileRefPart("src/a.cs", "a.cs")], QueueState.Promoted, 3, 100, 150, options);
+        var item = new QueueItem(new MessageId("m1"), [new TextPart("hello"), new ImagePart("image/jpeg", "ncw://attachments/a.jpg"), new FileRefPart("src/a.cs", "a.cs")], QueueState.Promoted, 3, 100, 150, options, InputOrigins.Gateway);
         var back = QueueCodec.FromStorage(QueueCodec.ToStorage(item))!;
         Assert.Equal(item.Id, back.Id);
         Assert.Equal(options, back.Options);
@@ -87,6 +98,7 @@ public sealed class QueueBatchTests
         Assert.Equal("hello", ((TextPart)back.Parts[0]).Text);
         Assert.Equal(new ImagePart("image/jpeg", "ncw://attachments/a.jpg"), back.Parts[1]);
         Assert.Equal(new FileRefPart("src/a.cs", "a.cs"), back.Parts[2]);
+        Assert.Equal(item.InputOrigin, back.InputOrigin);
     }
 
     [Fact]
@@ -100,6 +112,7 @@ public sealed class QueueBatchTests
         var item = QueueCodec.FromStorage(row)!;
         Assert.Equal("deepseek", item.Options.Model.Alias);
         Assert.Equal(ThinkingLevel.Auto, item.Options.Thinking);
+        Assert.Null(item.InputOrigin);
 
         row.Status = "consumed";
         Assert.Null(QueueCodec.FromStorage(row));

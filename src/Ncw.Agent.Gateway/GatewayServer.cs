@@ -172,7 +172,7 @@ public sealed class GatewayServer : IAsyncDisposable
             return;
         }
 
-        var context = new CallContext($"gateway:{caller.KeyName}", caller.Role, Transports.Remote);
+        var context = new CallContext($"gateway:{caller.KeyName}", caller.Role, Transports.Remote) { IsGateway = true };
         var name = request.Path["/api/".Length..];
         if (request.Method == "GET" && name == "openapi.json")
         {

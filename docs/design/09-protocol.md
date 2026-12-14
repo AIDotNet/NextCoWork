@@ -245,8 +245,9 @@ public interface ITransportListener            // 设备:每种承载一个监�
 
 | 方法 | 种类 | 角色 | 说明 |
 |---|---|---|---|
-| `sessions.list` | query | viewer | 项目下的会话(侧边栏一行:标题、更新时间、归档、收藏)。**不含「是否在跑」**:那只由 `device` 主题的 activeRuns 回答(一个事实一个真源) |
-| `sessions.get` / `sessions.getPage` | query | viewer | 整段详情 / 一页(`limit`、`beforeMessageId`):消息、产生它们的 Run、用量、模型 |
+| `sessions.list` | query | viewer | 项目下的会话(侧边栏一行:标题、更新时间、归档、收藏、来源 `Origin`;`chat` = 普通对话,`gateway` = 开放网关创建)。**不含「是否在跑」**:那只由 `device` 主题的 activeRuns 回答(一个事实一个真源) |
+| `sessions.get` / `sessions.getPage` | query | viewer | 整段详情 / 一页(`limit`、`beforeMessageId`):消息、产生它们的 Run、用量、模型。`SessionDto.ParentSessionId` 是子代理转录指回的父会话;用户消息 `MetaJson` 里的 `{"input":{"origin":"gateway"}}` 是服务端从调用上下文写下的开放网关来源标记(调用方不能伪造) |
+| `sessions.children` | query | viewer | 一个会话的直接子代理转录(`parent_session_id` 指向它的会话),按创建时间排序;只表达**子代理**关系,不把跨项目的独立对话塞进这个字段 |
 | `sessions.create` | command | member | 给了 `id` 时用 Ensure 语义(同 id 已存在返回现有的,不覆盖);没给模型时按项目默认模型 → 设备默认模型整对补上,都没配留空 |
 | `sessions.rename` / `setMode` / `setModel` / `archive` / `favorite` | command | member | 返回更新后的 `SessionDto`;`setMode` 同时让排队里还没被消费的条目跟着换模式 |
 | `sessions.delete` | command | **owner** | 先中止并等 Run 收尾、杀属于它们的后台 Shell、丢排队状态,再删库(含子代理转录) |
@@ -611,7 +612,8 @@ public interface ITransportListener            // 设备:每种承载一个监�
 - `GET /api/topics/<topic>?cursor=`:SSE,`event: snapshot | evt | resync`,订阅语义与协议相同(游标续得上只补发增量,续不上给快照);每 20 秒一条 keepalive 注释。
 - `GET /api/openapi.json`(与 `gateway.openApi` 同内容):由方法表自动导出,路径、种类、角色、能力、参数与结果的 schema 都来自方法声明和 PolyType 类型形状(源生成,零反射)。
 - **角色**:密钥绑定 `viewer` 或 `member`(没有 owner 密钥);请求按该角色、**远程承载**进同一个方法路由,所以本机专用的方法(危险存储操作、密钥、远程开关、信任管理……)天然调不到,网关里不存在这些路径。`pair.*`(未配对专用)不暴露;带二进制参数的方法(`attachments.upload.chunk`、`storage.import.write`)和 `terminals.*` 不暴露(JSON 里无法判断一个字符串是不是 base64 二进制);二进制字段在响应里是 base64。
-- **不排队**:开放网关的 Run 不排队,会话忙时 `runs.start` 直接 409 `busy`(可重试)。
+- **不排队**:开放网关的 Run 不排队,会话忙时 `runs.start` 直接 409 `busy`(可重试)。这不只是网关预检:`runs.start` 的处理器从服务端 `CallContext` 把网关调用标成 `RunOrigin.Gateway`,预检之后的竞态也由 Run 注册表拒绝,不会退化成用户排队。
+- **来源标记**:网关创建的会话 `Origin = gateway`(普通对话是 `chat`;`sessions.list` / `get` / `create` 的返回都能识别);网关经 `runs.start`、`runs.steer`、`queue.enqueue` 提交的用户输入,落库的消息 `meta` 带 `{"input":{"origin":"gateway"}}`。两者都只由服务端调用上下文派生——请求体里没有任何可伪造来源的字段。排队消息的来源随队列持久化;多条排队输入合并时只合并同来源的一批,不把网关输入和普通输入揉成一条无法归属的消息。
 - **监听**:默认只绑回环;「允许局域网」绑全部地址但只收回环和私有网段来源;期望端口被占用时换一个系统分配的(状态里带实际端口与 `gateway.portInUse`)。**明文 HTTP**:密钥在网络上不加密,只用在可信的局域网;TLS 随中继 / 证书方案一起做(**已知限制**)。
 - **防护**:密钥常数时间比较;认证失败按来源地址限速(默认每分钟 20 次,超过 429);请求头 ≤ 16 KiB、body ≤ 4 MiB(帧上限)、读超时 15 秒、并发连接上限 64、不支持分块请求体。
 - **为什么不用 Kestrel**(评估只做了分析,没有跑 NativeAOT 发布验证):Kestrel 依赖 ASP.NET Core 共享框架,`ncw-agent` 的 NativeAOT 零裁剪警告要逐个核对其注解、体积也大;网关要的只是「带 Bearer 密钥的 JSON 请求 → 方法表」,自带 `TcpListener` 的最小服务器零反射、零警告。HTTP/2、TLS、分块请求体需要时再换承载,方法表映射不变。

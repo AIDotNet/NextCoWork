@@ -213,7 +213,7 @@ internal sealed class SessionQueues : IDisposable
         {
             var promoted = rank.TryGetValue(item.Id, out var o);
             order = promoted ? o : 0;
-            restored.Add(new QueueEntry(new QueuedInput(item.Id, item.Parts), promoted ? QueueState.Promoted : QueueState.Pending, order));
+            restored.Add(new QueueEntry(new QueuedInput(item.Id, item.Parts, InputOrigin: item.InputOrigin), promoted ? QueueState.Promoted : QueueState.Pending, order));
         }
 
         e.Queue.Restore(restored);
@@ -227,7 +227,7 @@ internal sealed class SessionQueues : IDisposable
         .. e.Queue.Snapshot().Entries.Select(q =>
         {
             e.Meta.TryGetValue(q.Input.Id, out var meta);
-            return new QueueItem(q.Input.Id, q.Input.Parts, q.State, q.PromotedOrder, meta?.EnqueuedAt ?? 0, q.State == QueueState.Promoted ? meta?.PromotedAt : null, meta?.Options ?? new SendOptions(ModelRef.Unpinned("")));
+            return new QueueItem(q.Input.Id, q.Input.Parts, q.State, q.PromotedOrder, meta?.EnqueuedAt ?? 0, q.State == QueueState.Promoted ? meta?.PromotedAt : null, meta?.Options ?? new SendOptions(ModelRef.Unpinned("")), q.Input.InputOrigin);
         }),
     ];
 
@@ -347,7 +347,7 @@ internal sealed class SessionQueues : IDisposable
 
     public QueueUpdate Current(string sessionId) => With(sessionId, CurrentLocked);
 
-    public QueueResult Enqueue(string sessionId, MessageId? id, IReadOnlyList<Part> parts, SendOptions options)
+    public QueueResult Enqueue(string sessionId, MessageId? id, IReadOnlyList<Part> parts, SendOptions options, string? inputOrigin = null)
     {
         var result = With(sessionId, e =>
         {
@@ -360,7 +360,7 @@ internal sealed class SessionQueues : IDisposable
             }
 
             var before = Capture(e);
-            e.Queue.Enqueue(new QueuedInput(messageId, parts));
+            e.Queue.Enqueue(new QueuedInput(messageId, parts, InputOrigin: inputOrigin));
             e.Meta[messageId] = new QueueMeta(options, _clock.GetUtcNow().ToUnixTimeMilliseconds(), null);
             return Persisted(e, before);
         });
@@ -545,7 +545,7 @@ internal sealed class SessionQueues : IDisposable
         LaunchResult result;
         try
         {
-            var message = new Message(messageId, Role.User, merged.Parts, _clock.GetUtcNow());
+            var message = new Message(messageId, Role.User, merged.Parts, _clock.GetUtcNow(), InputOrigin: sent[0].InputOrigin);
             var request = _requests.Create(new RunTemplate(runId, sessionId, session.WorkspaceId, [message], options, RunOrigin.Internal));
             result = _host.Launch(new RunLaunch(sessionId, session.WorkspaceId, request) { Origin = RunOrigin.Internal, Options = options });
         }
@@ -561,7 +561,7 @@ internal sealed class SessionQueues : IDisposable
         }
 
         // 没发出去就原样放回队首——宁可多等一轮,也不能让用户排的话消失。放回本身也要落盘;这一步再失败就抛出去(不能静默算作成功,否则重启后这几句话就没了)。
-        var putBack = sent.Select(q => new QueueEntry(new QueuedInput(q.Id, q.Parts), q.State, q.PromotedOrder)).ToList();
+        var putBack = sent.Select(q => new QueueEntry(new QueuedInput(q.Id, q.Parts, InputOrigin: q.InputOrigin), q.State, q.PromotedOrder)).ToList();
         foreach (var q in sent)
         {
             e.Meta[q.Id] = new QueueMeta(q.Options, q.EnqueuedAt, q.PromotedAt);
@@ -774,7 +774,7 @@ internal sealed class SessionQueues : IDisposable
         var entries = e.Queue.Snapshot().Entries.ToList();
         foreach (var item in back.Where(i => !committed.Contains(i.Id.Value)))
         {
-            entries.Add(new QueueEntry(new QueuedInput(item.Id, item.Parts), QueueState.Promoted, item.PromotedOrder));
+            entries.Add(new QueueEntry(new QueuedInput(item.Id, item.Parts, InputOrigin: item.InputOrigin), QueueState.Promoted, item.PromotedOrder));
             e.Meta[item.Id] = new QueueMeta(item.Options, item.EnqueuedAt, item.PromotedAt);
         }
 

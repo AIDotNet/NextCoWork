@@ -198,7 +198,7 @@ public sealed class RunRegistry : IRunHandleHost, IQueueHost, IDisposable
             return new SendResult.Queued(_queues.Enqueue(send.SessionId, send.MessageId, parts, send.Options));
         }
 
-        var message = new Message(send.MessageId, Role.User, send.Parts, _deps.Clock.GetUtcNow());
+        var message = new Message(send.MessageId, Role.User, send.Parts, _deps.Clock.GetUtcNow(), InputOrigin: send.Origin == RunOrigin.Gateway ? InputOrigins.Gateway : null);
         RunRequest request;
         try
         {
@@ -901,10 +901,10 @@ public sealed class RunRegistry : IRunHandleHost, IQueueHost, IDisposable
     public QueueUpdate QueueOf(string sessionId) => _queues.Current(sessionId);
 
     /// <summary>排队一条消息(<c>queue.enqueue</c>)。文件引用先按会话层的规则归一化(和首条输入同一个写法)。落盘失败抛 <see cref="QueuePersistenceException"/>。</summary>
-    public async Task<QueueResult> EnqueueAsync(string sessionId, string workspaceId, MessageId? id, IReadOnlyList<Part> parts, SendOptions options)
+    public async Task<QueueResult> EnqueueAsync(string sessionId, string workspaceId, MessageId? id, IReadOnlyList<Part> parts, SendOptions options, string? inputOrigin = null)
     {
         var normalized = await NormalizeAsync(sessionId, workspaceId, parts).ConfigureAwait(false);
-        return _queues.Enqueue(sessionId, id, normalized, options);
+        return _queues.Enqueue(sessionId, id, normalized, options, inputOrigin);
     }
 
     /// <summary>「插话」(<c>queue.promote</c>):toggle。运行中 → 下一个回合边界送进去;空闲 → 立即发送。</summary>

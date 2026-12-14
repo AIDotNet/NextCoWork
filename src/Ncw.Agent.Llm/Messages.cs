@@ -16,9 +16,17 @@ public readonly record struct MessageId(string Value)
 /// <summary>助手消息来自哪个线协议 / 供应商 / 上游模型(取自 pi)。换模型时据此决定能否原样回放思考内容(01-llm §4)。</summary>
 public sealed record Provenance(string Api, string Provider, string Model);
 
+/// <summary>用户输入来源的开放字符串集合。缺省(null)= 普通用户输入 / 旧记录;值只由服务端调用上下文写下,不由调用方提交。</summary>
+public static class InputOrigins
+{
+    /// <summary>开放网关(HTTP API)。</summary>
+    public const string Gateway = "gateway";
+}
+
 /// <summary>
 /// 一条消息。以 2.x 的 Anthropic 块模型为底(R2):内容是块数组而不是字符串。
 /// <paramref name="Source"/> 和 <paramref name="Stop"/> 只有助手消息有;<paramref name="Stop"/> 为 Aborted、或消息带 <see cref="ErrorPart"/> 时,回放时整条跳过。
+/// <paramref name="InputOrigin"/> 只有用户消息有(目前 <see cref="InputOrigins.Gateway"/>),只是转录来源标记,不进模型语义。
 /// </summary>
 public sealed record Message(
     MessageId Id,
@@ -27,7 +35,8 @@ public sealed record Message(
     DateTimeOffset CreatedAt,
     bool Internal = false,
     Provenance? Source = null,
-    StopReason? Stop = null);
+    StopReason? Stop = null,
+    string? InputOrigin = null);
 
 public abstract record Part;
 
