@@ -138,6 +138,18 @@ public sealed class ComposerHintConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+
+/// <summary>不支持图片的模型名 → 输入框里的阻止原因。</summary>
+public sealed class ImageSupportWarningConverter : IValueConverter
+{
+    public static readonly ImageSupportWarningConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string { Length: > 0 } model ? NcwTexts.Format(NcwTextKind.ComposerModelNoVision, model) : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 /// <summary>
 /// 斜杠菜单一行的说明 / 参数提示:内置的本地动作按动作翻译(应用自己的文案);设备上的命令用它自己写的说明(用户的内容,不翻译)。
 /// </summary>
@@ -313,6 +325,8 @@ public sealed class ErrorTextConverter : IValueConverter
         "run.abandoned" => NcwTextKind.ErrorRunAbandoned,
         "run.internal" => NcwTextKind.ErrorRunInternal,
         "run.notStarted" => NcwTextKind.ErrorRunNotStarted,
+        "llm.imageRejected" => NcwTextKind.ErrorImageRejected,
+        "llm.imageInput" => NcwTextKind.ErrorImageInput,
         _ => code switch
         {
             "rate_limit" or "rate_limited" => NcwTextKind.ErrorRateLimited,

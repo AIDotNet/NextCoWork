@@ -70,4 +70,7 @@ public static class LlmErrorKeys
     public const string ThinkingUnsupported = "llm.thinkingUnsupported";
     public const string InvalidRequestPatch = "llm.invalidRequestPatch";
     public const string ImageInput = "llm.imageInput";
+
+    /// <summary>带着实际上行图片的一次请求被上游按 invalid request 拒绝(HTTP 400/413/415/422 或流内错误)。</summary>
+    public const string ImageRejected = "llm.imageRejected";
 }

@@ -234,6 +234,7 @@
     <unit id="CompactManual"><segment><source>Context compacted</source><target state="final">Context compacted</target></segment></unit>
     <unit id="ComposerDeviceUnavailable"><segment><source>Connecting to the device… You can type, but not send yet.</source><target state="final">Connecting to the device… You can type, but not send yet.</target></segment></unit>
     <unit id="ComposerNoModel"><segment><source>No model available. Add a provider in Settings.</source><target state="final">No model available. Add a provider in Settings.</target></segment></unit>
+    <unit id="ComposerModelNoVision"><segment><source>{0} does not accept image input. Remove the image or switch to a vision-capable model before sending.</source><target state="final">{0} does not accept image input. Remove the image or switch to a vision-capable model before sending.</target></segment></unit>
     <unit id="ComposerQueue"><segment><source>Queue message</source><target state="final">Queue message</target></segment></unit>
     <unit id="ComposerQueueHint"><segment><source>Queue — sent when the current run finishes (Enter)</source><target state="final">Queue — sent when the current run finishes (Enter)</target></segment></unit>
     <unit id="ComposerSteer"><segment><source>Steer now</source><target state="final">Steer now</target></segment></unit>
@@ -1859,6 +1860,8 @@
     <unit id="ErrorAuth"><segment><source>The provider rejected the credentials. Check the key or sign in again.</source><target state="final">The provider rejected the credentials. Check the key or sign in again.</target></segment></unit>
     <unit id="ErrorNetwork"><segment><source>Could not reach the provider. Check the network and try again.</source><target state="final">Could not reach the provider. Check the network and try again.</target></segment></unit>
     <unit id="ErrorProvider"><segment><source>The provider is unavailable or sent a response that could not be used. Try again shortly.</source><target state="final">The provider is unavailable or sent a response that could not be used. Try again shortly.</target></segment></unit>
+    <unit id="ErrorImageInput"><segment><source>The image attachment could not be read. Remove it and attach it again.</source><target state="final">The image attachment could not be read. Remove it and attach it again.</target></segment></unit>
+    <unit id="ErrorImageRejected"><segment><source>The provider rejected this image input. Open Details for the upstream reason.</source><target state="final">The provider rejected this image input. Open Details for the upstream reason.</target></segment></unit>
     <unit id="ErrorCacheUnsupported"><segment><source>This provider does not support prompt caching. Turn it off in the provider settings.</source><target state="final">This provider does not support prompt caching. Turn it off in the provider settings.</target></segment></unit>
     <unit id="ErrorNoHealthyProvider"><segment><source>No provider is available for this model right now.</source><target state="final">No provider is available for this model right now.</target></segment></unit>
     <unit id="ErrorConflict"><segment><source>Another operation is using this conversation. Try again in a moment.</source><target state="final">Another operation is using this conversation. Try again in a moment.</target></segment></unit>

@@ -138,13 +138,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         _commands = commands;
         _goals = goals;
         Attachments = attachments ?? new AttachmentTrayViewModel();
-        Attachments.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(AttachmentTrayViewModel.IsUploading) or nameof(AttachmentTrayViewModel.HasItems))
-            {
-                RefreshState();
-            }
-        };
+        Attachments.PropertyChanged += (_, _) => RefreshState();
         _lookups = lookups;
         _suggestDelay = suggestDelay ?? TimeSpan.FromMilliseconds(120);
     }
@@ -265,6 +259,14 @@ public sealed partial class ComposerViewModel : ObservableObject
     public bool HasBlock => State.Block != ComposerBlock.None && State.Block != ComposerBlock.NoSession;
 
     public bool HasFailure => LastFailure is not null;
+
+    /// <summary>当前模型声明不收图、托盘里却有就绪图片时,这个模型的显示名;null = 没有这种冲突。结构化事实,界面翻译提示。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsupportedImageInput))]
+    public partial string? UnsupportedImageModelName { get; private set; }
+
+    /// <summary>就绪图片附件会被静默剥掉的冲突:输入框显示原因,并在移除图片 / 换模型前阻止发送、排队和插话。</summary>
+    public bool HasUnsupportedImageInput => UnsupportedImageModelName is not null;
 
     partial void OnStateChanged(ComposerState value)
     {
@@ -456,6 +458,9 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     private void RefreshState()
     {
+        UnsupportedImageModelName = SelectedModel is { SupportsImages: false } model && Attachments.Ready().Any(static f => IsImage(f))
+            ? model.DisplayName
+            : null;
         State = ComposerLogic.Of(Draft, _session is not null, _activity, _connection, _role,
             hasModel: SelectedModel is not null || _rememberedModel.Length > 0,
             hasAttachments: Attachments.Ready().Count > 0 || Quotes.Count > 0);
@@ -470,7 +475,15 @@ public sealed partial class ComposerViewModel : ObservableObject
             // 附件还在上传:现在发出去会丢掉它,等传完(停止不受影响)
             State = State with { CanSend = false, CanQueue = false, CanSteer = false };
         }
+
+        if (HasUnsupportedImageInput)
+        {
+            // 不能靠「剥掉图片继续发」糊弄过去:用户以为模型看到了图,实际上一个字节都没上去(issue #203)。
+            State = State with { CanSend = false, CanQueue = false, CanSteer = false };
+        }
     }
+
+    private static bool IsImage(InputFile file) => file.Mime?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
 
     private void UpdateTriggers(string draft)
     {

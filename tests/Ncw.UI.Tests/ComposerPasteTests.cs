@@ -10,9 +10,11 @@ using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Ncw.Client.Actions;
 using Ncw.Client.Services;
+using Ncw.Client.Stores;
 using Ncw.Client.ViewModels;
 using Ncw.Protocol.Methods;
 using Ncw.UI.Chrome;
+using Ncw.UI.Localization;
 using Ncw.UI.Views.Desktop;
 using Ncw.UI.Views.Desktop.Conversation;
 
@@ -43,9 +45,21 @@ public class ComposerPasteTests
         public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
     }
 
-    private static (Window Window, ComposerView Composer, ComposerViewModel Vm, FakeUploader Uploader, Ncw.Client.Stores.ClientStores Stores) Render()
+    private static (Window Window, ComposerView Composer, ComposerViewModel Vm, FakeUploader Uploader, Ncw.Client.Stores.ClientStores Stores) Render(bool vision = true)
     {
         var stores = ConversationFixtures.Base("s-ncw-2");
+        if (!vision)
+        {
+            stores.Providers.Update(p =>
+            {
+                var device = p.Devices["local"];
+                return new ProvidersMirror(p.Devices.SetItem("local", device with
+                {
+                    Options = [.. device.Options.Select(o => o.Alias == "claude-opus-5-5" ? o with { SupportsImages = false } : o)],
+                }));
+            });
+        }
+
         ConversationFixtures.Session(stores, "s-ncw-2", []);
         var uploader = new FakeUploader();
         var vm = new ShellViewModel(stores, new FakeClock(Now), attachmentUploader: uploader);
@@ -111,6 +125,32 @@ public class ComposerPasteTests
         Assert.Equal("", vm.Draft);
         Assert.True(vm.State.CanSend);
         Assert.Single(uploader.Uploaded);
+    }
+
+    [AvaloniaFact]
+    public async Task A_pasted_image_for_a_no_vision_model_shows_the_blocking_reason_and_does_not_enable_send()
+    {
+        var (window, composer, vm, uploader, _) = Render(vision: false);
+        var clipboard = TopLevel.GetTopLevel(window)!.Clipboard!;
+        using var bitmap = MakeBitmap();
+        await clipboard.SetDataAsync(MakeTransfer(item => item.SetBitmap(bitmap)));
+
+        vm.Draft = "看这张图";
+        composer.FocusInput();
+        Dispatch();
+        window.KeyPress(Key.V, RawInputModifiers.Control, PhysicalKey.V, "v");
+        await composer.WhenPasted;
+        Dispatch();
+
+        Assert.True(vm.HasUnsupportedImageInput);
+        Assert.False(vm.State.CanSend);
+        Assert.Single(uploader.Uploaded);
+        var expected = NcwTexts.Format(NcwTextKind.ComposerModelNoVision, "Claude Opus 5.5");
+        var warning = composer.GetVisualDescendants().OfType<TextBlock>()
+            .FirstOrDefault(t => t.IsEffectivelyVisible && t.Text == expected);
+        Assert.NotNull(warning);
+        Assert.Contains("Claude Opus 5.5", warning!.Text, StringComparison.Ordinal);
+        Assert.Equal("看这张图", vm.Draft);
     }
 
     [AvaloniaFact]

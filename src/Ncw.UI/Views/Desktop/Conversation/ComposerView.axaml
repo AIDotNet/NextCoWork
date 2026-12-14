@@ -353,6 +353,8 @@
             <ui:NcwButton Grid.Column="1" Variant="Primary" Height="26" MinHeight="0" Padding="10,0" Command="{Binding OpenProviderSettingsCommand}"
                           IsVisible="{Binding NeedsProvider}" Content="{l:NcwText ComposerAddProvider}" />
           </Grid>
+          <TextBlock Classes="hint" IsVisible="{Binding HasUnsupportedImageInput}" ui:NcwMotion.ShowMotion="Fade" Foreground="{arc:ArcDesignTokenResource Warning}"
+                     TextWrapping="Wrap" Text="{Binding UnsupportedImageModelName, Converter={x:Static cv:ImageSupportWarningConverter.Instance}}" />
           <TextBlock Classes="hint" IsVisible="{Binding HasFailure}" ui:NcwMotion.ShowMotion="Fade" Foreground="{arc:ArcDesignTokenResource Danger}"
                      Text="{Binding LastFailure, Converter={x:Static cv:ComposerHintConverter.Failure}}" />
           <TextBlock Classes="hint slashNotice" Classes.warn="{Binding !NoticeIsInfo}" IsVisible="{Binding HasNotice}" ui:NcwMotion.ShowMotion="Fade" TextWrapping="Wrap"

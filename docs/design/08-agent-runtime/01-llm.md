@@ -108,6 +108,7 @@ C# 实现:`ILlmClient.StreamAsync(ModelRef, LlmRequest, RequestContext, Cancella
 | 有调用没结果(理论上不该出现) | 紧跟在助手消息之后补一条 `isError` 的合成结果(`tool_result` 必须在紧随的用户消息里);没有对应调用的结果丢弃 |
 | 出错(带 `ErrorPart`)或中止(`Stop = Aborted`)的助手消息 | 回放时整条跳过,它的工具调用随之作废 |
 | 目标模型不支持图片 | 图片换成占位文本 |
+| 上一轮因 invalid request(400/413/415/422、流内请求错误)或本地读图失败而失败 | 失败前那几条带图 user 消息重发时剥图,避免会话每次都被同一个上游拒绝;限流、鉴权、配额、5xx、网络错误不剥 |
 
 ## 5. 路由与重试
 
@@ -136,12 +137,12 @@ C# 实现:`ILlmClient.StreamAsync(ModelRef, LlmRequest, RequestContext, Cancella
 用量:每次 HTTP 尝试(含失败)通过 `IUsageSink` 发一条 `UsageAttempt`,费用在发出时冻结;sink 抛异常不影响请求。
 `RunId` 在重试和换供应商之间保持稳定。时钟(`TimeProvider`)、ID(`IIdGenerator`)、退避睡眠(`IDelayer`)、上游 HTTP(`IUpstreamHttp`)都是注入的。
 
-本地生成的错误的 `MessageKey`(`LlmErrorKeys`),控制端按它翻译,参数在 `MessageParams`:
+本地生成、或路由给上游错误补注的 `MessageKey`(`LlmErrorKeys`),控制端按它翻译,参数在 `MessageParams`:
 `llm.invalidResponse{detail}`、`llm.incompleteResponse`、`llm.upstreamTimeout{provider,seconds}`、`llm.cacheUnsupported{provider,ttl,detail}`、
 `llm.cacheUnsupportedUnnamed{ttl,detail}`、`llm.missingCredential{provider}`、`llm.allAccountsUnusable{provider}`、`llm.allAccountsRateLimited{provider,recoveryAt}`
 (`recoveryAt` 是毫秒时间戳,格式化是控制端的事)、`llm.pinnedProviderMissing{model}`、`llm.pinnedProviderDisabled{model,provider}`、`llm.pinnedModelMissing{model,provider}`、
 `llm.unknownAlias{model}`、`llm.allProvidersCooling{model}`、`llm.noEnabledProvider{model}`、`llm.invalidWorkspaceId{max}`、`llm.invalidToolName{name}`、
-`llm.thinkingUnsupported{detail,code}`、`llm.invalidRequestPatch{detail,code}`、`llm.imageInput`。
+`llm.thinkingUnsupported{detail,code}`、`llm.invalidRequestPatch{detail,code}`、`llm.imageInput`、`llm.imageRejected`(只在实际带图上行的请求被上游按 invalid request 拒绝时补注;上游英文原文和嵌套细节仍保留在 `Message` / 详情里)。
 
 ## 6. 思考参数
 
@@ -247,3 +248,4 @@ C# 实现:`ILlmClient.StreamAsync(ModelRef, LlmRequest, RequestContext, Cancella
 | I48 | 计价按每次尝试、按 `alias.upstreamModel`、请求发起时刻;落库与 `MessageEnd` 同一个数;用量每次 HTTP 尝试一条,sink 抛异常不影响请求 | `RouterTests.Message_end_carries_the_cost…`、`Every_http_attempt_gets_its_own_usage_record…`、`A_usage_sink_that_throws…` |
 | I49 | SSE:去 BOM、末尾孤立 `\r` 保留、流式 UTF-8、任意分块边界结果一致 | `SseTests.*`、`DecoderTests` 的样本回放 |
 | I50 | 工作区标识 1–512 个字符(按码点),不合法不发请求 | `RouterTests.The_workspace_id_must_be_1_to_512_characters…` |
+| I51 | 实际带图上行的请求被 HTTP 400/413/415/422 或流内 invalid request 拒绝时补 `llm.imageRejected`,保留状态与嵌套上游细节;无图 / 已剥图不误标 | `RouterTests.An_invalid_request_rejection_of_a_request_that_actually_sent_an_image…`、`The_same_invalid_request_rejection_without_an_actual_image…`、`An_in_stream_invalid_request_rejection_after_an_image…`、`DecoderTests.OpenAi_invalid_request_statuses…` |
