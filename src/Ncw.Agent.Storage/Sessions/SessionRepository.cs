@@ -66,6 +66,9 @@ public sealed partial class SessionRepository(AgentDatabase database, TimeProvid
         return IsModeId(id) ? id : "code";
     }
 
+    /// <summary>会话来源归一:<c>scheduled</c> / <c>gateway</c>,其余一律按普通对话 <c>chat</c>(开放字符串的新值故意不保留,旧客户端不会把它们当成普通对话之外的未知种类)。</summary>
+    private static string NormalizeOrigin(string? value) => value is "scheduled" or "gateway" ? value : "chat";
+
     /// <summary>权限档位归一:<c>ask</c> / <c>auto</c> / <c>full</c>,其余一律按默认 <c>ask</c>。</summary>
     public static string NormalizePermissionMode(string? value) =>
         value?.Trim().ToLowerInvariant() is "auto" ? "auto" : value?.Trim().ToLowerInvariant() is "full" ? "full" : "ask";
@@ -101,7 +104,7 @@ public sealed partial class SessionRepository(AgentDatabase database, TimeProvid
             Id: input.Id ?? Ulid.New(new FixedClock(now)),
             WorkspaceId: input.WorkspaceId,
             ParentSessionId: input.ParentSessionId,
-            Origin: input.Origin == "scheduled" ? "scheduled" : "chat",
+            Origin: NormalizeOrigin(input.Origin),
             Title: title,
             TitleSource: IsDefaultTitle(input.Title ?? "") ? "default" : "manual",
             Model: input.Model ?? "",
@@ -257,9 +260,15 @@ public sealed partial class SessionRepository(AgentDatabase database, TimeProvid
             return (Origin: parsed?.Origin, Item: new SessionListItem(
                 r.GetString(0), title, r.Int(2), isArchived, r.Int(4) != 0, Running: false,
                 SkillExtraction: parsed?.SkillSource?.SessionId is not null,
-                IsEmpty: hasNoMessages && !isArchived && isDefaultTitle));
+                IsEmpty: hasNoMessages && !isArchived && isDefaultTitle,
+                Origin: NormalizeOrigin(parsed?.Origin)));
         }, [.. args]).Where(x => x.Origin != "scheduled").Select(x => x.Item)];
     }
+
+    /// <summary>一个会话的直接子代理转录(只读关系;<c>parent_session_id</c> 的语义见本节开头)。按创建时间排序。</summary>
+    public IReadOnlyList<SessionRecord> ChildrenOf(string sessionId) => database.Rows(
+        $"SELECT {SessionColumns} FROM sessions s WHERE s.parent_session_id = $p AND {VisibleSession} ORDER BY s.created_at ASC, s.id ASC",
+        MapSession, ("$p", sessionId), Scope());
 
     /// <summary>
     /// 库里当前作用域看得见的全部会话,子代理转录也算(<paramref name="topLevelOnly"/> = false)。
@@ -472,7 +481,7 @@ public sealed partial class SessionRepository(AgentDatabase database, TimeProvid
             // ★ 只认真列,不走 json 兜底:列是过滤和级联唯一读的地方,不一致时必须以列为准,
             // 否则一条 json 损坏的行会重新出现在侧边栏里。
             ParentSessionId: r.Text(2),
-            Origin: parsed?.Origin == "scheduled" ? "scheduled" : "chat",
+            Origin: NormalizeOrigin(parsed?.Origin),
             Title: r.Text(3) ?? parsed?.Title ?? DefaultTitle,
             TitleSource: parsed?.TitleSource is "default" or "generated" or "manual" ? parsed.TitleSource : null,
             Model: r.Text(4) ?? parsed?.Model ?? "",

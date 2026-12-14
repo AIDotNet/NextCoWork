@@ -17,7 +17,8 @@ public sealed record QueueItem(
     long PromotedOrder,
     long EnqueuedAt,
     long? PromotedAt,
-    SendOptions Options);
+    SendOptions Options,
+    string? InputOrigin = null);
 
 /// <summary>
 /// 队列的权威全量快照(<c>queue_update</c> 的载荷,也是 <c>session/&lt;id&gt;</c> 主题的队列半边)。<see cref="Rev"/> <b>全局</b>单调递增
@@ -135,6 +136,7 @@ internal static class QueueCodec
             Options = OptionsToJson(item.Options),
             EnqueuedAt = item.EnqueuedAt,
             PromotedAt = item.State == QueueState.Promoted ? item.PromotedAt : null,
+            InputOrigin = item.InputOrigin,
         };
     }
 
@@ -163,7 +165,7 @@ internal static class QueueCodec
 
         var promoted = stored.Status == "promoted";
         var enqueuedAt = stored.EnqueuedAt ?? 0;
-        return new QueueItem(new MessageId(id), parts, promoted ? QueueState.Promoted : QueueState.Pending, 0, enqueuedAt, promoted ? stored.PromotedAt ?? enqueuedAt : null, OptionsFromJson(stored.Options));
+        return new QueueItem(new MessageId(id), parts, promoted ? QueueState.Promoted : QueueState.Pending, 0, enqueuedAt, promoted ? stored.PromotedAt ?? enqueuedAt : null, OptionsFromJson(stored.Options), stored.InputOrigin);
     }
 
     public static JsonObject OptionsToJson(SendOptions options)
@@ -235,7 +237,8 @@ public static class QueueBatches
         var promoted = queue.Where(q => q.State == QueueState.Promoted).OrderBy(q => q.PromotedOrder).ToList();
         if (promoted.Count > 0)
         {
-            return promoted;
+            // 不同来源不合并成一条用户消息(来源标记写在这条消息的 meta 上);第一批同来源走完,下一批留在原状态里等下一轮。
+            return [.. promoted.TakeWhile(p => p.InputOrigin == promoted[0].InputOrigin)];
         }
 
         var next = queue.FirstOrDefault(q => q.State == QueueState.Pending);

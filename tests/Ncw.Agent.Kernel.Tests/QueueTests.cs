@@ -28,6 +28,18 @@ public sealed class QueueTests
     }
 
     [Fact]
+    public void A_steered_item_keeps_its_input_origin_on_the_message()
+    {
+        var q = Queues();
+        q.Enqueue(Item("a") with { InputOrigin = InputOrigins.Gateway });
+        q.TogglePromote(new MessageId("a"));
+
+        var taken = q.TakeSteering();
+
+        Assert.Equal(InputOrigins.Gateway, Assert.Single(taken).InputOrigin);
+    }
+
+    [Fact]
     public void Promoted_items_come_out_in_the_order_they_were_promoted_not_the_order_they_were_queued()
     {
         var q = Queues();

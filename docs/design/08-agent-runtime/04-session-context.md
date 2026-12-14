@@ -22,7 +22,7 @@ JSON 全部用 `Utf8JsonWriter` / `JsonDocument` 手写,不走反射序列化。
 | `usage_records` / `usage_daily` | 用量;`cost` 为 NULL 表示未知,0 表示免费 |
 | `file_change_sets` / `file_snapshots` | 每个 Run 的文件前后内容,用于撤销 |
 | `device_interactions` | 挂起的交互(多端先到先得) |
-| 3.0 新增 | `profiles`、`environments`、`known_hosts`、`push_registrations`、`catalog_meta` 等,只做增量迁移。**迁移 39**:`messages.meta`(可空 JSON 文本)存助手消息的来源(api / provider / 上游模型)和停止原因,2.x 没有这些信息 |
+| 3.0 新增 | `profiles`、`environments`、`known_hosts`、`push_registrations`、`catalog_meta` 等,只做增量迁移。**迁移 39**:`messages.meta`(可空 JSON 文本)存助手消息的来源(api / provider / 上游模型)和停止原因,2.x 没有这些信息;3.0 开放网关的用户输入也在同一列带服务端派生的输入来源(`input.origin`) |
 
 - 迁移只追加、永不修改已有迁移。
 - **只在消息完成时写**(R6):助手消息在 `message_end` 提交;中止时提交已有部分,丢弃没收尾的工具调用。
@@ -38,7 +38,7 @@ JSON 全部用 `Utf8JsonWriter` / `JsonDocument` 手写,不走反射序列化。
 - **只存取 2.x 兼容的行与 JSON 文本**:`messages.parts` 以原文字符串进出(`MessageRecord.PartsJson`),存储层只在判轮次边界
   (`IsToolResultOnly` / `IsTurnStart`)、全文索引、编辑文字时读 `type` / `text`。与 Llm 的 `Message` / `Part` 互转、
   旧记录的读取适配(例如 Anthropic 透传补协议标签)属于会话层(`MessageCodec`),存储层不引用 `Ncw.Agent.Llm`。
-  写出的 JSON 形状是 2.x 的(键名、类型标签、非 ASCII 不转义),读是宽容的(坏 JSON、未知块跳过,不抛);`meta` 列原文进出、Storage 不解释(`MessageRecord.MetaJson`)。
+  写出的 JSON 形状是 2.x 的(键名、类型标签、非 ASCII 不转义),读是宽容的(坏 JSON、未知块跳过,不抛);`meta` 列原文进出、Storage 不解释(`MessageRecord.MetaJson`);会话层写助手来源 / 停止原因和用户输入来源,读回时还原。
 - **作用域收窄写在 SQL 里**:会话没有自己的账户列,归属取决于它挂的工作区(`workspaces.owner`),同一个事实不存两处。
   看不见的会话当作不存在(读返回空 / null / false);写撞上别的作用域(目标工作区、已有的同 id 会话)抛 `StorageException`。
   工作区行不存在、或 id 为空串的会话只有 `local` 作用域可见。
@@ -221,7 +221,7 @@ public sealed class AgentSession(string sessionId, string workspaceId, AgentSess
 ## 9. 相对原稿的实现偏离(汇总)
 
 1. 会话层单独成项目 `Ncw.Agent.Session`(命名空间仍是 `Ncw.Agent.Kernel.Session`),不放进 Kernel:循环层不引用 Storage / Environments(开头)。
-2. `messages` 表新增 `meta` 列(迁移 39),存助手消息的来源和停止原因(§1)。
+2. `messages` 表新增 `meta` 列(迁移 39),存助手消息的来源和停止原因(§1);用户消息的开放网关输入来源也在这列,形状是 `{"input":{"origin":"gateway"}}`。
 3. 估算和窗口公式放在 `Ncw.Core.Domain`(客户端共用,§2)。
 4. 循环层新增两点:`LoopHooks.RecoverContextLength`(被动压缩)和 `TurnContext.LastUsage / LastUsageAnchor`(真值锚点),见 02 §10。
 5. 扩展注册接口补上 `RegisterTool` 和 `ContributeSystemSection`;会话层的扩展点:`session_start`、`input`、`before_run`、`before_compact`、`compact_attachments`(新增,06 里 `after_compact` 是通知,这里拆成两个点,要贡献附件就得赶在边界消息生成之前)、`after_compact`、`run_settled`(见 06)。

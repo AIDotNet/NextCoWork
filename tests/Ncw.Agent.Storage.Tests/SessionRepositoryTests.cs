@@ -188,6 +188,7 @@ public sealed class SessionRepositoryTests : SessionTestBase
     public void List_hides_scheduled_sessions_and_flags_skill_extraction()
     {
         Repo.Create(new SessionCreate("ws", "chat"));
+        Repo.Create(new SessionCreate("ws", "api", Origin: "gateway"));
         Repo.Create(new SessionCreate("ws", "cron", Origin: "scheduled"));
         Repo.Create(new SessionCreate("ws", "extract", SkillSourceSessionId: "chat"));
 
@@ -196,6 +197,9 @@ public sealed class SessionRepositoryTests : SessionTestBase
         Assert.False(list["chat"].SkillExtraction);
         Assert.True(list["extract"].SkillExtraction);
         Assert.True(list["chat"].IsEmpty);
+        Assert.Equal("chat", list["chat"].Origin);
+        Assert.Equal("gateway", list["api"].Origin);
+        Assert.Equal("gateway", Repo.Get("api")!.Origin);
         Assert.Equal("scheduled", Repo.Get("cron")!.Origin); // 它读得到,只是不进列表
     }
 
@@ -354,6 +358,19 @@ public sealed class SessionRepositoryTests : SessionTestBase
         Repo.Ensure(new SessionCreate("w", Parent, Title: "父对话"));
         Repo.Ensure(new SessionCreate("w", Child, ParentSessionId: Parent));
         Repo.Ensure(new SessionCreate("w", Grandchild, ParentSessionId: Child));
+    }
+
+    [Fact]
+    public void ChildrenOf_returns_only_direct_children_oldest_first()
+    {
+        Repo.Create(new SessionCreate("w", "p"));
+        Repo.Create(new SessionCreate("w", "c2", ParentSessionId: "p", CreatedAt: 2));
+        Repo.Create(new SessionCreate("w", "c1", ParentSessionId: "p", CreatedAt: 1));
+        Repo.Create(new SessionCreate("w", "grand", ParentSessionId: "c1", CreatedAt: 3));
+
+        Assert.Equal(["c1", "c2"], Repo.ChildrenOf("p").Select(s => s.Id));
+        Assert.Equal(["grand"], Repo.ChildrenOf("c1").Select(s => s.Id));
+        Assert.Empty(Repo.ChildrenOf("missing"));
     }
 
     [Fact]
