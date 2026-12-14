@@ -226,6 +226,12 @@ public sealed class DataReasonConverter : IValueConverter
         Ncw.Protocol.Methods.DataReasons.OwnerUnknown => NcwTexts.Get(NcwTextKind.DataReasonOwnerUnknown),
         Ncw.Protocol.Methods.DataReasons.UnsupportedLayout => NcwTexts.Get(NcwTextKind.DataReasonUnsupportedLayout),
         Ncw.Protocol.Methods.DataReasons.NewerSchema => NcwTexts.Get(NcwTextKind.DataReasonNewerSchema),
+        Ncw.Protocol.Methods.DataReasons.BackupInvalid => NcwTexts.Get(NcwTextKind.DataReasonBackupInvalid),
+        Ncw.Protocol.Methods.DataReasons.DatabaseLocked => NcwTexts.Get(NcwTextKind.DataReasonDatabaseLocked),
+        Ncw.Protocol.Methods.DataReasons.DatabaseAccess => NcwTexts.Get(NcwTextKind.DataReasonDatabaseAccess),
+        Ncw.Protocol.Methods.DataReasons.DatabaseCorrupt => NcwTexts.Get(NcwTextKind.DataReasonDatabaseCorrupt),
+        Ncw.Protocol.Methods.DataReasons.DatabaseIo => NcwTexts.Get(NcwTextKind.DataReasonDatabaseIo),
+        Ncw.Protocol.Methods.DataReasons.DatabaseFull => NcwTexts.Get(NcwTextKind.DataReasonDatabaseFull),
         null => null,
         _ => NcwTexts.Get(NcwTextKind.DataReasonGeneric),
     };

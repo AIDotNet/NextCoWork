@@ -390,6 +390,37 @@ public class StartupOverlayTests : IDisposable
     }
 
     [AvaloniaTheory]
+    [InlineData("database-unavailable")]
+    [InlineData("database-corrupt")]
+    public void A_refused_start_for_the_database_explains_what_was_not_changed_and_offers_retry_and_diagnostics(string reason)
+    {
+        var rig = new Rig(1200, true);
+        rig.AppReady();
+        const string dataRoot = "/Users/someone/.next-cowork/data";
+        rig.Stores.Startup.SetSidecar(new StartupSidecar(StartupSidecarPhase.Failed, reason, 0, Detail: $"agent refused to start (exit code 69): agent.database.io nextcowork.db; data root: {dataRoot}"));
+        Pump();
+
+        Assert.True(rig.Startup.IsFailed);
+        Assert.Equal(reason, rig.Startup.FailureReason);
+        Assert.True(rig.Startup.CanRetry);
+        var corrupt = reason == "database-corrupt";
+        var texts = rig.VisibleTexts().ToList();
+        Assert.Contains(NcwTexts.Get(corrupt ? NcwTextKind.StartupFailTitleDatabaseCorrupt : NcwTextKind.StartupFailTitleDatabaseUnavailable), texts);
+        var hint = NcwTexts.Get(corrupt ? NcwTextKind.StartupFailHintDatabaseCorrupt : NcwTextKind.StartupFailHintDatabaseUnavailable);
+        Assert.Contains(hint, texts);
+        Assert.DoesNotContain(NcwTexts.Get(NcwTextKind.StartupFailTitleUnknown), texts);
+        var buttons = rig.Overlay!.GetVisualDescendants().OfType<NcwButton>().Where(b => b.IsEffectivelyVisible).Select(b => b.Content as string).ToList();
+        Assert.Contains(NcwTexts.Get(NcwTextKind.Retry), buttons);
+        Assert.Contains(NcwTexts.Get(NcwTextKind.StartupShowDiagnostics), buttons);
+        Assert.Contains(NcwTexts.Get(NcwTextKind.StartupCopyDiagnostics), buttons);
+        Assert.Contains(NcwTexts.Get(NcwTextKind.StartupQuit), buttons);
+
+        rig.Startup.ToggleDiagnosticsCommand.Execute(null);
+        Frames(400);
+        Assert.Contains(rig.Overlay!.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.IsEffectivelyVisible && t.Text!.Contains(dataRoot) && t.Text.Contains("nextcowork.db") && t.Text.Contains(reason));
+    }
+
+    [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
     public void The_phone_shell_ignores_the_master_key_reasons_because_there_is_no_local_agent(bool dark)

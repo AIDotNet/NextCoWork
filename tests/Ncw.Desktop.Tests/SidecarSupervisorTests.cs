@@ -271,6 +271,24 @@ public class SidecarSupervisorTests
     }
 
     [Theory]
+    [InlineData("agent.database.corrupt", SidecarIssue.DatabaseCorrupt)]
+    [InlineData("agent.database.locked", SidecarIssue.DatabaseUnavailable)]
+    [InlineData("agent.database.io", SidecarIssue.DatabaseUnavailable)]
+    public async Task Exit_code_69_with_a_structured_database_failure_goes_straight_to_failed_without_backoff(string key, SidecarIssue issue)
+    {
+        await using var rig = new Rig(Fast());
+        Refuses(rig.Launcher, 69, $"ncw-agent startup-failed {key} nextcowork.db");
+        rig.Sidecar.Start();
+
+        await Rig.Until(() => rig.Sidecar.Status is { Phase: SidecarPhase.Failed, Issue: var actual } && actual == issue, "database failure reported");
+        Assert.Equal(0, rig.Sidecar.Status.RestartCount);
+        Assert.Contains(key, rig.Sidecar.Status.Detail);
+        rig.Clock.Advance(TimeSpan.FromMinutes(5));
+        await Task.Delay(30);
+        Assert.Single(rig.Launcher.Starts);
+    }
+
+    [Theory]
     [InlineData(78, "ncw-agent startup-failed cloud.config.invalid dataRoot")]   // 78:配置不合法,重启也不会好,原因认不出来就是「拉不起来」
     [InlineData(65, "ncw-agent startup-failed some.future.key field")]
     [InlineData(65, "something else entirely")]                                    // 没有结构化的那一行
@@ -317,7 +335,7 @@ public class SidecarSupervisorTests
     public async Task A_plain_crash_exit_code_is_still_a_crash_and_restarts()
     {
         await using var rig = new Rig(Fast());
-        Refuses(rig.Launcher, 134, "ncw-agent startup-failed agent.masterKey.missing credential.key"); // 退出码不是 65 / 78:不信输出,仍按崩溃处理
+        Refuses(rig.Launcher, 134, "ncw-agent startup-failed agent.masterKey.missing credential.key"); // 退出码不是 65 / 69 / 78:不信输出,仍按崩溃处理
         rig.Sidecar.Start();
 
         await Rig.Until(() => rig.Sidecar.Status is { Phase: SidecarPhase.Restarting }, "restarting");

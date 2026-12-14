@@ -17,7 +17,7 @@ public static class CloudExitCodes
     /// <summary>启动配置缺失或不合法(EX_CONFIG)。重启也不会好,编排服务应当报警而不是重试。</summary>
     public const int Config = 78;
 
-    /// <summary>依赖不可用(EX_UNAVAILABLE):KMS 连不上 / 拒绝解开密钥。可以退避后重启。</summary>
+    /// <summary>依赖不可用(EX_UNAVAILABLE):KMS 连不上 / 拒绝解开密钥,或本机首次身份生成前的数据库检查失败。是否能退避重启取决于结构化 key。</summary>
     public const int Dependency = 69;
 
     /// <summary>
@@ -53,8 +53,9 @@ public static class CloudStartupCodes
 }
 
 /// <summary>
-/// 本机模式(<c>--mode local</c>)启动失败的稳定 key,和云端同一个形态:<c>ncw-agent startup-failed &lt;key&gt; &lt;字段名&gt;</c>(只有 key 和字段名,绝无值),退出码 <see cref="CloudExitCodes.Identity"/>。
-/// 字段名是主密钥的文件名(<c>credential.key</c>),不是它的内容。桌面端的守护按这个 key 映射成给用户的原因(<c>master-key-missing</c> / <c>master-key-unreadable</c>)。
+/// 本机模式(<c>--mode local</c>)启动失败的稳定 key,和云端同一个形态:<c>ncw-agent startup-failed &lt;key&gt; &lt;字段名&gt;</c>(只有 key 和字段名,绝无值)。
+/// 主密钥失败的字段名是文件名(<c>credential.key</c>),退出码 <see cref="CloudExitCodes.Identity"/>;首次身份生成前的数据库检查失败以数据库文件名
+/// (<c>nextcowork.db</c>)和退出码 <see cref="CloudExitCodes.Dependency"/> 报告。桌面端的守护按这个 key 映射成给用户的原因。
 /// </summary>
 public static class LocalStartupCodes
 {
@@ -63,6 +64,21 @@ public static class LocalStartupCodes
 
     /// <summary><c>credential.key</c> 存在,但读不了(权限 / 不是普通文件)、已损坏(长度不对),或者解不开这份数据里的密文(不是这份数据的密钥)。</summary>
     public const string MasterKeyUnreadable = "agent.masterKey.unreadable";
+
+    /// <summary>数据库被另一个进程或 OS 文件锁占用。</summary>
+    public const string DatabaseLocked = "agent.database.locked";
+
+    /// <summary>数据库文件 / 目录读不了或写不了(权限、只读、安全软件)。</summary>
+    public const string DatabaseAccess = "agent.database.access";
+
+    /// <summary>数据库损坏,或根本不是 SQLite 数据库。</summary>
+    public const string DatabaseCorrupt = "agent.database.corrupt";
+
+    /// <summary>操作系统报告了底层磁盘 I/O 错误。</summary>
+    public const string DatabaseIo = "agent.database.io";
+
+    /// <summary>磁盘已满,数据库无法打开或迁移。</summary>
+    public const string DatabaseFull = "agent.database.full";
 }
 
 /// <summary>出网策略(启动配置里的一段,见 <see cref="HostAllowlistEgress"/>)。</summary>

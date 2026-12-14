@@ -52,6 +52,12 @@ public enum SidecarIssue
 
     /// <summary><c>credential.key</c> 在,但读不了、已损坏,或者不是这份数据的密钥。Agent 拒绝启动(退出码 65)。重启没用。</summary>
     MasterKeyUnreadable,
+
+    /// <summary>首次身份生成前的数据库检查失败:文件被占用、权限不足、I/O 错误或磁盘满。数据库保持原样,用户处理后重试。</summary>
+    DatabaseUnavailable,
+
+    /// <summary>数据库损坏或不是 SQLite 文件。绝不自动删除 / 修复 / 回退。</summary>
+    DatabaseCorrupt,
 }
 
 /// <param name="RestartCount">本次桌面端运行期间 Agent 被意外重启的次数。</param>

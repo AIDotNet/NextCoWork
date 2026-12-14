@@ -51,21 +51,20 @@ public sealed class DataGate(
         try
         {
             LiveOwnerCheck.AssertNone(LiveOwnerCheck.RootsFor(dataRoot), _takeover.IsAlive);
-        }
-        catch (TakeoverException)
-        {
-            return false;
-        }
+            if (RollbackToLegacy.Inspect(dataRoot).Pending)
+            {
+                return false; // 上次的回退请求没执行完:在 PrepareAsync 里补上
+            }
 
-        if (RollbackToLegacy.Inspect(dataRoot).Pending)
-        {
-            return false; // 上次的回退请求没执行完:在 PrepareAsync 里补上
+            var kind = LegacyLayout.Inspect(dataRoot);
+            if (kind == DataRootKind.Legacy || (kind == DataRootKind.Fresh && LegacyLayout.HasUnmigratedLayout(dataRoot)))
+            {
+                return false;
+            }
         }
-
-        var kind = LegacyLayout.Inspect(dataRoot);
-        if (kind == DataRootKind.Legacy || (kind == DataRootKind.Fresh && LegacyLayout.HasUnmigratedLayout(dataRoot)))
+        catch (Exception e) when (e is TakeoverException or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
-            return false;
+            return false; // 被挡住或预检打不开:交给 PrepareAsync 报告成结构化状态,不在监听前同步做
         }
 
         // 打开失败(例如库比本程序新)留给 PrepareAsync 报告。
@@ -177,11 +176,11 @@ public sealed class DataGate(
         }
         catch (StorageException e)
         {
-            Fail(DataStates.Failed, e.NewerSchema ? DataReasons.NewerSchema : DataReasons.Internal, e);
+            Fail(DataStates.Failed, e.NewerSchema ? DataReasons.NewerSchema : DatabaseReason(e) ?? DataReasons.Internal, e);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
-            Fail(DataStates.Failed, DataReasons.Internal, e);
+            Fail(DataStates.Failed, DatabaseReason(e) ?? DataReasons.Internal, e);
         }
 
         return Status.State;
@@ -238,7 +237,10 @@ public sealed class DataGate(
 
     private void Fail(string state, string reason, Exception e)
     {
-        Console.Error.WriteLine($"ncw-agent: data root not ready ({state}/{reason}): {e.Message}");
+        var detail = DatabaseFailureClassifier.FindSqlite(e) is { } sqlite
+            ? $"sqlite {sqlite.SqliteErrorCode}/{sqlite.SqliteExtendedErrorCode}: {sqlite.Message}"
+            : e.Message;
+        Console.Error.WriteLine($"ncw-agent: data root not ready ({state}/{reason}): {detail}");
         Set(new DataStatus(state, null, reason, null));
     }
 
@@ -247,6 +249,16 @@ public sealed class DataGate(
         Volatile.Write(ref _status, status);
         Changed?.Invoke(status);
     }
+
+    private static string? DatabaseReason(Exception error) => DatabaseFailureClassifier.Classify(error) switch
+    {
+        DatabaseFailureKind.Locked => DataReasons.DatabaseLocked,
+        DatabaseFailureKind.Access => DataReasons.DatabaseAccess,
+        DatabaseFailureKind.Corrupt => DataReasons.DatabaseCorrupt,
+        DatabaseFailureKind.Io => DataReasons.DatabaseIo,
+        DatabaseFailureKind.Full => DataReasons.DatabaseFull,
+        _ => null,
+    };
 
     private static string ReasonOf(TakeoverFailure failure) => failure switch
     {

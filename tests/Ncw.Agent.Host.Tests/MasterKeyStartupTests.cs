@@ -163,6 +163,40 @@ public sealed class MasterKeyStartupTests : IDisposable
     }
 
     [Fact]
+    public void A_corrupt_database_during_the_initial_key_check_is_a_structured_database_failure_and_no_key_is_created()
+    {
+        File.WriteAllText(DbFile, "this is not a sqlite database");
+
+        var failure = Assert.Throws<CloudStartupException>(() => Load(_root));
+
+        Assert.Equal(LocalStartupCodes.DatabaseCorrupt, failure.Code);
+        Assert.Equal(AgentDatabase.FileName, failure.Field);
+        Assert.Equal(CloudExitCodes.Dependency, failure.ExitCode);
+        Assert.False(File.Exists(KeyFile));
+        Assert.False(File.Exists(Path.Combine(_root, DeviceIdentity.FileName)));
+    }
+
+    [Fact]
+    public void A_locked_database_during_the_initial_key_check_is_a_structured_database_failure_and_no_key_is_created()
+    {
+        using var blocker = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DbFile, Pooling = false }.ToString());
+        blocker.Open();
+        using (var setup = blocker.CreateCommand())
+        {
+            setup.CommandText = "PRAGMA journal_mode = DELETE; CREATE TABLE credentials (ref TEXT PRIMARY KEY, blob BLOB NOT NULL); BEGIN EXCLUSIVE; INSERT INTO credentials VALUES ('locked', x'00')";
+            setup.ExecuteNonQuery();
+        }
+
+        var failure = Assert.Throws<CloudStartupException>(() => Load(_root));
+
+        Assert.Equal(LocalStartupCodes.DatabaseLocked, failure.Code);
+        Assert.Equal(AgentDatabase.FileName, failure.Field);
+        Assert.Equal(CloudExitCodes.Dependency, failure.ExitCode);
+        Assert.False(File.Exists(KeyFile));
+        Assert.False(File.Exists(Path.Combine(_root, DeviceIdentity.FileName)));
+    }
+
+    [Fact]
     public void Other_startup_failures_are_not_swallowed_into_the_structured_failure()
     {
         // device.json 是个目录:读设备身份本身失败,和主密钥无关,不能被伪装成「主密钥缺失」

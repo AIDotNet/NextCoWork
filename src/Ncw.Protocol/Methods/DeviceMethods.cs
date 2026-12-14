@@ -121,6 +121,11 @@ public static class DataReasons
     public const string JournalCorrupt = "journal-corrupt";
     public const string NewerSchema = "newer-schema";
     public const string Conflict = "conflict";
+    public const string DatabaseLocked = "database-locked";
+    public const string DatabaseAccess = "database-access";
+    public const string DatabaseCorrupt = "database-corrupt";
+    public const string DatabaseIo = "database-io";
+    public const string DatabaseFull = "database-full";
     public const string Internal = "internal";
 }
 
