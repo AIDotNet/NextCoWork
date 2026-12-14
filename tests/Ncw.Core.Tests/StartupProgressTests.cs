@@ -390,6 +390,8 @@ public class StartupProgressTests
     [InlineData("crash-loop", true)]
     [InlineData("master-key-missing", true)]      // 用户把 credential.key 放回去之后可以重试
     [InlineData("master-key-unreadable", true)]
+    [InlineData("database-unavailable", true)]     // 用户退出占锁进程 / 修好权限或磁盘空间之后可以重试
+    [InlineData("database-corrupt", true)]
     [InlineData("agent-outdated", false)]
     [InlineData("client-outdated", false)]
     public void Every_sidecar_issue_becomes_a_failure_with_the_right_actions(string issue, bool canRetry)

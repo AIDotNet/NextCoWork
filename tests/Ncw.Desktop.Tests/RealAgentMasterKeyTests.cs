@@ -5,8 +5,8 @@ using Ncw.Desktop.Sidecar;
 namespace Ncw.Desktop.Tests;
 
 /// <summary>
-/// 真实冒烟:数据根里有加密数据却没有可用的主密钥时(docs/design/02 A6.1),真的 ncw-agent 进程拒绝启动、绝不生成新密钥,
-/// 输出恰好一行结构化的 <c>startup-failed</c>(只有 key 和字段名,没有堆栈、没有任何密钥内容),退出码 65;真的守护据此直接停在失败(不当崩溃去重启),
+/// 真实冒烟:数据根里有加密数据却没有可用的主密钥,或首次身份生成前的数据库检查失败时(docs/design/02 A6.1),真的 ncw-agent 进程拒绝启动、绝不生成新密钥,
+/// 输出恰好一行结构化的 <c>startup-failed</c>(只有 key 和字段名,没有堆栈、没有任何密钥内容),退出码 65 / 69;真的守护据此直接停在失败(不当崩溃去重启),
 /// 把密钥放回去再点重试就恢复。用 <c>NCW_AGENT_PATH</c>(例如 AOT 发布产物);没有就找刚构建出来的 Agent;都没有或 <c>NCW_SKIP_AGENT_SMOKE=1</c> 时跳过。
 /// </summary>
 public class RealAgentMasterKeyTests
@@ -105,6 +105,29 @@ public class RealAgentMasterKeyTests
         insert.CommandText = "INSERT INTO credentials (ref, blob) VALUES ('provider:x', $b)";
         insert.Parameters.AddWithValue("$b", (byte[])[.. "NCK1"u8.ToArray(), 1, .. new byte[12 + 16 + 4]]);
         insert.ExecuteNonQuery();
+    }
+
+    [Fact]
+    public async Task A_corrupt_database_before_the_first_identity_is_refused_with_one_structured_line_and_left_untouched()
+    {
+        var agent = RealAgentTests.FindAgent();
+        using var dir = new TempDir();
+        Directory.CreateDirectory(dir.Path);
+        var db = Path.Combine(dir.Path, "nextcowork.db");
+        await File.WriteAllTextAsync(db, "this is not a sqlite database");
+        var before = await File.ReadAllBytesAsync(db);
+
+        var run = await RunOnceAsync(agent, dir.Path);
+
+        Assert.Equal(69, run.Exit);
+        var all = run.Out + run.Err;
+        Assert.Equal("ncw-agent startup-failed agent.database.corrupt nextcowork.db", all.Trim());
+        Assert.DoesNotContain("   at ", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("Unhandled", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("Exception", all, StringComparison.Ordinal);
+        Assert.Equal(before, await File.ReadAllBytesAsync(db)); // 不删除、不修复、不自动回退
+        Assert.False(File.Exists(KeyFile(dir.Path)));
+        Assert.False(File.Exists(Path.Combine(dir.Path, "device.json")));
     }
 
     [Fact]

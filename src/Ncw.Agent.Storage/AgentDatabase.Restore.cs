@@ -18,7 +18,7 @@ public sealed partial class AgentDatabase
                 throw new StorageException("The database cannot be restored while a transaction is open.");
             }
 
-            using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = sourcePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = sourcePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds }.ToString());
             source.Open();
             var version = Convert.ToInt32(Scalar(source, "PRAGMA user_version"));
             if (version > LatestVersion)

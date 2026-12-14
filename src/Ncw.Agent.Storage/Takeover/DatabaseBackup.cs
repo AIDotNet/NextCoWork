@@ -97,6 +97,7 @@ public static class DatabaseBackup
             DataSource = path,
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false,
+            DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds,
         }.ToString());
         connection.Open();
         return connection;

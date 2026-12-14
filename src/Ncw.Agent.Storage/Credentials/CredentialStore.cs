@@ -124,21 +124,8 @@ public sealed class CredentialStore(AgentDatabase database, string dataRoot, ILe
         }
     }
 
-    /// <summary>
-    /// 数据根的主密钥,库还没打开时也能用(例如加密设备私钥)。不存在时只有在库里没有 NCK1 行的情况下才生成;
-    /// 已有 NCK1 行却丢了密钥文件时抛异常:生成新密钥会让同一张表出现两套互不兼容的密文。
-    /// </summary>
-    public static byte[] MasterKeyForDataRoot(string dataRoot)
-    {
-        try
-        {
-            return CredentialCrypto.LoadMasterKey(dataRoot);
-        }
-        catch (FileNotFoundException) when (!HasProgramRows(Path.Combine(dataRoot, AgentDatabase.FileName)))
-        {
-            return CredentialCrypto.LoadOrCreateMasterKey(dataRoot);
-        }
-    }
+    /// <summary>数据库里是否已有 NCK1 密文。只读检查;库打不开 / 被锁住 / 损坏时异常照常抛出,调用方不能把它当成「没有」。</summary>
+    public static bool HasProgramEncryptedCredentials(string dataRoot) => HasProgramRows(Path.Combine(dataRoot, AgentDatabase.FileName));
 
     private static bool HasProgramRows(string dbPath)
     {
@@ -152,6 +139,7 @@ public sealed class CredentialStore(AgentDatabase database, string dataRoot, ILe
             DataSource = dbPath,
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false,
+            DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds,
         }.ToString());
         connection.Open();
         if (AgentDatabase.Scalar(connection, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credentials'") is null)

@@ -16,6 +16,7 @@ public static class Ownership
             DataSource = dbPath,
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false,
+            DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds,
         }.ToString());
         connection.Open();
         return Read(connection);

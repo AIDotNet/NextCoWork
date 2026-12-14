@@ -102,6 +102,102 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(1, Count(db.Connection, "SELECT count(*) FROM messages_fts_rowid WHERE message_id = 'm1'"));
     }
 
+
+    [Fact]
+    public void Wal_left_by_a_process_kill_is_recovered_on_the_next_open()
+    {
+        var source = Path.Combine(_root, "source");
+        var copy = Path.Combine(_root, "copy");
+        Directory.CreateDirectory(copy);
+        var db = AgentDatabase.Open(source); // 先不关闭:复制的那一刻相当于进程被杀,已提交的写还在 WAL 里
+        Exec(db.Connection, "INSERT INTO kv (key, json) VALUES ('wal-survivor', '{}')");
+        var sourceDb = Path.Combine(source, AgentDatabase.FileName);
+        Assert.True(File.Exists(sourceDb + "-wal"));
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            if (File.Exists(sourceDb + suffix))
+            {
+                File.Copy(sourceDb + suffix, Path.Combine(copy, AgentDatabase.FileName + suffix));
+            }
+        }
+
+        db.Dispose(); // 只清理本测试的连接;副本保持「主库 + WAL/SHM 残留」的形态
+
+        using var reopened = AgentDatabase.Open(copy);
+
+        Assert.Equal(1, Count(reopened.Connection, "SELECT count(*) FROM kv WHERE key = 'wal-survivor'"));
+    }
+
+    [Fact]
+    public void Sqlite_startup_errors_are_classified_into_stable_kinds_even_when_migration_wraps_them()
+    {
+        Assert.Equal(DatabaseFailureKind.Locked, DatabaseFailureClassifier.Classify(new SqliteException("locked", 5, 5)));
+        Assert.Equal(DatabaseFailureKind.Locked, DatabaseFailureClassifier.Classify(new SqliteException("busy", 6, 6)));
+        Assert.Equal(DatabaseFailureKind.Access, DatabaseFailureClassifier.Classify(new SqliteException("readonly", 8, 8)));
+        Assert.Equal(DatabaseFailureKind.Access, DatabaseFailureClassifier.Classify(new SqliteException("cantopen", 14, 14)));
+        Assert.Equal(DatabaseFailureKind.Corrupt, DatabaseFailureClassifier.Classify(new SqliteException("corrupt", 11, 11)));
+        Assert.Equal(DatabaseFailureKind.Corrupt, DatabaseFailureClassifier.Classify(new SqliteException("notadb", 26, 26)));
+        Assert.Equal(DatabaseFailureKind.Io, DatabaseFailureClassifier.Classify(new SqliteException("io", 10, 10)));
+        Assert.Equal(DatabaseFailureKind.Locked, DatabaseFailureClassifier.Classify(new SqliteException("io lock", 10, 10 | (15 << 8))));
+        Assert.Equal(DatabaseFailureKind.Access, DatabaseFailureClassifier.Classify(new SqliteException("io access", 10, 10 | (13 << 8))));
+        Assert.Equal(DatabaseFailureKind.Full, DatabaseFailureClassifier.Classify(new SqliteException("full", 13, 13)));
+        Assert.Equal(DatabaseFailureKind.Locked,
+            DatabaseFailureClassifier.Classify(new StorageException("migration failed", new SqliteException("busy", 5, 5))));
+        Assert.Null(DatabaseFailureClassifier.Classify(new SqliteException("constraint", 19, 19)));
+    }
+
+    [Fact]
+    public void A_write_lock_fails_after_a_bounded_wait_instead_of_repeating_for_the_ado_default_timeout()
+    {
+        SeedLegacy(20);
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        using var blocker = new SqliteConnection($"Data Source={path};Pooling=False");
+        blocker.Open();
+        Exec(blocker, "BEGIN IMMEDIATE");
+        var started = Environment.TickCount64;
+
+        var error = Record.Exception(() => AgentDatabase.Open(_root));
+
+        var elapsed = TimeSpan.FromMilliseconds(Environment.TickCount64 - started);
+        Assert.True(elapsed < TimeSpan.FromSeconds(10), $"locked open took {elapsed}");
+        var sqlite = error switch
+        {
+            SqliteException direct => direct,
+            StorageException { InnerException: SqliteException wrapped } => wrapped,
+            _ => null,
+        };
+        Assert.NotNull(sqlite);
+        Assert.Contains(sqlite.SqliteErrorCode, new[] { 5, 6 });
+    }
+
+    [Fact]
+    public void A_damaged_database_file_is_classified_as_corrupt()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, AgentDatabase.FileName), "this is not a sqlite database");
+
+        var error = Record.Exception(() => AgentDatabase.Open(_root));
+
+        Assert.Equal(DatabaseFailureKind.Corrupt, DatabaseFailureClassifier.Classify(error!));
+    }
+
+    private void SeedLegacy(int throughVersion)
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        using var legacy = new SqliteConnection($"Data Source={path};Pooling=False");
+        legacy.Open();
+        Exec(legacy, "PRAGMA journal_mode = WAL");
+        Exec(legacy, "CREATE TABLE migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)");
+        foreach (var migration in AgentDatabase.Migrations.Where(m => m.Version <= throughVersion))
+        {
+            Exec(legacy, migration.Sql);
+            Exec(legacy, $"INSERT INTO migrations VALUES ({migration.Version}, '{migration.Name}', 0)");
+        }
+
+        Exec(legacy, $"PRAGMA user_version = {throughVersion}");
+    }
+
     [Theory]
     [InlineData("""[{"type":"text","text":"a"},{"type":"thinking","text":"b"}]""", "a\nb")]
     [InlineData("""[{"type":"tool_call","name":"Read","input":{"path":"x"}}]""", "Read\n{\"path\":\"x\"}")]

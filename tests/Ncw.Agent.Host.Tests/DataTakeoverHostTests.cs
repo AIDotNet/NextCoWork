@@ -63,7 +63,19 @@ public sealed class DataTakeoverHostTests : IAsyncDisposable
         SqliteConnection.ClearAllPools();
         foreach (var dir in new[] { _root, _workspace })
         {
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+            for (var attempt = 0; Directory.Exists(dir); attempt++)
+            {
+                try
+                {
+                    Directory.Delete(dir, recursive: true);
+                    break;
+                }
+                catch (IOException) when (attempt < 10)
+                {
+                    // SQLite 关闭 WAL 连接时可能重建 -shm;等最后一次关闭落完再删,否则并发跑整组测试时偶发清理失败。
+                    await Task.Delay(50);
+                }
+            }
         }
     }
 
@@ -72,6 +84,28 @@ public sealed class DataTakeoverHostTests : IAsyncDisposable
     {
         using var db = AgentDatabase.Open(_root);
         new WorkspaceRepository(db).AddLocal(_workspace);
+    }
+
+    private void SeedLegacy(int throughVersion)
+    {
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        using var legacy = new SqliteConnection($"Data Source={path};Pooling=False");
+        legacy.Open();
+        using var wal = legacy.CreateCommand();
+        wal.CommandText = "PRAGMA journal_mode = WAL";
+        wal.ExecuteNonQuery();
+        using var create = legacy.CreateCommand();
+        create.CommandText = "CREATE TABLE migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)";
+        create.ExecuteNonQuery();
+        foreach (var migration in AgentDatabase.Migrations.Where(m => m.Version <= throughVersion))
+        {
+            using var apply = legacy.CreateCommand();
+            apply.CommandText = migration.Sql;
+            apply.ExecuteNonQuery();
+            using var mark = legacy.CreateCommand();
+            mark.CommandText = $"INSERT INTO migrations VALUES ({migration.Version}, '{migration.Name}', 0)";
+            mark.ExecuteNonQuery();
+        }
     }
 
     private async Task<DeviceClient> Connect()
@@ -183,6 +217,79 @@ public sealed class DataTakeoverHostTests : IAsyncDisposable
 
         Assert.Equal(DataStates.Ready, retried.State);
         Assert.Single((await client.CallAsync(DeviceMethods.ProjectsList, Unit.Value)).Projects);
+    }
+
+    [Fact]
+    public async Task A_locked_database_is_a_structured_failure_and_retry_after_releasing_it_recovers()
+    {
+        SeedLegacy(20);
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        var blocker = new SqliteConnection($"Data Source={path};Pooling=False");
+        blocker.Open();
+        using (var begin = blocker.CreateCommand())
+        {
+            begin.CommandText = "BEGIN IMMEDIATE";
+            begin.ExecuteNonQuery();
+        }
+
+        try
+        {
+            Start();
+            await using var client = await Connect();
+
+            var failed = await WaitFor(client, DataStates.Failed);
+            Assert.Equal(DataReasons.DatabaseLocked, failed.Reason);
+
+            blocker.Dispose();
+            var retried = await client.CallAsync(DeviceMethods.DataRetry, Unit.Value);
+            Assert.Equal(DataStates.Ready, retried.State);
+        }
+        finally
+        {
+            blocker.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task A_corrupt_database_is_a_structured_failure_and_the_file_is_left_untouched()
+    {
+        DeviceIdentity.LoadOrCreate(_root, TimeProvider.System);
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        File.WriteAllText(path, "this is not a sqlite database");
+        var before = File.ReadAllBytes(path);
+        Start();
+        await using var client = await Connect();
+
+        var failed = await WaitFor(client, DataStates.Failed);
+
+        Assert.Equal(DataReasons.DatabaseCorrupt, failed.Reason);
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public async Task An_unwritable_database_is_a_structured_access_failure_on_unix()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        DeviceIdentity.LoadOrCreate(_root, TimeProvider.System);
+        using (var db = AgentDatabase.Open(_root))
+        {
+            Ownership.Record(db, new OwnershipRecord("device", "", "", 0));
+        }
+
+        var path = Path.Combine(_root, AgentDatabase.FileName);
+        File.SetUnixFileMode(path, UnixFileMode.UserRead);
+        try
+        {
+            Start();
+            await using var client = await Connect();
+
+            var failed = await WaitFor(client, DataStates.Failed);
+            Assert.Equal(DataReasons.DatabaseAccess, failed.Reason);
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
     }
 
     [Fact]

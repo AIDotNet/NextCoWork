@@ -741,6 +741,8 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 | Agent 反复崩溃 | 一次都没就绪过,却已经连续退出 ≥ 2 次(`Restarting`),或守护 `Failed` + `CrashLoop` | 错误面板 `crash-loop` |
 | 数据目录里有加密的数据,却找不到它的凭据主密钥(`credential.key`) | Agent 拒绝启动:退出码 65 + 一行 `ncw-agent startup-failed agent.masterKey.missing credential.key`(02 A6.1);守护**不退避、不重启**,直接 `Failed` + `MasterKeyMissing` | 错误面板 `master-key-missing`,**第一次拒绝就显示**,动作:重试 / 查看诊断 / 复制诊断 / 退出。说明用人话写原因(为了不让已有的凭据变得无法解密,没有自动创建新密钥),并如实告诉用户怎么办:把 `credential.key` 放回数据目录后点「重试」;文件确实丢了的话,已保存的凭据无法恢复、需要重新输入——**这一步目前没有自动流程**,文案照实写,不假装有。诊断里有数据目录路径、文件名和原因 key,**没有任何密钥内容**(事实里本来就只有 key 和字段名) |
 | `credential.key` 在,但读不了 / 已损坏 / 不是这份数据的密钥 | 同上,key 是 `agent.masterKey.unreadable` → `MasterKeyUnreadable` | 错误面板 `master-key-unreadable`,动作和上一行相同;说明里强调「没有改动它、也没有创建新的,已保存的凭据保持原样」。手机壳没有本机 Agent,用不到这两个原因(Core 对非桌面形态不产生失败,验证过不崩) |
+| 首次生成身份前检查数据库时,数据库被锁定 / 无权限 / I/O 失败 / 磁盘满 | Agent 拒绝启动:退出码 69 + 一行 `ncw-agent startup-failed agent.database.<locked|access|io|full> nextcowork.db`;守护不退避,直接 `Failed` + `DatabaseUnavailable` | 错误面板 `database-unavailable`。说明明确数据库没有被改动或删除,引导用户退出其它 NextCoWork 副本、检查权限 / 安全软件 / 磁盘空间后重试;诊断里有数据目录和结构化 key |
+| 首次生成身份前检查数据库时,数据库损坏或不是 SQLite 文件 | 同上,key 是 `agent.database.corrupt` → `DatabaseCorrupt` | 错误面板 `database-corrupt`。明确不自动删除 / 修复 / 回退,提示不要删除数据目录、有备份则恢复,否则复制诊断联系支持 |
 | 版本不一致 | `ClientOutdated`(Agent 比桌面新 / 拒绝了过旧的客户端)、`AgentOutdated`(包里的 Agent 比桌面旧) | 错误面板,**没有「重试」**(重试不会好) |
 | Agent 在运行但连不上 | 连接层退避三次后 `Offline` | 错误面板 `connection-failed` |
 | 「连接」或「内容」阶段卡住 | 阶段开始(上一阶段完成的时刻)起 ≥ 30 秒 | 错误面板 `timeout`;阶段完成后自己消失。Agent 阶段由守护自己的就绪超时和退避管,数据接管本来就可能很久,都不套用 |
