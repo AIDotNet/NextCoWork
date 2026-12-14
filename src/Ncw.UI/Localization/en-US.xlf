@@ -43,6 +43,7 @@
     <unit id="OpenASession"><segment><source>Open a session</source><target state="final">Open a session</target></segment></unit>
     <unit id="SessionContentPlaceholder"><segment><source>Session content appears once the device protocol is connected (M4).</source><target state="final">Session content appears once the device protocol is connected (M4).</target></segment></unit>
     <unit id="ContextUsage"><segment><source>Context usage</source><target state="final">Context usage</target></segment></unit>
+    <unit id="ContextUsageHint"><segment><source>The denominator is the effective context window. Unless Maximum context is enabled for the project, it is capped at 272K (the long-context billing threshold); the model picker shows the protocol window.</source><target state="final">The denominator is the effective context window. Unless Maximum context is enabled for the project, it is capped at 272K (the long-context billing threshold); the model picker shows the protocol window.</target></segment></unit>
     <unit id="ContextCardRegion"><segment><source>Context window</source><target state="final">Context window</target></segment></unit>
     <unit id="ContextCardOfTokens"><segment><source>of {0} tokens</source><target state="final">of {0} tokens</target></segment></unit>
     <unit id="ContextCardUsed"><segment><source>used</source><target state="final">used</target></segment></unit>

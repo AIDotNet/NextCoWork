@@ -130,6 +130,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     private (string Device, string Workspace)? _commandsFor;
     private IReadOnlyList<CommandDto> _projectCommands = [];
     private bool _restoring;
+    private bool _projectMaxContext;
     private string _preferredThinking = "auto";
 
     public ComposerViewModel(IConversationCommands commands, IComposerLookups? lookups = null, TimeSpan? suggestDelay = null, AttachmentTrayViewModel? attachments = null,
@@ -349,7 +350,7 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     /// <summary>把 Store 里的事实推进来(会话换了、模型候选变了、设备断开……)。</summary>
     public void Update(SessionRef? session, SessionDto? meta, QueueDto? queue, string? activeRunId, SessionActivity activity,
-        DeviceConnection connection, string? role, IEnumerable<ModelOptionDto> options)
+        DeviceConnection connection, string? role, IEnumerable<ModelOptionDto> options, bool projectMaxContext = false)
     {
         var changedSession = session != _session;
         var canUseFullBefore = CanUseFull;
@@ -358,6 +359,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         _activity = activity;
         _connection = connection;
         _role = role;
+        _projectMaxContext = projectMaxContext;
         var rememberedChanged = changedSession || (meta?.Model ?? "") != _rememberedModel || meta?.ModelProviderId != _rememberedProvider;
         _rememberedModel = meta?.Model ?? "";
         _rememberedProvider = meta?.ModelProviderId;
@@ -841,7 +843,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         Model: SelectedModel?.Alias ?? _rememberedModel,
         ModelProviderId: SelectedModel is { } m && (m.Alias != _rememberedModel || m.ProviderId != _rememberedProvider) ? m.ProviderId : _rememberedProvider,
         Thinking: Thinking,
-        MaxContext: false,
+        MaxContext: _projectMaxContext,
         Mode: IsPlanMode ? "plan" : "",
         PermissionMode: Permission);
 

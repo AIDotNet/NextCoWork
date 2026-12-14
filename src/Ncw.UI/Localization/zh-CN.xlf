@@ -43,6 +43,7 @@
     <unit id="OpenASession"><segment><source>Open a session</source><target state="translated">打开一个会话</target></segment></unit>
     <unit id="SessionContentPlaceholder"><segment><source>Session content appears once the device protocol is connected (M4).</source><target state="translated">会话内容将在 M4 接入设备协议后显示。</target></segment></unit>
     <unit id="ContextUsage"><segment><source>Context usage</source><target state="translated">上下文占用</target></segment></unit>
+    <unit id="ContextUsageHint"><segment><source>The denominator is the effective context window. Unless Maximum context is enabled for the project, it is capped at 272K (the long-context billing threshold); the model picker shows the protocol window.</source><target state="translated">分母是有效上下文窗口。未开启项目的「最大上下文」时，它最多取 272K（长上下文计费分界）；模型选择器显示的是协议窗口。</target></segment></unit>
     <unit id="ContextCardRegion"><segment><source>Context window</source><target state="translated">上下文窗口</target></segment></unit>
     <unit id="ContextCardOfTokens"><segment><source>of {0} tokens</source><target state="translated">/ {0} tokens</target></segment></unit>
     <unit id="ContextCardUsed"><segment><source>used</source><target state="translated">已用</target></segment></unit>

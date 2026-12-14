@@ -25,7 +25,9 @@ internal sealed class DeviceServices : IAsyncDisposable
     private readonly SettingsProxy? _proxy;
     private readonly Action? _onDataReplaced;
     private readonly Lock _scheduleGate = new();
+    private readonly Lock _projectSettingsGate = new();
     private long _scheduleRev;
+    private long _projectSettingsRev;
 
     public DeviceServices(
         AgentDatabase database, string dataRoot, string appVersion, TimeProvider clock, TopicHub topics, SettingsService settings, ProxyPasswordStore proxyPassword, SettingsProxy? proxy,
@@ -100,10 +102,11 @@ internal sealed class DeviceServices : IAsyncDisposable
 
     public Ncw.Agent.Services.Widgets.WidgetStateStore Widgets { get; }
 
-    /// <summary>恢复备份 / 导入数据之后:库的内容整个换了。把设置、定时任务重新广播一份全量(控制端按版本收),项目列表由 <c>onDataReplaced</c> 回调去发。</summary>
+    /// <summary>恢复备份 / 导入数据之后:库的内容整个换了。把设置、项目设置、定时任务重新广播一份全量(控制端按版本收),项目列表由 <c>onDataReplaced</c> 回调去发。</summary>
     public void OnDataReplaced()
     {
         _topics.Publish(SettingsMethods.Topic.Name, SettingsEvents.Changed, SettingsState(), PayloadShapes.GetShape<DeviceSettingsState>());
+        PublishProjectSettings();
         PublishSchedules();
         _onDataReplaced?.Invoke();
         Scheduler.Reschedule();
@@ -133,6 +136,27 @@ internal sealed class DeviceServices : IAsyncDisposable
         _topics.Publish(SettingsMethods.Topic.Name, SettingsEvents.Changed, state, PayloadShapes.GetShape<DeviceSettingsState>());
         return state;
     }
+
+    // ───────────────────────── 项目设置 ─────────────────────────
+
+    /// <summary>项目设置或项目列表变了 → 全量广播。版本号与推送在同一把锁里,所以版本序就是推送序。</summary>
+    public void PublishProjectSettings()
+    {
+        lock (_projectSettingsGate)
+        {
+            var rev = ++_projectSettingsRev;
+            _topics.Publish(SettingsMethods.ProjectsTopic.Name, SettingsEvents.ProjectsChanged, ProjectSettingsStateAt(rev), PayloadShapes.GetShape<ProjectSettingsTopicState>());
+        }
+    }
+
+    /// <summary>
+    /// <c>settings.projects</c> 主题的快照。★ 不取 <c>_projectSettingsGate</c>:主题表在持有它自己的锁时调快照函数,而发布路径是先 gate 后主题表的锁——两把锁反着取就是死锁。
+    /// 先读版本号再读内容:内容至少和这个版本一样新,更新的变更随后作为事件到达(版本更大,同样的全量替换)。
+    /// </summary>
+    public ProjectSettingsTopicState ProjectSettingsState() => ProjectSettingsStateAt(Interlocked.Read(ref _projectSettingsRev));
+
+    private ProjectSettingsTopicState ProjectSettingsStateAt(long rev) =>
+        new(rev, [.. Projects.List().Select(ServiceMapping.ToDto)]);
 
     // ───────────────────────── 定时任务 ─────────────────────────
 

@@ -17,6 +17,7 @@ internal static class ServiceHandlers
     {
         // settings
         router.DeclareCapability(Capabilities.SettingsMedia);
+        router.DeclareCapability(Capabilities.SettingsProjects);
         router.Handle(SettingsMethods.Get, (_, _, _) => ServiceMapping.Guard(() => services().SettingsState()));
         router.Handle(SettingsMethods.Update, (p, ctx, _) => ServiceMapping.Guard(() =>
         {
@@ -32,7 +33,11 @@ internal static class ServiceHandlers
         }));
         router.Handle(SettingsMethods.ProjectGet, (p, _, _) => ServiceMapping.Guard(() => ServiceMapping.ToDto(RequireProject(services(), p.WorkspaceId))));
         router.Handle(SettingsMethods.ProjectUpdate, (p, _, _) => ServiceMapping.Guard(() =>
-            ServiceMapping.ToDto(services().Projects.Update(p.WorkspaceId, ServiceMapping.FromDto(p)) ?? throw NotFoundProject(p.WorkspaceId))));
+        {
+            var updated = services().Projects.Update(p.WorkspaceId, ServiceMapping.FromDto(p)) ?? throw NotFoundProject(p.WorkspaceId);
+            services().PublishProjectSettings();
+            return ServiceMapping.ToDto(updated);
+        }));
         router.Handle(SettingsMethods.ProxySetPassword, (p, _, _) => ServiceMapping.Guard(() =>
         {
             if (p.Password.Length > 1024)

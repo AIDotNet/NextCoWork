@@ -136,6 +136,12 @@ public class ConversationViewModelTests
 
     private static ConversationViewModel Conversation(ClientStores stores, FakeCommands commands) => new(stores, commands, clock: new Clock());
 
+    private static ProjectSettingsDto ProjectSettings(bool maxContext) =>
+        new("nextcowork", "ask", ModelPickDto.None, "code", "auto", true, maxContext, null, null);
+
+    private static void SetProjectSettings(ClientStores stores, bool maxContext, long rev = 1) =>
+        stores.ProjectSettings.Update(m => ServicesReducer.ApplyProjectSettings(m, "local", new ProjectSettingsTopicState(rev, [ProjectSettings(maxContext)])));
+
     /// <summary>把「工作区」和连续工具分组一层层全部展开(展开外层之后才看得见内层表头),以便检查各工具行。</summary>
     private static void ExpandAllGroups(ConversationViewModel convo)
     {
@@ -326,6 +332,23 @@ public class ConversationViewModelTests
         await composer.SendCommand.ExecuteAsync(null);
         Assert.Equal("keep me", composer.Draft); // 失败不丢用户写的字
         Assert.Equal(SendOutcome.Unavailable, composer.LastFailure);
+    }
+
+    [Fact]
+    public async Task Project_max_context_mirror_reaches_the_composer_and_updates_without_reopening_the_conversation()
+    {
+        var commands = new FakeCommands();
+        var stores = Stores();
+        SetProjectSettings(stores, maxContext: true);
+        var convo = Conversation(stores, commands);
+        convo.Composer.Draft = "go";
+
+        await convo.Composer.SendCommand.ExecuteAsync(null);
+
+        Assert.True(commands.LastOptions!.MaxContext);
+
+        SetProjectSettings(stores, maxContext: false, rev: 2);
+        Assert.False(convo.Composer.Options().MaxContext);
     }
 
     [Fact]

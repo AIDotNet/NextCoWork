@@ -52,6 +52,7 @@ public enum NcwTextKind
     OpenASession,
     SessionContentPlaceholder,
     ContextUsage,
+    ContextUsageHint,
     ContextCardRegion,
     ContextCardOfTokens,
     ContextCardUsed,

@@ -71,6 +71,7 @@ public sealed partial class ConversationViewModel : ObservableObject
         stores.Selection.Changed += Refresh;
         stores.Workspace.Changed += Refresh;
         stores.Providers.Changed += Refresh;
+        stores.ProjectSettings.Changed += Refresh;
         stores.Git.Changed += RefreshEmptyContext;
         Refresh();
     }
@@ -377,9 +378,11 @@ public sealed partial class ConversationViewModel : ObservableObject
         var activeRunId = ActiveRunOf(conversations, session, device?.Index, view?.ActiveRunId);
         EnsureActiveRunWatched(session, activeRunId, connection, conversations);
 
+        var projectSettings = _stores.ProjectSettings.State.Of(project.DeviceId);
         Composer.UpdateContext(Context);
         Composer.Update(session, view?.Meta, view?.Queue, activeRunId, activity, connection, device?.Role,
-            _stores.Providers.State.Of(project.DeviceId).Options);
+            _stores.Providers.State.Of(project.DeviceId).Options,
+            projectMaxContext: projectSettings.Known && projectSettings.Of(project.WorkspaceId)?.MaxContext == true);
         OnPropertyChanged(nameof(IsEmpty));
         RefreshEmptyContext();
     }
