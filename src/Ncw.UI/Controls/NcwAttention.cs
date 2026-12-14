@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Ncw.Client.Services;
@@ -76,6 +77,7 @@ public sealed class NcwAttention : IAttentionSink, IDisposable
             native.Activated += OnNotificationActivated;
         }
 
+        window.AddHandler(NcwUserCloseRequest.CloseRequestedEvent, OnUserCloseRequested);
         window.Closing += OnWindowClosing;
         if (desktop is not null)
         {
@@ -100,6 +102,7 @@ public sealed class NcwAttention : IAttentionSink, IDisposable
 
     public void Dispose()
     {
+        _window.RemoveHandler(NcwUserCloseRequest.CloseRequestedEvent, OnUserCloseRequested);
         _window.Closing -= OnWindowClosing;
         if (_desktop is not null)
         {
@@ -185,10 +188,32 @@ public sealed class NcwAttention : IAttentionSink, IDisposable
         _window.Activate();
     }
 
-    /// <summary>托盘开着时,用户点关闭按钮只是藏起窗口(本机 Agent 照常运行);应用退出、系统关机这类关闭照常进行。</summary>
+    /// <summary>平台自己的关闭路径(macOS 红绿灯、Alt+F4)里,只有非程序化的关窗请求会被托盘拦住。</summary>
+    internal static bool ShouldHideOnSystemClose(bool hasTray, WindowCloseReason reason, bool isProgrammatic) =>
+        hasTray && reason == WindowCloseReason.WindowClosing && !isProgrammatic;
+
+    /// <summary>自绘标题栏的用户关闭意图:托盘开着只藏窗口;托盘关着等同退出应用,先过运行中任务的二次确认。</summary>
+    private void OnUserCloseRequested(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (HasTray)
+        {
+            _window.Hide();
+            return;
+        }
+
+        if (TryInterceptShutdown())
+        {
+            return;
+        }
+
+        _window.Close();
+    }
+
+    /// <summary>托盘开着时,用户点系统关闭按钮只是藏起窗口(本机 Agent 照常运行);应用退出、系统关机这类关闭照常进行。</summary>
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (HasTray && e.CloseReason == WindowCloseReason.WindowClosing && !e.IsProgrammatic)
+        if (ShouldHideOnSystemClose(HasTray, e.CloseReason, e.IsProgrammatic))
         {
             e.Cancel = true;
             _window.Hide();

@@ -975,11 +975,13 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
   每次右键时经 `NativeTrayMenu.Snapshot` 摊平(跳过隐藏项、不留悬空分隔线),选中项和左键单击都投递回 UI 线程执行;系统菜单的外观跟随系统,不走 Arc token。
   系统托盘建不起来时退回 Avalonia 的 `TrayIcon`(`NcwTrayMenuTheme` 保留)。回归 `NativeTrayTests`(假托盘)、`WindowsTrayTests`(菜单文字转义);Win32 部分没有真机自动化。
   另有不依赖托盘的退出入口:`AppCommand.Quit`(命令面板「退出 NextCoWork」,默认 Mod+Q)。
-- **关窗后继续运行**(D1 的好处终于能被用户用上):托盘开着(默认)时,点窗口的关闭按钮只是藏起窗口(`WindowCloseReason.WindowClosing` 且不是程序关的),`ShutdownMode` 改成 `OnExplicitShutdown`,本机 Agent 照常执行;
-  从托盘菜单、Dock 图标(`ActivationKind.Reopen`)、第二个实例的「回到前台」再打开;真正退出用托盘菜单的「退出」、⌘Q / Ctrl+Q 或命令面板的「退出 NextCoWork」(应用退出、系统关机这类关闭照常进行)。关掉托盘开关时窗口若藏着会立刻回来,关窗回到「退出应用」。
+- **关窗后继续运行**(D1 的好处终于能被用户用上):托盘开着(默认)时,点窗口的关闭按钮只是藏起窗口,`ShutdownMode` 改成 `OnExplicitShutdown`,本机 Agent 照常执行;
+  Windows / Linux 的自绘关闭按钮不直接调 `Close`(Avalonia 会把它标成程序化关闭),而是冒泡「用户请求关闭」意图,由 `NcwAttention` 接管:托盘开着 `Hide`,托盘关着先过运行中任务的退出确认再真正 `Close`;
+  平台自己的关闭路径(macOS 红绿灯、Alt+F4)仍由 `OnWindowClosing` 兜底,只拦 `WindowCloseReason.WindowClosing` 且不是程序关的请求,应用退出、系统关机照常进行。
+  从托盘菜单、Dock 图标(`ActivationKind.Reopen`)、第二个实例的「回到前台」再打开;真正退出用托盘菜单的「退出」、⌘Q / Ctrl+Q 或命令面板的「退出 NextCoWork」。关掉托盘开关时窗口若藏着会立刻回来,关窗回到「退出应用」。
 - **设置 · 本应用 · 通知**:三类系统通知、角标、托盘各一个开关(`UiPrefs.Attention`,缺省全开);做不到的平台如实写明。
 
-测试:`Ncw.Client.Tests/AttentionTests.cs`(规则、基线、去重、角标随开关、点通知打开会话)、`Ncw.UI.Tests/AttentionUiTests.cs`(文字、转发给宿主、通知设置页截图 `settings-notifications-*`)。
+测试:`Ncw.Client.Tests/AttentionTests.cs`(规则、基线、去重、角标随开关、点通知打开会话)、`Ncw.UI.Tests/AttentionUiTests.cs`(文字、转发给宿主、自绘关闭按钮在托盘开 / 关下的去向、程序化关闭不拦截、关闭原因矩阵、通知设置页截图 `settings-notifications-*`)。
 没有自动化的:真实的系统通知横幅与点击、Dock 角标、托盘菜单(都要图形会话和打包好的 .app)。
 真实启动冒烟(`NCW_MOCK=1` 跑 Debug 桌面程序)发现并修掉一处:macOS 的原生托盘在挂上时读提示文字,为 null 会抛,整个应用起不来;现在建托盘时先给提示文字,托盘起不来时退化成「没有托盘、关窗就退出」,不影响启动。
 
