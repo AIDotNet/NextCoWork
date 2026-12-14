@@ -153,6 +153,9 @@ public sealed class ClientStores
     /// <summary>各设备的设备设置镜像(<c>settings</c> 主题,member 起)。本应用作用域的设置是 <see cref="Prefs"/>,不在这里。</summary>
     public Store<SettingsMirror> Settings { get; } = new(SettingsMirror.Empty);
 
+    /// <summary>各设备全部项目设置的镜像(<c>settings.projects</c> 主题,全量权威,member 起)。输入框的项目默认档位也读这里。</summary>
+    public Store<ProjectSettingsMirror> ProjectSettings { get; } = new(ProjectSettingsMirror.Empty);
+
     /// <summary>各设备的定时任务与运行镜像(<c>schedules</c> 主题,全量权威)。</summary>
     public Store<SchedulesMirror> Schedules { get; } = new(SchedulesMirror.Empty);
 

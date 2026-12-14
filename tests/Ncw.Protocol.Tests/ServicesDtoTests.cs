@@ -18,6 +18,9 @@ public class ServicesDtoTests
         new SubagentSettingsDto(Pick("sonnet"), "auto", 4, 8), new ProxySettingsDto(true, "manual", "http", "127.0.0.1", 7890, true, "u", "localhost", true),
         new GatewaySettingsDto(false, false, 19836), new DataSettingsDto("/backups", "daily"), new PersonalizationSettingsDto("Ada", "engineer", "be brief"));
 
+    private static ProjectSettingsDto ProjectSettings() =>
+        new("ws1", "auto", Pick("sonnet"), "plan", "high", false, true, Pick("haiku"), "low");
+
     private static ScheduledTaskDto Task() => new(
         "t1", "morning", "summarize", "ws1", "sonnet", "p1", new ScheduleRuleDto("weekly", Time: "09:30", Weekdays: [1, 3, 5]), "Asia/Shanghai",
         new RepeatWindowDto(true, "11:00", 30), true, 1_700_000_000_000, 1_699_000_000_000, 1_699_500_000_000, "user", 0);
@@ -29,6 +32,7 @@ public class ServicesDtoTests
     [
         ("settings.state", new DeviceSettingsState(7, Settings())),
         ("settings.update", new SettingsUpdateParams(new DeviceSettingsPatchDto(MaxOutputTokens: 9000, Gateway: new GatewaySettingsPatchDto(Enabled: true), Data: new DataSettingsPatchDto(BackupDirectory: "/b")))),
+        ("settings.projects", new ProjectSettingsTopicState(4, [ProjectSettings()])),
         ("usage.summary", new UsageSummaryDto(10, 9, 1, 1000, 500, 100, 50, 0, 20, 1, 1500, 0.1, 800.5, 120.5, 7, 1, [new UsageCostTotalDto("USD", 12345)])),
         ("usage.attempts", new UsageAttemptsResult([Attempt()])),
         ("schedules.task", Task()),
@@ -56,6 +60,7 @@ public class ServicesDtoTests
     {
         DeviceSettingsState v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<DeviceSettingsState>()),
         SettingsUpdateParams v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<SettingsUpdateParams>()),
+        ProjectSettingsTopicState v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<ProjectSettingsTopicState>()),
         UsageSummaryDto v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<UsageSummaryDto>()),
         UsageAttemptsResult v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<UsageAttemptsResult>()),
         ScheduledTaskDto v => FrameCodec.EncodePayload(v, PayloadShapes.GetShape<ScheduledTaskDto>()),
@@ -80,6 +85,7 @@ public class ServicesDtoTests
     {
         DeviceSettingsState => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<DeviceSettingsState>())),
         SettingsUpdateParams => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<SettingsUpdateParams>())),
+        ProjectSettingsTopicState => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<ProjectSettingsTopicState>())),
         UsageSummaryDto => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<UsageSummaryDto>())),
         UsageAttemptsResult => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<UsageAttemptsResult>())),
         ScheduledTaskDto => Encode(FrameCodec.DecodePayload(bytes, PayloadShapes.GetShape<ScheduledTaskDto>())),

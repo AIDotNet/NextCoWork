@@ -45,6 +45,9 @@ public sealed class ProjectSettingsService(WorkspaceRepository workspaces)
     /// <summary>项目不存在(或属于别的作用域)返回 null。</summary>
     public ProjectSettings? Get(string workspaceId) => workspaces.Get(workspaceId) is { } w ? Read(w) : null;
 
+    /// <summary>当前作用域下全部项目设置(项目设置主题的全量真源)。</summary>
+    public IReadOnlyList<ProjectSettings> List() => [.. workspaces.List().Select(Read)];
+
     /// <summary>改项目设置;项目不存在返回 null。不合法抛 <see cref="SettingsException"/>。</summary>
     public ProjectSettings? Update(string workspaceId, ProjectSettingsPatch patch)
     {

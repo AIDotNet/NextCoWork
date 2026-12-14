@@ -566,7 +566,7 @@
               <!-- 上下文占用环 -->
               <ui:PlainButton x:Name="ContextMeter" Classes="tool" Height="28" Padding="6,0" Click="OnContextClick"
                               IsVisible="{Binding HasContext}" Tag="{Binding Context}"
-                              AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsage}">
+                              AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsageHint}">
                 <StackPanel Orientation="Horizontal" Spacing="5">
                   <Panel Width="15" Height="15" VerticalAlignment="Center">
                     <Ellipse StrokeThickness="2" Stroke="{arc:ArcDesignTokenResource BorderStrong}" />
@@ -609,7 +609,7 @@
       <Grid x:Name="FooterCaption" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="4,-1,4,0" MinHeight="16">
         <ui:PlainButton Grid.Column="0" Classes="footerMetric" HorizontalAlignment="Left" VerticalAlignment="Center"
                         IsVisible="{Binding HasContext}" Click="OnContextClick"
-                        AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsage}">
+                        AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsageHint}">
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <lucide:LucideIcon Kind="Zap" Size="10.5" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
             <TextBlock Classes="mono" FontSize="10.5" Text="{Binding ContextSummaryText}" VerticalAlignment="Center" />

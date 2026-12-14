@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Ncw.Core.Domain;
 using Ncw.Protocol.Methods;
 
 namespace Ncw.Client.Stores;
@@ -17,6 +18,25 @@ public sealed record SettingsMirror(ImmutableDictionary<string, DeviceSettingsMi
     public static readonly SettingsMirror Empty = new(ImmutableDictionary<string, DeviceSettingsMirror>.Empty);
 
     public DeviceSettingsMirror Of(string deviceId) => Devices.GetValueOrDefault(deviceId) ?? DeviceSettingsMirror.Unknown;
+}
+
+/// <summary>
+/// 一台设备上全部项目设置的镜像(<c>settings.projects</c> 主题,全量权威)。真源在设备的工作区 JSON;输入框等运行视图读同一份(规则 1,key 带 deviceId + workspaceId)。
+/// </summary>
+public sealed record DeviceProjectSettings(bool Known, long Rev, ImmutableDictionary<string, ProjectSettingsDto> Projects)
+{
+    public static readonly DeviceProjectSettings Unknown = new(false, 0, ImmutableDictionary<string, ProjectSettingsDto>.Empty);
+
+    public ProjectSettingsDto? Of(string workspaceId) => Projects.GetValueOrDefault(workspaceId);
+}
+
+public sealed record ProjectSettingsMirror(ImmutableDictionary<string, DeviceProjectSettings> Devices)
+{
+    public static readonly ProjectSettingsMirror Empty = new(ImmutableDictionary<string, DeviceProjectSettings>.Empty);
+
+    public DeviceProjectSettings Of(string deviceId) => Devices.GetValueOrDefault(deviceId) ?? DeviceProjectSettings.Unknown;
+
+    public ProjectSettingsDto? Of(ProjectRef project) => Of(project.DeviceId).Of(project.WorkspaceId);
 }
 
 /// <summary>
@@ -57,6 +77,26 @@ public static class ServicesReducer
     }
 
     public static SettingsMirror MarkSettingsUnknown(SettingsMirror mirror, string deviceId) =>
+        mirror.Devices.TryGetValue(deviceId, out var current) && current.Known
+            ? mirror with { Devices = mirror.Devices.SetItem(deviceId, current with { Known = false }) }
+            : mirror;
+
+    public static ProjectSettingsMirror ApplyProjectSettings(ProjectSettingsMirror mirror, string deviceId, ProjectSettingsTopicState state)
+    {
+        var current = mirror.Of(deviceId);
+        if (current.Known && state.Rev < current.Rev)
+        {
+            return mirror;
+        }
+
+        return mirror with
+        {
+            Devices = mirror.Devices.SetItem(deviceId,
+                new DeviceProjectSettings(true, state.Rev, state.Projects.ToImmutableDictionary(static p => p.WorkspaceId, static p => p, StringComparer.Ordinal))),
+        };
+    }
+
+    public static ProjectSettingsMirror MarkProjectSettingsUnknown(ProjectSettingsMirror mirror, string deviceId) =>
         mirror.Devices.TryGetValue(deviceId, out var current) && current.Known
             ? mirror with { Devices = mirror.Devices.SetItem(deviceId, current with { Known = false }) }
             : mirror;

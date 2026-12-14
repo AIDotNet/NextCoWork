@@ -10,6 +10,9 @@ public static partial class Capabilities
     /// <summary>设备支持配置图片、视频和音频生成工具,含设置中的可选媒体模型字段。</summary>
     public const string SettingsMedia = "settings.media";
 
+    /// <summary>设备支持 <c>settings.projects</c> 全量项目设置主题(后加的能力,老设备不报:控制端退回「无项目默认值镜像」)。</summary>
+    public const string SettingsProjects = "settings.projects";
+
     /// <summary>用量统计:<c>usage.*</c>(只读,viewer 起)。</summary>
     public const string Usage = "usage";
 

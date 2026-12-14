@@ -32,12 +32,29 @@ public class ComposerModelTests
             return Task.FromResult(true);
         }
 
-        public Task<SendResult> SendAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default) =>
-            Task.FromResult(new SendResult(SendOutcome.Started));
+        public List<SendOptionsDto> SentOptions { get; } = [];
 
-        public Task<bool> EnqueueAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default) => Task.FromResult(true);
+        public List<SendOptionsDto> EnqueuedOptions { get; } = [];
 
-        public Task<bool> SteerAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default) => Task.FromResult(true);
+        public List<SendOptionsDto> SteeredOptions { get; } = [];
+
+        public Task<SendResult> SendAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default)
+        {
+            SentOptions.Add(options);
+            return Task.FromResult(new SendResult(SendOutcome.Started));
+        }
+
+        public Task<bool> EnqueueAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default)
+        {
+            EnqueuedOptions.Add(options);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> SteerAsync(SessionRef session, string text, SendOptionsDto options, CancellationToken ct = default)
+        {
+            SteeredOptions.Add(options);
+            return Task.FromResult(true);
+        }
 
         public Task<bool> AbortAsync(RunRef run, CancellationToken ct = default) => Task.FromResult(true);
 
@@ -59,8 +76,8 @@ public class ComposerModelTests
     private static SessionDto Meta(SessionRef session, string model = "", string? provider = null, string permission = "ask") =>
         new(session.SessionId, "ws", null, "user", "t", null, model, provider, "code", "auto", false, false, 1, 2, permission);
 
-    private static void Show(ComposerViewModel composer, SessionRef session, SessionDto meta, string role = "owner", string? activeRunId = null) =>
-        composer.Update(session, meta, null, activeRunId, activeRunId is null ? SessionActivity.Idle : SessionActivity.Running, DeviceConnection.Connected, role, Options);
+    private static void Show(ComposerViewModel composer, SessionRef session, SessionDto meta, string role = "owner", string? activeRunId = null, bool projectMaxContext = false) =>
+        composer.Update(session, meta, null, activeRunId, activeRunId is null ? SessionActivity.Idle : SessionActivity.Running, DeviceConnection.Connected, role, Options, projectMaxContext);
 
     [Fact]
     public async Task Picking_a_model_remembers_it_on_the_session_and_as_the_project_default_for_an_owner()
@@ -173,6 +190,73 @@ public class ComposerModelTests
         await composer.WhenPermissionSaved;
 
         Assert.Equal([(B, "auto", null, null)], commands.PermissionWrites);
+    }
+
+    [Fact]
+    public async Task Manual_send_freezes_the_projects_max_context_default_into_the_options()
+    {
+        var commands = new Commands();
+        var composer = new ComposerViewModel(commands);
+        Show(composer, A, Meta(A, "haiku", "anthropic"), projectMaxContext: true);
+
+        composer.Draft = "hello";
+        await composer.SendCommand.ExecuteAsync(null);
+
+        Assert.True(Assert.Single(commands.SentOptions).MaxContext);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Queueing_and_steering_freeze_the_projects_max_context_default_per_message(bool maxContext)
+    {
+        var commands = new Commands();
+        var composer = new ComposerViewModel(commands);
+        Show(composer, A, Meta(A, "haiku", "anthropic"), activeRunId: "run-1", projectMaxContext: maxContext);
+
+        composer.Draft = "later";
+        await composer.EnqueueCommand.ExecuteAsync(null);
+        composer.Draft = "now";
+        await composer.SteerCommand.ExecuteAsync(null);
+
+        Assert.Equal(maxContext, Assert.Single(commands.EnqueuedOptions).MaxContext);
+        Assert.Equal(maxContext, Assert.Single(commands.SteeredOptions).MaxContext);
+    }
+
+    [Fact]
+    public async Task Queued_messages_keep_the_max_context_they_were_enqueued_with_when_the_project_default_changes()
+    {
+        var commands = new Commands();
+        var composer = new ComposerViewModel(commands);
+        Show(composer, A, Meta(A, "haiku", "anthropic"), activeRunId: "run-1", projectMaxContext: true);
+        composer.Draft = "first";
+        await composer.EnqueueCommand.ExecuteAsync(null);
+
+        Show(composer, A, Meta(A, "haiku", "anthropic"), activeRunId: "run-1", projectMaxContext: false);
+        composer.Draft = "second";
+        await composer.EnqueueCommand.ExecuteAsync(null);
+
+        Assert.Equal([true, false], commands.EnqueuedOptions.Select(o => o.MaxContext));
+    }
+
+    [Fact]
+    public void Max_context_defaults_to_false_when_the_project_setting_is_missing_or_off()
+    {
+        var composer = new ComposerViewModel(new Commands());
+        Show(composer, A, Meta(A, "haiku", "anthropic"));
+        Assert.False(composer.Options().MaxContext);
+
+        Show(composer, A, Meta(A, "haiku", "anthropic"), projectMaxContext: false);
+        Assert.False(composer.Options().MaxContext);
+    }
+
+    [Fact]
+    public void Context_summary_uses_the_same_effective_window_the_agent_used_for_compaction()
+    {
+        var composer = new ComposerViewModel(new Commands());
+        composer.UpdateContext(new ContextUsageEventDto(185_000, ContextWindows.LongContextThreshold, true, []));
+
+        Assert.Equal("68% · 185K / 272K", composer.ContextSummaryText);
     }
 
     [Fact]

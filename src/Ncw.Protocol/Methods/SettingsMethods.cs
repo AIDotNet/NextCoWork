@@ -144,6 +144,9 @@ public sealed record ProjectSettingsDto(
 
 public sealed record ProjectSettingsRefParams(string WorkspaceId);
 
+/// <summary><c>settings.projects</c> 主题的状态,同时是 <c>settings.projects.changed</c> 的数据(首帧与事件同一个类型,AGENTS.md §3 规则 5)。<see cref="Rev"/> 单调,控制端只收不更旧的。</summary>
+public sealed record ProjectSettingsTopicState(long Rev, ProjectSettingsDto[] Projects);
+
 /// <summary>项目设置补丁:字段缺省 = 不改。<see cref="ClearCompactModel"/> / <see cref="ClearCompactThinking"/> 为真 = 改回跟随全局(写 null)。</summary>
 public sealed record ProjectSettingsPatchDto(
     string WorkspaceId,
@@ -165,6 +168,9 @@ public static class SettingsEvents
 {
     /// <summary>设置变了(数据是新的 <see cref="DeviceSettingsState"/>,全量)。</summary>
     public const string Changed = "settings.changed";
+
+    /// <summary>项目设置变了(数据是新的 <see cref="ProjectSettingsTopicState"/>,全量)。</summary>
+    public const string ProjectsChanged = "settings.projects.changed";
 }
 
 /// <summary>设置方法表(能力 <see cref="Capabilities.Settings"/>,承载 本机 + 远程):读取 member 起,写入 owner。</summary>
@@ -190,6 +196,9 @@ public static class SettingsMethods
     /// <summary>设备设置(快照和 <see cref="SettingsEvents.Changed"/> 同一个类型)。member 起(不含任何凭据)。</summary>
     public static readonly TopicDef<DeviceSettingsState> Topic = new("settings", PayloadShapes.GetShape<DeviceSettingsState>(), Role.Member);
 
+    /// <summary>全部项目设置(快照和 <see cref="SettingsEvents.ProjectsChanged"/> 同一个类型)。member 起;输入框等运行视图读这份镜像。</summary>
+    public static readonly TopicDef<ProjectSettingsTopicState> ProjectsTopic = new("settings.projects", PayloadShapes.GetShape<ProjectSettingsTopicState>(), Role.Member);
+
     public static readonly IReadOnlyList<MethodDef> All = [Get, Update, ProjectGet, ProjectUpdate, ProxySetPassword];
 }
 
@@ -204,6 +213,7 @@ public static class SettingsMethods
 [GenerateShapeFor<DeviceSettingsPatchDto>]
 [GenerateShapeFor<SettingsUpdateParams>]
 [GenerateShapeFor<ProjectSettingsDto>]
+[GenerateShapeFor<ProjectSettingsTopicState>]
 [GenerateShapeFor<ProjectSettingsRefParams>]
 [GenerateShapeFor<ProjectSettingsPatchDto>]
 [GenerateShapeFor<ProxyPasswordParams>]
