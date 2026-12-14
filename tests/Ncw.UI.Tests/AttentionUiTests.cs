@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -41,6 +43,19 @@ public class AttentionUiTests
         public void Click(string key) => Activated?.Invoke(key);
     }
 
+    private sealed class FakeTray(Action activate) : INativeTray
+    {
+        public Action Activate { get; } = activate;
+
+        public void SetToolTip(string text)
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     private static void Dispatch()
     {
         for (var i = 0; i < 3; i++)
@@ -48,6 +63,20 @@ public class AttentionUiTests
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         }
+    }
+
+    private static void ClickCaptionClose(Window window)
+    {
+        var captions = window.GetVisualDescendants().OfType<CaptionButtons>().Single();
+        var closeName = NcwTexts.Get(NcwTextKind.Close);
+        var close = captions.GetVisualDescendants().OfType<NcwButton>()
+            .Single(b => b.GetValue(Avalonia.Automation.AutomationProperties.NameProperty) as string == closeName);
+        var center = close.TranslatePoint(new Avalonia.Point(close.Bounds.Width / 2, close.Bounds.Height / 2), window)
+                     ?? throw new InvalidOperationException("close button is not in the window");
+        window.MouseMove(center);
+        window.MouseDown(center, Avalonia.Input.MouseButton.Left);
+        window.MouseUp(center, Avalonia.Input.MouseButton.Left);
+        Dispatch();
     }
 
     [AvaloniaFact]
@@ -87,6 +116,120 @@ public class AttentionUiTests
         window.Close();
         Dispatch();
         Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Custom_caption_close_only_hides_when_the_tray_is_on_and_the_tray_can_bring_the_window_back()
+    {
+        var vm = new ShellViewModel(MockWorkspace.Create(Now));
+        var window = new Window { Width = 1200, Height = 800, Content = new DesktopShell { DataContext = vm, Chrome = new WindowChrome(0, true) } };
+        window.Show();
+        Dispatch();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        FakeTray? tray = null;
+        using var attention = new NcwAttention(vm, window, desktop, native: null, (_, _, activate) => tray = new FakeTray(activate));
+        var closed = false;
+        var quitPrompted = false;
+        window.Closed += (_, _) => closed = true;
+        attention.ConfirmQuitAsync = _ =>
+        {
+            quitPrompted = true;
+            return Task.FromResult(false);
+        };
+        attention.SetSummary(new AttentionSummary(0, 1, false));
+
+        Assert.True(attention.HasTray);
+        ClickCaptionClose(window);
+
+        Assert.False(closed);
+        Assert.False(window.IsVisible);
+        Assert.False(quitPrompted);
+
+        tray!.Activate();
+        Dispatch();
+        Assert.True(window.IsVisible);
+        Assert.False(closed);
+    }
+
+    [AvaloniaFact]
+    public void Custom_caption_close_really_closes_when_the_tray_is_off()
+    {
+        var vm = new ShellViewModel(new Ncw.Client.Stores.ClientStores());
+        vm.Stores.Prefs.Update(p => p with { Attention = p.AttentionOrDefault with { Tray = false } });
+        var window = new Window { Width = 1200, Height = 800, Content = new DesktopShell { DataContext = vm, Chrome = new WindowChrome(0, true) } };
+        window.Show();
+        Dispatch();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        using var attention = new NcwAttention(vm, window, desktop, native: null, (_, _, activate) => new FakeTray(activate));
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        Assert.False(attention.HasTray);
+        ClickCaptionClose(window);
+
+        Assert.True(closed);
+        Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Programmatic_close_is_not_intercepted_when_the_tray_is_on()
+    {
+        var vm = new ShellViewModel(MockWorkspace.Create(Now));
+        var window = new Window { Width = 1200, Height = 800, Content = new DesktopShell { DataContext = vm, Chrome = new WindowChrome(0, true) } };
+        window.Show();
+        Dispatch();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        using var attention = new NcwAttention(vm, window, desktop, native: null, (_, _, activate) => new FakeTray(activate));
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+
+        Assert.True(attention.HasTray);
+        window.Close();
+        Dispatch();
+
+        Assert.True(closed);
+        Assert.False(window.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void Custom_caption_close_without_the_tray_is_intercepted_by_the_running_task_quit_confirmation()
+    {
+        var vm = new ShellViewModel(MockWorkspace.Create(Now));
+        vm.Stores.Prefs.Update(p => p with { Attention = p.AttentionOrDefault with { Tray = false } });
+        var window = new Window { Width = 1200, Height = 800, Content = new DesktopShell { DataContext = vm, Chrome = new WindowChrome(0, true) } };
+        window.Show();
+        Dispatch();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        using var attention = new NcwAttention(vm, window, desktop, native: null, (_, _, activate) => new FakeTray(activate));
+        var closed = false;
+        var prompted = 0;
+        window.Closed += (_, _) => closed = true;
+        attention.ConfirmQuitAsync = count =>
+        {
+            prompted++;
+            return Task.FromResult(false);
+        };
+        attention.SetSummary(new AttentionSummary(0, 1, false));
+
+        ClickCaptionClose(window);
+        Dispatch();
+
+        Assert.Equal(1, prompted);
+        Assert.False(closed);
+        Assert.True(window.IsVisible);
+    }
+
+    [Theory]
+    [InlineData(true, WindowCloseReason.WindowClosing, false, true)]
+    [InlineData(true, WindowCloseReason.WindowClosing, true, false)]
+    [InlineData(true, WindowCloseReason.ApplicationShutdown, false, false)]
+    [InlineData(true, WindowCloseReason.OSShutdown, false, false)]
+    [InlineData(true, WindowCloseReason.OwnerWindowClosing, false, false)]
+    [InlineData(true, WindowCloseReason.Undefined, false, false)]
+    [InlineData(false, WindowCloseReason.WindowClosing, false, false)]
+    public void Platform_close_fallback_hides_only_for_a_nonprogrammatic_window_close(bool tray, WindowCloseReason reason, bool programmatic, bool expected)
+    {
+        Assert.Equal(expected, NcwAttention.ShouldHideOnSystemClose(tray, reason, programmatic));
     }
 
     [AvaloniaFact]
