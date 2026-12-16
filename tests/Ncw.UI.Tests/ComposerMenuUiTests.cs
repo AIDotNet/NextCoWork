@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Ncw.Client.Actions;
 using Ncw.Client.Stores;
@@ -78,7 +79,7 @@ public class ComposerMenuUiTests
     }
 
     [AvaloniaFact]
-    public void Model_picker_hides_disabled_providers_and_toggles_provider_collapse()
+    public void Model_picker_hides_disabled_providers_and_switches_provider_tabs()
     {
         var vm = new ComposerViewModel(new StubCommands());
         var options = new[]
@@ -109,18 +110,28 @@ public class ComposerMenuUiTests
         window.Show();
         Dispatch();
 
-        // 供应商多且模型多时:当前选中模型所在供应商展开,其他默认折叠
-        Assert.False(view.IsProviderCollapsed("p1"));
-        Assert.True(view.IsProviderCollapsed("p2"));
-
-        // 点击 p2 组头后展开,再点一次折叠
+        // 引擎弹层(Octopus EnginePicker):每个启用的供应商一个图标页签,默认停在当前模型的供应商,只列这个供应商的模型
+        var tabs = view.FindControl<StackPanel>("ProviderTabStrip")!;
+        Assert.Equal(["p1", "p2", "p3", "p4"], tabs.Children.OfType<PlainButton>().Select(b => b.Tag));
+        Assert.Equal("p1", view.ActiveProviderTab);
         var panel = view.FindControl<StackPanel>("ModelListPanel")!;
-        var p2Header = panel.GetVisualDescendants().OfType<PlainButton>().Single(b => Equals(b.Tag, "p2"));
-        p2Header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.False(view.IsProviderCollapsed("p2"));
+        IEnumerable<string> Listed() => panel.GetLogicalDescendants().OfType<PlainButton>().Where(b => b.Classes.Contains("modelRow"))
+            .Select(b => Assert.IsType<ModelChoice>(b.Tag).ProviderId).Distinct();
+        Assert.Equal(["p1"], Listed());
 
-        p2Header.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.True(view.IsProviderCollapsed("p2"));
+        // 点 p2 页签:切到 p2 的模型
+        var p2Tab = tabs.Children.OfType<PlainButton>().Single(b => Equals(b.Tag, "p2"));
+        p2Tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("p2", view.ActiveProviderTab);
+        // 页签行会重建:重新取一次按钮
+        Assert.Contains("selected", tabs.Children.OfType<PlainButton>().Single(b => Equals(b.Tag, "p2")).Classes);
+        Assert.Equal(["p2"], Listed());
+
+        // 收藏页签:没有收藏时给出提示
+        view.FindControl<PlainButton>("FavoritesTab")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(view.IsFavoritesMode);
+        Assert.Empty(Listed());
+        Assert.True(view.FindControl<TextBlock>("ModelNoMatchText")!.IsVisible);
 
         window.Close();
         Dispatch();
@@ -146,7 +157,8 @@ public class ComposerMenuUiTests
             var card = view.FindControl<Border>("Card")!;
             Assert.Equal(borderFades, card.Transitions?.OfType<Avalonia.Animation.BrushTransition>().Any(t => t.Property == Border.BorderBrushProperty) ?? false);
 
-            var chip = view.FindControl<PlainButton>("PermissionButton")!;
+            // 工具行的胶囊按钮(附件触发器,Octopus composerChip)
+            var chip = view.GetLogicalDescendants().OfType<PlainButton>().First(b => b.Classes.Contains("tool"));
             Assert.Equal(chipScales, chip.Transitions?.OfType<Avalonia.Animation.TransformOperationsTransition>().Any() ?? false);
             // 带上了 PlainButton 悬停底色的那条,没被盖掉
             if (chipScales)

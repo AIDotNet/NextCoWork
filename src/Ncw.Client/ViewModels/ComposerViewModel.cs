@@ -1235,6 +1235,12 @@ public sealed partial class ComposerViewModel : ObservableObject
     [RelayCommand]
     private void OpenProviderSettings() => ProviderSettingsRequested?.Invoke();
 
+    /// <summary>输入框页脚的齿轮:打开设置(由外壳走 <c>AppCommand.OpenSettings</c> 那一个入口)。</summary>
+    public event Action? SettingsRequested;
+
+    [RelayCommand]
+    private void OpenSettings() => SettingsRequested?.Invoke();
+
     [RelayCommand]
     private async Task StopAsync()
     {

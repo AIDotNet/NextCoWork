@@ -390,11 +390,12 @@ public class ConversationScreenshotTests
 
         var composer = window.GetVisualDescendants().OfType<ComposerView>().First(c => c.IsEffectivelyVisible);
 
-        // 模型弹层(没打开时按钮模板还没应用,所以认按钮的 Tag):组头 = 供应商,组下面是这个供应商的模型,当前模型是选中的那一个。
-        // 夹具里的 My Gateway 是停用供应商,它的模型不出现(#204);多供应商分组与折叠见 ComposerMenuUiTests
+        // 引擎弹层(没打开时按钮模板还没应用,所以认按钮的 Tag):页签 = 供应商,列表是当前页签供应商的模型,当前模型是选中的那一个。
+        // 夹具里的 My Gateway 是停用供应商,它没有页签、模型也不出现(#204);多供应商页签切换见 ComposerMenuUiTests
+        var tabs = composer.FindControl<StackPanel>("ProviderTabStrip")!;
+        Assert.Equal(["anthropic"], tabs.Children.OfType<Ncw.UI.Controls.PlainButton>().Select(b => b.Tag));
         var modelList = composer.FindControl<StackPanel>("ModelListPanel")!;
         var buttons = modelList.GetLogicalDescendants().OfType<Ncw.UI.Controls.PlainButton>().ToList();
-        Assert.Equal(["anthropic"], buttons.Where(b => b.Classes.Contains("modelGroupHeader")).Select(b => b.Tag));
         var entries = buttons.Where(b => b.Classes.Contains("modelRow")).Select(b => Assert.IsType<ModelChoice>(b.Tag)).ToList();
         Assert.Equal(["Claude Opus 5.5", "Claude Haiku 5"], entries.Select(e => e.DisplayName));
         Assert.StartsWith("200K", entries[0].WindowText);
@@ -406,7 +407,8 @@ public class ConversationScreenshotTests
         Assert.DoesNotContain("perm-ask", permission.Classes);
         Assert.Equal(TKCode.Arc.Icons.Lucide.LucideIconKind.ShieldAlert, composer.FindControl<TKCode.Arc.Icons.Lucide.LucideIcon>("PermissionIcon")!.Kind);
 
-        // 上下文占用:84K / 200K = 42%,只在输入框里显示
+        // 上下文占用:84K / 200K = 42%,只在输入框页脚显示;完全访问时引擎胶囊上露出警示图标
+        Assert.True(composer.FindControl<TKCode.Arc.Icons.Lucide.LucideIcon>("CapsulePermissionIcon")!.IsVisible);
         Assert.Equal(42, vm.Conversation.ContextPercent);
         Assert.True(composer.FindControl<Ncw.UI.Controls.PlainButton>("ContextMeter")!.IsEffectivelyVisible);
 
@@ -539,6 +541,62 @@ public class ConversationScreenshotTests
         Assert.False(cards[0].IsHighlighted);
         Assert.True(cards[1].IsHighlighted);
         Snapshot(window, "approvals", width, dark);
+    }
+
+    /// <summary>处理完的审批 / 提问留下摘要行(03 §13.12):紧跟在发起它的工具调用后面,卡片本身已经不在。</summary>
+    internal static ClientStores ResolvedInteractions()
+    {
+        var stores = Base("s-ncw-1");
+        Session(stores, "s-ncw-1",
+        [
+            User("u1", "清理构建产物并重新发布。"),
+            Assistant("a1", 3,
+                Text("需要运行几个命令,先确认一下。"),
+                Call("c1", "Bash", "{\"command\":\"rm -rf out/ && dotnet publish -c Release\"}"),
+                Call("c2", "Bash", "{\"command\":\"git push --force\"}"),
+                Call("q1", ConversationReducer.AskUserToolName, "{}")),
+            ToolResults("r1", 2,
+                Result("c1", "Publish succeeded."),
+                Result("c2", "Denied by user", isError: true),
+                Result("q1", "osx-arm64, linux-x64")),
+            Assistant("a2", 1, Text("已经发布到 osx-arm64 与 linux-x64。")),
+        ]);
+        var ask = new AskUserInteractionDto
+        {
+            Id = "i3", RunId = "run-1", CreatedAt = Ms(Now.AddSeconds(-20)), Version = 13,
+            Questions = [new AskUserQuestionDto("发布目标", "要发布到哪个平台?", [new AskUserOptionDto("osx-arm64"), new AskUserOptionDto("linux-x64")], true, true)],
+        };
+        Run(stores, "run-1", "s-ncw-1", v => v with
+        {
+            Phase = RunPhase.Done,
+            Interactions = v.Interactions
+                .Add("i1", new RunInteraction(Approval("i1", "run-1", "c1", "Bash", "{}", LocalEnv, dangerous: true), "c1",
+                    new ResolutionDto("i1", "run-1", "tool_permission", 12, "answered", "desktop", Ms(Now.AddSeconds(-25)), 2), new ToolPermissionResponseDto(PermissionChoices.AllowAlways, "project")))
+                .Add("i2", new RunInteraction(Approval("i2", "run-1", "c2", "Bash", "{}", LocalEnv), "c2",
+                    new ResolutionDto("i2", "run-1", "tool_permission", 12, "answered", "desktop", Ms(Now.AddSeconds(-22)), 3), new ToolPermissionResponseDto(PermissionChoices.Deny, Reason: "不要强推主分支")))
+                .Add("i3", new RunInteraction(ask, "q1",
+                    new ResolutionDto("i3", "run-1", "ask_user", 13, "answered", "desktop", Ms(Now.AddSeconds(-15)), 4), new AskUserResponseDto([new AskUserAnswerDto(["osx-arm64", "linux-x64"])]))),
+        });
+        return stores;
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Matrix))]
+    public void Resolved_interactions_leave_a_one_line_summary_after_their_tool_call(int width, bool dark)
+    {
+        var (window, _, vm) = Render(ResolvedInteractions(), width, dark);
+
+        Assert.Empty(vm.Conversation.Rows.OfType<InteractionRowViewModel>());
+        var summaries = vm.Conversation.Rows.OfType<InteractionSummaryRowViewModel>().ToList();
+        Assert.Equal([ResolvedOutcome.AllowedAlways, ResolvedOutcome.Denied, ResolvedOutcome.Answered], summaries.Select(s => s.Outcome));
+        Assert.Equal((true, false), (summaries[0].IsPositive, summaries[0].IsNegative));
+        Assert.True(summaries[1].IsNegative);
+        Assert.Equal("osx-arm64, linux-x64", summaries[2].Detail);
+
+        var texts = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("已始终允许 · 本项目", texts);
+        Assert.Contains("不要强推主分支", texts);
+        Snapshot(window, "approvals-resolved", width, dark);
     }
 
     [AvaloniaTheory]

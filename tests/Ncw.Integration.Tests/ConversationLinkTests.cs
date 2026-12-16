@@ -365,6 +365,13 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         await WaitUntil(() => a.State.InteractionsOf(run.DeviceId).Pending.IsEmpty, "A's interactions cleared");
         Assert.False(a.Workspace.ActivityOf(project).Unknown);
         Assert.Equal(0, a.Workspace.ActivityOf(project).RunningRuns);
+
+        // 断线期间别人批准的审批:续传补上 interaction_request / interaction_resolved,A 的转录在那次写文件后面留下「已允许」摘要(03 §13.12)
+        await WaitUntil(() => a.State.Runs[run].Interactions.Values.Any(i => i.Resolution is not null), "A's run mirror has the resolution");
+        var rows = TranscriptBuilder.Build(a.State, session, null, DateTimeOffset.UtcNow);
+        var summary = Assert.Single(rows.OfType<InteractionSummaryRow>());
+        Assert.Equal(ResolvedOutcome.Allowed, summary.Outcome);
+        Assert.IsType<ToolRow>(rows[rows.IndexOf(summary) - 1]);
     }
 
     [Fact]

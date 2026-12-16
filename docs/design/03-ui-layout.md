@@ -640,7 +640,7 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 | 位置 | 做法 |
 |---|---|
 | 对话 · 新追加的消息 / 工具卡 / 审批卡片 | `Arrive`:淡入 + 6 px 上移(§9.2.2 的规则) |
-| 审批被处理后的「收起」 | 卡片从转录里消失(行已经不在集合里,虚拟化列表没法为已删除的行做退出动画);「回答没成功」的提示行是带高度的展开 / 收起。**没做**消失行的退出动画 |
+| 审批被处理后的「收起」 | 2026-12 起由 `NcwTranscriptPanel` 的「离场行」做退场:淡出 + 占位高度收到 0(§13.11);「回答没成功」的提示行是带高度的展开 / 收起 |
 | 设置覆盖层 / 首次启动页 / 数据页 | `IsPresent` + `PresenceKind=Fade`:淡入,退出先淡出再隐藏(整窗覆盖层不做位移,否则会露出边) |
 | 账户状态条 | `IsPresent`(上移 + 淡入;退出淡出) |
 | 各页签内容(检查器的文件 / Git / 审查 / 终端 / 上下文 / 历史 / 子代理、工作区内容、定时任务页、加载中 / 空状态) | `ShowMotion=Fade`:每次从隐藏变可见淡入(首次挂载不播) |
@@ -694,7 +694,7 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 
 ### 9.7 没做的
 
-- 审批卡片被处理后、转录里被删掉的行的退出动画(虚拟化列表里对已不在集合里的行做退出,要保留它的容器,代价和风险都大于收益)。
+- ~~审批卡片被处理后、转录里被删掉的行的退出动画~~:2026-12 已做,范围收窄到审批 / 提问卡与用户确认删除的行,见 §13.11。
 - 待办 / 目标条 / 提示的**高度**动画(底部区域变高会让转录视口逐帧变化;现在只有淡入 + 上移)。
 - 设置侧栏导航 220 → 56 的收窄动画(随窗口宽度走)。
 - 手机的「设置分区折叠」(手机设置是导航栈,没有可折叠分区)。
@@ -1109,7 +1109,7 @@ Avalonia 12.1.5 的 `NativeControlHost.GetAbsoluteBounds()` 按控件的**完整
 
 Octopus 的「时间线块流」(`Octopus` 设计 21)是为了解决它自己 `AssistantTurnItem` 固定三槽位导致的乱序(正文被抽走、审批卡外置、思考被拍平)。本分支的转录从有序消息派生成**平铺的行**(§6),每行有稳定 key,
 不存在三槽位:正文、工具、审批卡本来就按消息顺序排。所以不引入 `Block` 层,不改协议、不改 `Ncw.Core` 的消息模型。
-唯一的数据变更是 `ToolRunGroupRow` 新增 `Recent`(§13.3),给实时 ticker 用。
+数据变更只有客户端的派生层:`ToolRunGroupRow` 新增 `Recent`(§13.3),给实时 ticker 用;`RunView.Interactions` 与 `InteractionSummaryRow`(§13.12),给审批 / 提问处理后的摘要行用(折的是 Run 事件流里本来就有的事件,协议与 `Ncw.Core` 不变)。
 
 ### 13.2 采用与不采用
 
@@ -1120,7 +1120,7 @@ Octopus 的「时间线块流」(`Octopus` 设计 21)是为了解决它自己 `A
 | 思考块(`ThinkingRow` / `NcwThinkingView`) | 折叠态流式预览换 `NcwTickerText`(拉伸 `*` 列,换行上滚 + 流式尾巴展开 + 扫光);展开正文 `NcwThinkingView` 限高 `220`、1.5px 左边框、字号 `TypeXS`、行高 `18`、`TextSecondary` | `TranscriptList`、`NcwThinkingView` |
 | 实时状态条(转圈 11 + 扫光文字,`SurfaceMuted`、圆角 6、内边距 8,4) | 采用,取代助手行底部的「生成中……」圆点(不画耗时,见 §13.6) | `AssistantRowViewModel` 模板 |
 | 错误提示:2px 左边框(`Danger`)的条带,不画卡片;压缩边界保留现有的分隔线(已经是纯文字);Octopus 的「停止原因」提示这里没有对应的行,不做 | 采用(错误);其余不改 | `ErrorRow` 模板、`NcwStyles` 的 `Border.strip` |
-| 审批 / 提问 / 计划 / 目标提案:左边 2px 条带,工具审批 `Warning`、其余 `AccentStrong`,从收件箱定位过来时换 `Accent` 加 `AccentSubtle` 淡底;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认和预览(预览里的 diff 行同 `ToolCard` 用 `SuccessSubtle` / `DangerSubtle`) | 采用条带(解决后渐隐见 §13.6,不做) | `InteractionCard`、`NcwStyles` 的 `Border.strip` |
+| 审批 / 提问 / 计划 / 目标提案:左边 2px 条带,工具审批 `Warning`、其余 `AccentStrong`,从收件箱定位过来时换 `Accent` 加 `AccentSubtle` 淡底;**保留** §6 与 AGENTS.md §5 要求的执行环境标识、「长按允许」、版本号确认和预览(预览里的 diff 行同 `ToolCard` 用 `SuccessSubtle` / `DangerSubtle`) | 采用条带(解决后退场见 §13.11) | `InteractionCard`、`NcwStyles` 的 `Border.strip` |
 | 输入框工具行按钮按下缩放 0.97 + 胶囊圆角 `999` + 完全访问(`perm-full`)`WarningSubtle` 底色(Octopus 的 `composerChip` / `.danger`)。`chipChoice`(提问卡的选项 chip)不采用:这里的提问选项是单选行,不是 chip | 采用(工具行) | `ComposerView` |
 | 用户气泡(圆角 9、内边距 10,6、最宽 640、左外边距 28)+ 8 行折叠(`NcwExpandableContent`,封装 Arc `ExpandableContent`,展开状态在 `UserRowViewModel.IsExpanded`,展开时暂停 `TranscriptFollow`)+ 悬停操作条淡入 | 采用;工具条内容与确认删除逻辑不变(§6「消息工具条」) | `ArcWrappers`、用户行模板、`TranscriptHeights` |
 | 输入框:聚焦描边渐变。发送 / 停止 / 排队已经是三个并排的圆形按钮 + `ShowMotion=Grow`(§9.4),比 Octopus 的硬切更顺,**不改**;页脚等宽小字(遥测)暂不做 | 采用(聚焦描边) | `ComposerView` |
@@ -1172,7 +1172,7 @@ Octopus 里写死的值一律换成 token(AGENTS.md §2),度量保持:
 | ticker 上滑 / 行淡入淡出 | 见 §13.4 | 完整;减弱只淡入淡出 |
 | ticker 目标文字换行 / 流式追加 / 扫光(工具分组 ticker + 思考块流式单行预览) | 见 §13.4 | 完整;减弱只淡入淡出;关闭立即 |
 | 用户气泡长文本 8 行折叠(`NcwExpandableContent`) | Arc `ExpandableContent` 自带平滑展开 / 收起(容器回收换数据时立即落位,不播动画) | Arc 按动效级别处理 |
-| 审批 / 提问卡解决后渐隐 | **不做**:解决后这一行直接从转录里删除(没有「已处理」摘要行可以渐变),虚拟化列表里对已删除的行做退出动画的代价和风险见 §9.7。条带自己的颜色变化(被定位 / 取消定位)有 `Standard` 档的渐变 | — |
+| 审批 / 提问卡解决后退场、删除一轮 / 一段回复后退场 | 视口里被移出的行原位淡出(`ExitSpec`)、占位高度弹簧收到 0(`ExpandSpec`),下面的行跟着上移,见 §13.11。条带自己的颜色变化(被定位 / 取消定位)有 `Standard` 档的渐变 | 仅完整;减弱 / 关闭立即消失 |
 | 输入框工具行按钮与空会话起步建议按下 | 缩放 0.97,`Instant` 档,带上 `PlainButton` 悬停底色渐变;起步建议外框加 `BorderBrush` 悬停渐变(`Instant`) | 缩放仅完整;颜色渐变完整 / 减弱 |
 | 用户气泡操作条悬停 | `Opacity` 0 → 0.88,`Instant` 档 | 完整 / 减弱 |
 | 输入框聚焦描边 | `BrushTransition`,`Fast` 档(此前是瞬时切换) | 完整 / 减弱 |
@@ -1187,7 +1187,7 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
 - 输入框主题光晕 / 玻璃背板 / 吉祥物、`@session` / `@agent` 令牌(§13.2)。
 - ticker 的高度弹簧(§13.4,换成一步到位的布局高度)。
 - 手机端另做一套(`SessionPage` 与桌面共用行模板,窄屏下只验证 600 宽截图)。
-- 审批 / 提问卡解决后的渐隐(原因见 §13.6)。
+- ~~审批 / 提问卡解决后留一行「已处理」摘要~~:2026-12 已做,见 §13.12。
 - 多智能体中段切换分割线(本应用单会话切换模型,没有多 ACP 智能体进程切换)。
 
 ### 13.8 输入框、AI 响应结构与整体交互的 Octopus 对齐(2026-12 第二阶段)
@@ -1211,6 +1211,48 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
    - **选区悬浮条(`SelectionBar`)**:选中用户消息或助手回复中的文字时,在选区上方浮出「引用回复 / 复制」,点击「引用回复」将选文加入输入框引用区并聚焦输入框。
    - **输入历史(`↑` / `↓`)**:空草稿或历史浏览态按 `↑` 回溯当前会话已发送的用户提示,按 `↓` 前进并恢复草稿。
    - **全对话区拖放高亮遮罩(`DropOverlay`)** 与 **计划文档全屏阅读浮层(`PlanPreviewModal`,打开时挂起 WebView 空域)**,以及 `Esc` 分层关闭(计划浮层 → 灯箱 → 弹层 → 候选 → 行内编辑)。
+
+### 13.10 引擎弹层与输入框工具行再对齐 Octopus(2026-12-15,取代 §13.8 第 1 条里模型弹层、模式胶囊与权限弹层的描述)
+
+按 Octopus `AgentComposerView` + `EnginePickerView` 当前版本重排输入框,同样只用 Arc token、文字走 `NcwTextKind`:
+
+1. **工具行只留两组**:左侧「附件(`ImagePlus`)+ 合并式引擎胶囊」,右侧「行内快捷提示(`Enter 发送 · ⇧Enter 换行 · ↑↓ 历史`,运行中与窄屏隐藏)+ 插话 + 30px 圆形主按钮」。原来工具行上的模式胶囊、权限下拉、上下文环全部移走。
+   引擎胶囊左段在**规划模式**时显示强调色「规划」徽标,在**完全访问**时显示警告色 `ShieldAlert`,保证这两个高影响状态不打开弹层也看得见。
+2. **引擎弹层(`ModelPopup`,400px,圆角 14)分五段**:
+   - 无边框搜索栏(`NcwBareTextBox`,搜索图标 + 占位文字;打开即聚焦,`↑↓` 移动高亮、`←→` 调思考、`Enter` 应用、`Esc` 分层关闭);搜索时跨全部供应商平铺匹配,跨供应商时徽标带供应商名。
+   - 页签行:`★` 收藏页签 + 每个启用供应商一个 34px 图标方块(`NcwProviderLogo`,当前模型所在供应商带 `Success` 小圆点,默认停在当前模型的供应商)+ 右侧 `+`(打开「模型与供应商」设置)。不再有「全部 / 各供应商」文字筛选胶囊和按供应商分组折叠。
+   - 模型列表:整行悬停底色;供应商 logo、模型名(选中时名字后带勾)、右侧窗口 / 能力等宽徽标;星标悬停才露出,已收藏的常驻。
+   - 当前模型的思考强度:模型 logo + 名称作标题,下方 `NcwSteppedSlider` 的 `Sleek` 外观(26px 凹槽轨、强调色透明度渐变填充、带两层投影的圆角方块拇指、首尾标签贴边)。
+   - 底栏:左「模式」胶囊(`编码 / 规划`,点开浮出带说明的选择卡),右「权限」按钮(点开浮出分段卡:每档一个图标分段,当前档抬起,下方显示名称与说明)。子浮卡浮在弹层内部、底栏上方,点空白或 `Esc` 先关子浮卡,再按一次才关弹层。
+3. **页脚**:左侧上下文占用环 + 等宽摘要(点开上下文窗口卡片,取代工具行上的上下文环),右侧导航快捷键提示(`⌘P 快速跳转 · ⌘, 设置`)+ 设置齿轮(经 `ComposerViewModel.OpenSettings` → 外壳 `AppCommand.OpenSettings` 那一个入口)。
+4. **不移植**:Octopus 弹层顶部的「刷新」(它刷新的是 ACP agent 的模型列表;本仓库模型来自设备上的供应商配置,目录刷新在设置页「立即更新」)、切换 agent 的上下文携带开关、跨 agent 搜索结果(本仓库只有一个 Agent)。
+
+### 13.11 删除与审批卡的退场(2026-12-16)
+
+此前转录行被移出集合时立即消失(§9.7 的旧结论),删除一轮、审批 / 提问处理完时下面的内容会「跳」上来。现在由虚拟化面板自己保留被移出行的容器做退场,不改数据模型,也不为退场在集合里留假行:
+
+1. **谁要退场由真源侧决定,面板只问一句**:`RowViewModel.LeavesWithMotion` 在 `ConversationViewModel.Reconcile` 删行时标好——同一个会话里(`_rowsSession == _session`)消失的**审批 / 提问卡**,以及用户**确认删除**(`DeleteTurn` / `DeleteReply`)成功后 3 秒窗口内消失的行。换会话、首帧、重放 / 整页替换、删除失败后消失的行一律不标,直接消失。视图侧的 `TranscriptExits`(`IRowExitPolicy`)只读这个标记,不自己猜。
+2. **面板的「离场行」(`NcwTranscriptPanel`)**:策略同意、动效级别为**完整**、面板在界面树上、容器可见、旧位置和视口相交,才把容器留作离场行;否则照旧立即回收(视口外的行退场看不见,不付成本)。
+   离场行锚在「它后面那个还在的条目」之前(引用相等;锚被删时改锚到下一个),参与偏移前缀和,占位高度 = 原高度 × 进度;容器按原高度排布、用 `Clip` 裁到当前占位,不重新测量内容。透明度走 `ExitSpec`,占位高度走 `ExpandSpec` 弹簧,两者都到站后(回调里 `Dispatcher.Post`,不在 `MotionValue` 自己的回调里释放它)清理容器、复原 `Opacity` / `Clip` / `IsHitTestVisible`、放回回收池。离场期间 `IsHitTestVisible = false`,不能再点。
+3. **清场**:集合变空、`Reset`、面板离开界面树时,所有离场行立即结束——换会话时上一页的行不会在新页面里淡出。
+4. **与布局的关系**:占位收缩和普通行的高度变化走同一条路径(同一份前缀和,§5),不另起一套位置计算;贴底跟随、滚动锚定的行为与「一行变矮」相同。
+5. **输入框排队托盘**:托盘外面包一层 `NcwCollapsible`(`QueuedPromptsTrayHost`,`IsOpen = HasQueue`),最后一条出队时淡出 + 高度收起,而不是瞬间消失。
+6. **没做**:Octopus 的退场缩放 0.97(转录行规则 §9.2.7 不对行做变换)。审批卡解决后的「已处理」摘要行见 §13.12。
+7. **测试**:`TranscriptExitTests`(`ManualFrameClock`:中间帧变淡、下面的行在新旧位置之间,到站后精确落位、容器复原并回收;策略不同意 / 减弱 / 关闭立即消失;清空列表时离场行立即结束);`ConversationViewModelTests.A_handled_interaction_card_leaves_with_motion_but_a_session_switch_does_not`;`MessageActionsViewModelTests`(删除成功后的窗口内标记、删除失败与无删除时不标)。
+
+### 13.12 审批 / 提问处理后的「已处理」摘要行(2026-12-16)
+
+对齐 Octopus 问题卡解决后收成一行摘要的做法:卡片按 §13.11 退场,同时在**发起它的那个工具调用后面**留一行摘要(`✓ 已始终允许 · 本项目`、`✕ 已拒绝 不要强推主分支`、`✓ 已回答 osx-arm64, linux-x64`)。
+
+1. **数据(不改协议)**:Agent 本来就把 `interaction_request` / `interaction_resolved` 写进 Run 事件流(带回答;含秘密的 SSH 凭据不带)。客户端 `ConversationReducer` 把它们折进 `RunView.Interactions`(id → `RunInteraction`:请求、挂在哪个调用上、结局、回答)。
+   - 单调(规则 6):重复的请求不覆盖已有记录,已有结局不再改;快照与镜像合并时取带结局的那份。没见过请求的结局丢掉(不知道问的是什么)。
+   - 挂在哪个调用上:工具审批、工作流审批的请求自带调用 id;提问 / 计划批准的请求没有,取请求那一刻这个 Run 里**唯一一个**正在跑、还没被别的交互认领的 `AskUserQuestion` / `ExitPlanMode` 调用,不唯一就是 null(不画,不猜)。
+2. **派生**:`TranscriptBuilder` 在分组之前把 `InteractionSummaryRow` 插到对应的 `ToolRow` / `WorkflowRow` 后面;还在 `interactions` 主题里挂着的不画(卡片还在)。行只带结构化结果 `ResolvedOutcome`(允许 / 始终允许 + 作用域 / 改参数后允许 / 拒绝 / 回答 / 跳过 / 批准 / 在新会话执行 / 要求修改 / 拒绝 / 未回答即结束)和 `Detail`(答案、拒绝理由、修改反馈,只取第一行);文字由界面的 `ResolvedOutcomeConverter` 按 `NcwTextKind.Resolved*` 选。
+3. **分组**:审批过的工具(后面紧跟摘要)和等待审批时一样**不进工作簇**:处理前后它都单独成行,卡片退场的同时它不会被收进一个折叠的组里,摘要一直看得见。
+4. **外观**:左侧 2px `BorderSubtle` 竖线 + 12px 图标(放行类 `Check` / `Success`,拒绝类 `X` / `Danger`,其余 `Minus` / `TextMuted`)+ `TextSecondary` 结果文字 + `TextMuted` 单行省略的详情(悬停看全文)。高度估计 24px。
+5. **范围**:工具审批、工作流审批、提问、计划批准。**不画**:目标提案(已有「目标已设定」状态行)、小组件提交(卡片自己显示提交状态)、SSH 主机指纹 / 凭据(设备级,不在转录里)。
+6. **持久性**:摘要来自 Run 镜像,应用运行期间(Store 不清理收口的 Run)一直在;重启后历史里只剩工具结果本身(拒绝的工具是失败状态、提问的答案在工具结果里)。要跨重启保留需要 Agent 把结局写进消息,另议。
+7. **测试**:`ResolvedInteractionSummaryTests`(审批结局插在工具后面、挂起中不画、提问按正在跑的 `AskUserQuestion` 认领并带答案、两个候选时不画、中止 → 未回答即结束、重放 / 旧快照不抹掉结局、审批过的工具不进工作簇);`ConversationScreenshotTests.Resolved_interactions_leave_a_one_line_summary_after_their_tool_call`(截图 `convo-approvals-resolved-*`,600 / 900 / 1200 / 1500 × 深浅)。
 
 ### 13.9 测试与验证
 

@@ -715,3 +715,29 @@ public sealed class LivePhraseConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>交互摘要行(docs/design/03 §13.12):结局 → 文字。绑定整个 <see cref="Ncw.Client.ViewModels.InteractionSummaryRowViewModel"/>(「始终允许」要带作用域)。</summary>
+public sealed class ResolvedOutcomeConverter : IValueConverter
+{
+    public static readonly ResolvedOutcomeConverter Instance = new();
+
+    public static string Text(Ncw.Client.ViewModels.InteractionSummaryRowViewModel row) => row.Outcome switch
+    {
+        Ncw.Client.Transcript.ResolvedOutcome.Allowed => NcwTexts.Get(NcwTextKind.ResolvedAllowed),
+        Ncw.Client.Transcript.ResolvedOutcome.AllowedAlways => NcwTexts.Format(NcwTextKind.ResolvedAllowedAlways, ScopeTextConverter.Text(row.Scope)),
+        Ncw.Client.Transcript.ResolvedOutcome.AllowedEdited => NcwTexts.Get(NcwTextKind.ResolvedAllowedEdited),
+        Ncw.Client.Transcript.ResolvedOutcome.Denied => NcwTexts.Get(NcwTextKind.ResolvedDenied),
+        Ncw.Client.Transcript.ResolvedOutcome.Answered => NcwTexts.Get(NcwTextKind.ResolvedAnswered),
+        Ncw.Client.Transcript.ResolvedOutcome.Dismissed => NcwTexts.Get(NcwTextKind.ResolvedDismissed),
+        Ncw.Client.Transcript.ResolvedOutcome.Approved => NcwTexts.Get(NcwTextKind.ResolvedApproved),
+        Ncw.Client.Transcript.ResolvedOutcome.ApprovedNewSession => NcwTexts.Get(NcwTextKind.ResolvedApprovedNewSession),
+        Ncw.Client.Transcript.ResolvedOutcome.RevisionRequested => NcwTexts.Get(NcwTextKind.ResolvedRevisionRequested),
+        Ncw.Client.Transcript.ResolvedOutcome.Rejected => NcwTexts.Get(NcwTextKind.ResolvedRejected),
+        _ => NcwTexts.Get(NcwTextKind.ResolvedCancelled),
+    };
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Ncw.Client.ViewModels.InteractionSummaryRowViewModel row ? Text(row) : null;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

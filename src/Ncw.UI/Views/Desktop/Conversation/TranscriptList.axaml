@@ -66,7 +66,7 @@
     </ItemsControl.Template>
     <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>
-        <ui:NcwTranscriptPanel Estimator="{x:Static conv:TranscriptHeights.Instance}" />
+        <ui:NcwTranscriptPanel Estimator="{x:Static conv:TranscriptHeights.Instance}" ExitPolicy="{x:Static conv:TranscriptExits.Instance}" />
       </ItemsPanelTemplate>
     </ItemsControl.ItemsPanel>
     <ItemsControl.DataTemplates>
@@ -431,6 +431,24 @@
           <TextBlock Classes="hint" Margin="19,0,0,0" Text="{Binding Condition}" TextWrapping="Wrap" />
           <TextBlock Classes="hint" Margin="19,0,0,0" IsVisible="{Binding HasReason}" Text="{Binding Reason}" TextWrapping="Wrap" />
         </StackPanel>
+      </DataTemplate>
+      <!-- 处理完的审批 / 提问 / 计划 / 工作流:一行摘要,紧跟在发起它的工具调用后面(docs/design/03 §13.12) -->
+      <DataTemplate DataType="vm:InteractionSummaryRowViewModel">
+        <Border Classes="resolvedSummary" Margin="0,1,0,3" Padding="10,2,0,2" BorderThickness="2,0,0,0"
+                BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+          <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+            <Panel Grid.Column="0" VerticalAlignment="Center">
+              <lucide:LucideIcon Kind="Check" Size="12" IsVisible="{Binding IsPositive}" Foreground="{arc:ArcDesignTokenResource Success}" />
+              <lucide:LucideIcon Kind="X" Size="12" IsVisible="{Binding IsNegative}" Foreground="{arc:ArcDesignTokenResource Danger}" />
+              <lucide:LucideIcon Kind="Minus" Size="12" IsVisible="{Binding IsNeutral}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Classes="hint" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                       Text="{Binding Converter={x:Static cv:ResolvedOutcomeConverter.Instance}}" />
+            <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" IsVisible="{Binding HasDetail}"
+                       Text="{Binding Detail}" TextTrimming="CharacterEllipsis" MaxLines="1"
+                       arc:Tooltip.Tip="{Binding Detail}" />
+          </Grid>
+        </Border>
       </DataTemplate>
       <!-- 运行状态提示:生成中采用 Octopus liveStatusBar(转圈 + 轮换扫光文案 + 等宽运行耗时),重试/压缩/断线照旧 -->
       <DataTemplate DataType="vm:StatusRowViewModel">

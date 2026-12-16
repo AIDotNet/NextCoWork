@@ -273,6 +273,45 @@ public class MessageActionsViewModelTests
         Assert.False(row.IsConfirmingDelete);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Rows_removed_right_after_a_confirmed_delete_leave_with_motion(bool deleteSucceeds, bool expected)
+    {
+        var stores = Stores();
+        var (conversation, messages, row) = Rig(stores);
+        var reply = conversation.Rows.Single(r => r is not UserRowViewModel && r.Key.Contains("a1", StringComparison.Ordinal));
+        if (!deleteSucceeds)
+        {
+            messages.Result = new ActionResult<Unit>(ActionOutcome.Failed);
+        }
+
+        conversation.AskDeleteTurnCommand.Execute(row);
+        await conversation.DeleteTurnCommand.ExecuteAsync(row);
+
+        // 设备随后广播的历史里这一轮没了(失败时换成别的原因导致的整页替换,同样不该播退场)
+        var meta = new SessionDto("s-ncw-1", "nextcowork", null, "user", "t", null, "opus", null, "code", "auto", false, false, 1, 3);
+        stores.Conversations.Update(c => ConversationReducer.ApplySession(c, "local",
+            new SessionTopicState(new SessionPageDto(meta, [], false, [], [], []), new QueueDto("s-ncw-1", 2, []), null)));
+
+        Assert.DoesNotContain(row, conversation.Rows);
+        Assert.Equal(expected, row.LeavesWithMotion);
+        Assert.Equal(expected, reply.LeavesWithMotion);
+    }
+
+    [Fact]
+    public void Rows_that_vanish_without_a_delete_do_not_animate()
+    {
+        var stores = Stores();
+        var (conversation, _, row) = Rig(stores);
+        var meta = new SessionDto("s-ncw-1", "nextcowork", null, "user", "t", null, "opus", null, "code", "auto", false, false, 1, 3);
+        stores.Conversations.Update(c => ConversationReducer.ApplySession(c, "local",
+            new SessionTopicState(new SessionPageDto(meta, [], false, [], [], []), new QueueDto("s-ncw-1", 2, []), null)));
+
+        Assert.DoesNotContain(row, conversation.Rows);
+        Assert.False(row.LeavesWithMotion);
+    }
+
     [Fact]
     public void Asking_to_delete_is_ignored_while_history_is_locked()
     {

@@ -1040,6 +1040,33 @@ public class ConversationViewModelTests
     }
 
     [Fact]
+    public void A_handled_interaction_card_leaves_with_motion_but_a_session_switch_does_not()
+    {
+        var approval = new ToolPermissionInteractionDto
+        {
+            Id = "i1", RunId = "run-1", CallId = "c1", ToolName = "Bash", InternalId = "bash", InputJson = "{\"command\":\"ls\"}",
+            Env = new EnvRefDto("local", "local", "local", "local"), AllowedScopes = ["session"], Version = 7,
+        };
+        (ClientStores Stores, ConversationViewModel Convo, InteractionRowViewModel Card) rig()
+        {
+            var stores = Stores(running: true);
+            var convo = Conversation(stores, new FakeCommands());
+            stores.Conversations.Update(c => ConversationReducer.ApplyInteractions(c, "local", new InteractionsDto(1, [approval])));
+            return (stores, convo, convo.Rows.OfType<InteractionRowViewModel>().Single());
+        }
+
+        var (stores, convo, card) = rig();
+        stores.Conversations.Update(c => ConversationReducer.ApplyInteractions(c, "local", new InteractionsDto(2, [])));
+        Assert.DoesNotContain(card, convo.Rows);
+        Assert.True(card.LeavesWithMotion); // 审批处理完:卡片退场(docs/design/03 §13.11)
+
+        var (otherStores, other, otherCard) = rig();
+        otherStores.Selection.Update(_ => new SelectionState(Project, "s-elsewhere"));
+        Assert.DoesNotContain(otherCard, other.Rows);
+        Assert.False(otherCard.LeavesWithMotion); // 换会话:整页替换,不播退场
+    }
+
+    [Fact]
     public async Task Ask_user_card_collects_selected_options_and_freeform_text()
     {
         var stores = Stores(running: true);

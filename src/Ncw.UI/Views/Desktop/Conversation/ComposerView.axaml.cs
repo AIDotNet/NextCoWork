@@ -13,29 +13,27 @@ using Ncw.Client.ViewModels;
 using Ncw.UI.Controls;
 using Ncw.UI.Converters;
 using Ncw.UI.Localization;
+using Avalonia.Automation;
 using TKCode.Arc;
 using TKCode.Arc.Icons.Lucide;
 
 namespace Ncw.UI.Views.Desktop.Conversation;
 
 /// <summary>
-/// 输入框视图(参考 Octopus <c>AgentGuiTabView</c> 输入区,docs/design/03 §6 / §13.8):
-/// Enter 发送(运行中排队)、⌘/Ctrl+Enter 立刻插话、Shift+Enter 换行、↑/↓ 浏览历史提示、
-/// 合并式模型+思考胶囊(左开可搜索模型+思考滑块弹层,右一键循环思考)、模式胶囊、权限弹层、引用卡片与拖放粘贴。
+/// 输入框视图(参考 Octopus <c>AgentComposerView</c> / <c>EnginePickerView</c>,docs/design/03 §6 / §13.8 / §13.10):
+/// Enter 发送(运行中排队)、⌘/Ctrl+Enter 立刻插话、Shift+Enter 换行、↑/↓ 浏览历史提示;
+/// 合并式引擎胶囊(左开引擎弹层,右一键循环思考),引擎弹层内:搜索 → 收藏/供应商页签 → 模型列表 → 思考滑块 → 底栏(模式 | 权限);
+/// 引用卡片与拖放粘贴。
 /// </summary>
 public partial class ComposerView : UserControl
 {
-    private const int AutoCollapseProviderThreshold = 4;
-    private const int AutoCollapseModelThreshold = 12;
-
     private ComposerViewModel? _vm;
     private Task _pasteTask = Task.CompletedTask;
-    private readonly HashSet<string> _collapsedProviders = new(StringComparer.Ordinal);
-    private readonly List<(ModelChoice Choice, PlainButton Button)> _navigableModels = [];
+    private readonly List<(ModelChoice Choice, Border Row)> _navigableModels = [];
     private int _highlightedModelIndex = -1;
-    private string? _providerFilter;
+    private string? _providerTab;
+    private bool _favoritesMode;
     private string _modelSearchQuery = "";
-    private bool _hasManualCollapseToggle;
     private string? _attachMenuKey;
     private string? _modelPickerKey;
     private string? _thinkingKey;
@@ -68,8 +66,11 @@ public partial class ComposerView : UserControl
     /// <summary>模型弹层实际重建的次数(测试用)。</summary>
     internal int ModelPickerRebuildCount { get; private set; }
 
-    /// <summary>某个供应商在模型弹层中是否处于折叠状态(测试用)。</summary>
-    internal bool IsProviderCollapsed(string providerId) => _collapsedProviders.Contains(providerId);
+    /// <summary>引擎弹层当前显示的供应商页签(测试用;收藏模式或搜索中时仍返回最后选中的页签)。</summary>
+    internal string? ActiveProviderTab { get; private set; }
+
+    /// <summary>引擎弹层是否处于收藏模式(测试用)。</summary>
+    internal bool IsFavoritesMode => _favoritesMode;
 
     /// <summary>可见的模型列表(测试用)。</summary>
     internal static IReadOnlyList<ModelChoice> VisibleModels(ComposerViewModel vm) =>
@@ -90,6 +91,11 @@ public partial class ComposerView : UserControl
     /// <summary>Esc 分层关闭:关闭当前打开的输入框弹层并把焦点还给书写区。</summary>
     public bool TryDismissOverlays()
     {
+        if (ModelPopup.IsOpen && CloseSubOverlays())
+        {
+            return true;
+        }
+
         if (ModelPopup.IsOpen)
         {
             ModelPopup.IsOpen = false;
@@ -145,7 +151,8 @@ public partial class ComposerView : UserControl
         _modelPickerKey = null;
         _thinkingKey = null;
         _permissionMenuKey = null;
-        _providerFilter = null;
+        _providerTab = null;
+        _favoritesMode = false;
         _modelSearchQuery = "";
         ModelSearchBox.Text = "";
         if (_vm is not null)
@@ -200,6 +207,7 @@ public partial class ComposerView : UserControl
     {
         SplitModelCapsule.Classes.Set("open", false);
         ModelChevron.Classes.Set("open", false);
+        CloseSubOverlays();
         if (_modelSearchQuery.Length > 0)
         {
             _modelSearchQuery = "";
@@ -211,7 +219,7 @@ public partial class ComposerView : UserControl
 
     private void OnModelSearchPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != SearchField.TextProperty)
+        if (e.Property != TextBox.TextProperty)
         {
             return;
         }
@@ -252,6 +260,10 @@ public partial class ComposerView : UserControl
         {
             e.Handled = true;
         }
+        else if (e.Key == Key.Escape && CloseSubOverlays())
+        {
+            e.Handled = true;
+        }
         else if (e.Key == Key.Escape && ModelPopup.IsOpen)
         {
             ModelPopup.IsOpen = false;
@@ -279,7 +291,12 @@ public partial class ComposerView : UserControl
         _highlightedModelIndex = index;
         for (var i = 0; i < _navigableModels.Count; i++)
         {
-            _navigableModels[i].Button.Classes.Set("kbFocus", i == index);
+            _navigableModels[i].Row.Classes.Set("kbFocus", i == index);
+        }
+
+        if (index >= 0 && index < _navigableModels.Count)
+        {
+            _navigableModels[index].Row.BringIntoView();
         }
     }
 
@@ -377,7 +394,6 @@ public partial class ComposerView : UserControl
 
         var shortLabel = ThinkingLevelTextConverter.ShortText(vm.Thinking);
         ThinkingText.Text = shortLabel;
-        EffortFooterBadge.Text = shortLabel;
         Tooltip.SetTip(EffortCycleButton, NcwTexts.Format(NcwTextKind.ComposerEffortCycleTip, shortLabel));
 
         var key = vm.Thinking + "|" + string.Join(",", vm.ThinkingChoices);
@@ -397,8 +413,12 @@ public partial class ComposerView : UserControl
             return;
         }
 
-        var label = NcwTexts.Get(vm.IsPlanMode ? NcwTextKind.ComposerModePlan : NcwTextKind.ComposerModeCode);
-        Tooltip.SetTip(ModeButton, NcwTexts.Format(NcwTextKind.ComposerModeTip, label));
+        ModeText.Text = NcwTexts.Get(vm.IsPlanMode ? NcwTextKind.ComposerModePlan : NcwTextKind.ComposerModeCode);
+        ModeButton.Classes.Set("active", vm.IsPlanMode);
+        if (ModeOverlay.IsVisible)
+        {
+            RebuildModeChoices();
+        }
     }
 
     private void RebuildPermissionMenu()
@@ -409,15 +429,12 @@ public partial class ComposerView : UserControl
         }
 
         PermissionText.Text = PermissionModeTextConverter.Text(vm.Permission);
-        PermissionIcon.Kind = vm.Permission switch
-        {
-            "auto" => LucideIconKind.ShieldCheck,
-            "full" => LucideIconKind.ShieldAlert,
-            _ => LucideIconKind.ShieldQuestion,
-        };
+        PermissionIcon.Kind = PermissionIconKind(vm.Permission);
         PermissionButton.Classes.Set("perm-ask", vm.Permission is not ("auto" or "full"));
         PermissionButton.Classes.Set("perm-auto", vm.Permission == "auto");
         PermissionButton.Classes.Set("perm-full", vm.Permission == "full");
+        CapsulePermissionIcon.IsVisible = vm.Permission == "full";
+        Tooltip.SetTip(CapsulePermissionIcon, NcwTexts.Format(NcwTextKind.ComposerPermissionLabel, PermissionText.Text));
 
         var key = vm.Permission + "|" + string.Join(",", vm.PermissionChoices);
         if (key == _permissionMenuKey)
@@ -427,18 +444,147 @@ public partial class ComposerView : UserControl
 
         _permissionMenuKey = key;
         MenuRebuildCount++;
-        NcwMenus.Populate(PermissionMenu, vm.PermissionChoices.Select(mode => new NcwMenus.Item(
-            PermissionModeTextConverter.Text(mode), vm.SetPermissionCommand, mode)
+        PermissionSegments.Children.Clear();
+        foreach (var mode in vm.PermissionChoices)
         {
-            IsChecked = mode == vm.Permission,
-            Hint = PermissionModeTextConverter.Hint(mode),
-        }));
+            var segment = new PlainButton
+            {
+                Classes = { "permSeg" },
+                Tag = mode,
+                Content = new LucideIcon { Kind = PermissionIconKind(mode), Size = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            };
+            segment.Classes.Set("selected", mode == vm.Permission);
+            segment.Classes.Set("danger", mode == "full");
+            segment.Classes.Set("safe", mode == "auto");
+            AutomationProperties.SetName(segment, PermissionModeTextConverter.Text(mode));
+            Tooltip.SetTip(segment, PermissionModeTextConverter.Text(mode));
+            segment.Click += (_, _) => vm.SetPermissionCommand.Execute(mode);
+            PermissionSegments.Children.Add(segment);
+        }
+
+        PermissionDetailTitle.Text = PermissionModeTextConverter.Text(vm.Permission);
+        PermissionDetailText.Text = PermissionModeTextConverter.Hint(vm.Permission);
+    }
+
+    private static LucideIconKind PermissionIconKind(string mode) => mode switch
+    {
+        "auto" => LucideIconKind.ShieldCheck,
+        "full" => LucideIconKind.ShieldAlert,
+        _ => LucideIconKind.ShieldQuestion,
+    };
+
+    // ───────────── 底栏子浮层(模式列表 / 权限分段卡,Octopus EnginePicker Layer 2) ─────────────
+
+    private void OnModeButtonClick(object? sender, RoutedEventArgs e) => ToggleSubOverlay(ModeOverlay);
+
+    private void OnPermissionButtonClick(object? sender, RoutedEventArgs e) => ToggleSubOverlay(PermissionOverlay);
+
+    private void OnSubOverlayScrimPressed(object? sender, PointerPressedEventArgs e)
+    {
+        CloseSubOverlays();
+        e.Handled = true;
+    }
+
+    private void ToggleSubOverlay(Border overlay)
+    {
+        var open = !overlay.IsVisible;
+        CloseSubOverlays();
+        if (!open)
+        {
+            return;
+        }
+
+        if (overlay == ModeOverlay)
+        {
+            RebuildModeChoices();
+        }
+
+        overlay.IsVisible = true;
+        SubOverlayScrim.IsVisible = true;
+        SyncSubOverlayTriggers();
+    }
+
+    /// <summary>关掉打开着的子浮层;返回 true = 确实关了一个(Esc 分层关闭用)。</summary>
+    private bool CloseSubOverlays()
+    {
+        var any = ModeOverlay.IsVisible || PermissionOverlay.IsVisible;
+        ModeOverlay.IsVisible = false;
+        PermissionOverlay.IsVisible = false;
+        SubOverlayScrim.IsVisible = false;
+        SyncSubOverlayTriggers();
+        return any;
+    }
+
+    private void SyncSubOverlayTriggers()
+    {
+        ModeButton.Classes.Set("open", ModeOverlay.IsVisible);
+        ModeChevron.Classes.Set("open", ModeOverlay.IsVisible);
+        PermissionButton.Classes.Set("open", PermissionOverlay.IsVisible);
+        PermissionChevron.Classes.Set("open", PermissionOverlay.IsVisible);
+    }
+
+    private void RebuildModeChoices()
+    {
+        if (_vm is not { } vm)
+        {
+            return;
+        }
+
+        ModeChoiceList.Children.Clear();
+        foreach (var (plan, label, hint) in new[]
+        {
+            (false, NcwTextKind.ComposerModeCode, NcwTextKind.ComposerModeCodeHint),
+            (true, NcwTextKind.ComposerModePlan, NcwTextKind.ComposerModePlanHint),
+        })
+        {
+            var selected = vm.IsPlanMode == plan;
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,18"), ColumnSpacing = 8 };
+            grid.Children.Add(new LucideIcon
+            {
+                Kind = plan ? LucideIconKind.Map : LucideIconKind.Layers,
+                Size = 13,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 2, 0, 0),
+            });
+            var texts = new StackPanel { Spacing = 1 };
+            texts.Children.Add(new TextBlock { Text = NcwTexts.Get(label), FontSize = 12, FontWeight = FontWeight.Medium });
+            texts.Children.Add(new TextBlock { Classes = { "hint" }, Text = NcwTexts.Get(hint), TextWrapping = TextWrapping.Wrap });
+            Grid.SetColumn(texts, 1);
+            grid.Children.Add(texts);
+            if (selected)
+            {
+                var check = new LucideIcon { Classes = { "choiceCheck" }, Kind = LucideIconKind.Check, Size = 13, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(check, 2);
+                grid.Children.Add(check);
+            }
+
+            var row = new PlainButton { Classes = { "choiceRow" }, Content = grid, Tag = plan ? "plan" : "code" };
+            row.Classes.Set("selected", selected);
+            row.Click += (_, _) =>
+            {
+                if (vm.IsPlanMode != plan)
+                {
+                    vm.ToggleModeCommand.Execute(null);
+                }
+
+                CloseSubOverlays();
+            };
+            ModeChoiceList.Children.Add(row);
+        }
+    }
+
+    // ───────────── 引擎弹层:页签 + 模型列表(Octopus EnginePickerView 第 2 / 3 段) ─────────────
+
+    private void OnFavoritesTabClick(object? sender, RoutedEventArgs e)
+    {
+        _favoritesMode = !_favoritesMode;
+        _modelPickerKey = null;
+        RebuildModelPicker();
     }
 
     /// <summary>
-    /// 升级版可搜索模型弹层(参考 Octopus ModelPickerPopover):
-    /// 隐藏停用供应商模型(保留当前会话恰好选中的不可用模型)、支持搜索、星标置顶快选、供应商筛选胶囊、
-    /// 以及未过滤时的按供应商分组折叠。
+    /// 引擎弹层(Octopus EnginePickerView):隐藏停用供应商的模型(保留当前会话恰好选中的不可用模型);
+    /// 页签 = 收藏 + 每个供应商一个图标方块(默认停在当前模型的供应商);搜索时跨全部供应商平铺匹配结果。
     /// </summary>
     private void RebuildModelPicker()
     {
@@ -448,7 +594,7 @@ public partial class ComposerView : UserControl
         }
 
         var visible = VisibleModels(vm);
-        var distinctProviders = visible.Select(static m => m.ProviderId).Distinct(StringComparer.Ordinal).Count();
+        var groups = visible.GroupBy(static m => m.ProviderId, StringComparer.Ordinal).ToList();
 
         if (vm.SelectedModel is { } selected)
         {
@@ -456,7 +602,10 @@ public partial class ComposerView : UserControl
             ModelLogo.Service = selected.LogoService;
             ModelLogo.FallbackText = selected.ProviderName;
             ModelProviderBadgeText.Text = selected.ProviderName;
-            ModelProviderBadge.IsVisible = distinctProviders > 1 && selected.ProviderName.Length > 0;
+            ModelProviderBadge.IsVisible = groups.Count > 1 && selected.ProviderName.Length > 0;
+            EffortHeaderLogo.Service = selected.LogoService;
+            EffortHeaderLogo.FallbackText = selected.ProviderName;
+            EffortHeaderText.Text = selected.DisplayName;
         }
         else
         {
@@ -464,14 +613,18 @@ public partial class ComposerView : UserControl
             ModelLogo.Service = null;
             ModelLogo.FallbackText = "?";
             ModelProviderBadge.IsVisible = false;
+            EffortHeaderLogo.Service = null;
+            EffortHeaderLogo.FallbackText = "?";
+            EffortHeaderText.Text = "";
         }
 
-        if (_providerFilter is not null && visible.All(m => !string.Equals(m.ProviderId, _providerFilter, StringComparison.Ordinal)))
-        {
-            _providerFilter = null;
-        }
+        // 当前页签:用户点过的优先;否则停在当前模型的供应商;都没有就第一个供应商
+        var activeTab = _providerTab is { } chosen && groups.Any(g => g.Key == chosen)
+            ? chosen
+            : vm.SelectedModel?.ProviderId is { } own && groups.Any(g => g.Key == own) ? own : groups.FirstOrDefault()?.Key;
+        ActiveProviderTab = activeTab;
 
-        var key = (vm.SelectedModel?.Key ?? "") + "|" + _modelSearchQuery + "|" + (_providerFilter ?? "") + "|"
+        var key = (vm.SelectedModel?.Key ?? "") + "|" + _modelSearchQuery + "|" + (activeTab ?? "") + "|" + _favoritesMode + "|"
             + string.Join(";", visible.Select(m => $"{m.Key}:{m.DisplayName}:{m.IsAvailable}:{m.WindowText}:{m.SupportsImages}:{m.CanThink}:{vm.IsModelPinned(m.Key)}"));
         if (key == _modelPickerKey)
         {
@@ -481,293 +634,163 @@ public partial class ComposerView : UserControl
         _modelPickerKey = key;
         ModelPickerRebuildCount++;
         ModelListPanel.Children.Clear();
-        PinnedModelsStrip.Children.Clear();
-        ProviderFilterStrip.Children.Clear();
+        ProviderTabStrip.Children.Clear();
         _navigableModels.Clear();
         _highlightedModelIndex = -1;
 
-        // 1. 常用 / 星标快选胶囊
-        var pinned = visible.Where(m => m.IsAvailable && vm.IsModelPinned(m.Key)).ToList();
-        PinnedModelsStrip.IsVisible = pinned.Count > 0;
-        if (pinned.Count > 0)
+        // 1. 页签行:收藏 + 供应商图标(带「当前模型在这里」的绿点)
+        var searching = _modelSearchQuery.Length > 0;
+        FavoritesTab.Classes.Set("selected", _favoritesMode && !searching);
+        foreach (var g in groups)
         {
-            PinnedModelsStrip.Children.Add(new TextBlock
-            {
-                Classes = { "hint" },
-                FontSize = 10.5,
-                FontWeight = FontWeight.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(2, 0, 4, 0),
-                Text = NcwTexts.Get(NcwTextKind.ComposerModelPinned),
-            });
-            foreach (var p in pinned)
-            {
-                var isSelected = vm.SelectedModel is { } cur && cur.Key == p.Key;
-                var chip = new PlainButton
-                {
-                    Classes = { "filterChip" },
-                    Content = new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 4,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Children =
-                        {
-                            new LucideIcon { Kind = LucideIconKind.Star, Size = 10, VerticalAlignment = VerticalAlignment.Center },
-                            new TextBlock
-                            {
-                                Text = p.DisplayName,
-                                FontSize = 11,
-                                FontWeight = FontWeight.Medium,
-                                MaxWidth = 130,
-                                TextTrimming = TextTrimming.CharacterEllipsis,
-                                VerticalAlignment = VerticalAlignment.Center,
-                            },
-                        },
-                    },
-                };
-                chip.Classes.Set("selected", isSelected);
-                chip.Click += (_, _) =>
-                {
-                    vm.PickModelCommand.Execute(p);
-                    ModelPopup.IsOpen = false;
-                    FocusInput();
-                };
-                PinnedModelsStrip.Children.Add(chip);
-            }
+            AddProviderTab(vm, g.Key, g.First(), g.Count(), selected: !_favoritesMode && !searching && g.Key == activeTab);
         }
 
-        // 2. 供应商筛选胶囊(≥ 2 个供应商时显示)
-        var allGroups = visible.GroupBy(static m => m.ProviderId, StringComparer.Ordinal).ToList();
-        ProviderFilterStrip.IsVisible = allGroups.Count >= 2;
-        if (allGroups.Count >= 2)
-        {
-            AddProviderFilterPill(null, NcwTexts.Get(NcwTextKind.ComposerModelAllProviders), visible.Count);
-            foreach (var g in allGroups)
-            {
-                AddProviderFilterPill(g.Key, g.First().ProviderName, g.Count());
-            }
-        }
-
-        // 3. 过滤模型列表
-        var filtered = visible.Where(m =>
-        {
-            if (_providerFilter is not null && !string.Equals(m.ProviderId, _providerFilter, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            if (_modelSearchQuery.Length == 0)
-            {
-                return true;
-            }
-
-            return m.DisplayName.Contains(_modelSearchQuery, StringComparison.OrdinalIgnoreCase)
+        // 2. 本次要列出的模型
+        var list = searching
+            ? visible.Where(m => m.DisplayName.Contains(_modelSearchQuery, StringComparison.OrdinalIgnoreCase)
                 || m.Alias.Contains(_modelSearchQuery, StringComparison.OrdinalIgnoreCase)
-                || m.ProviderName.Contains(_modelSearchQuery, StringComparison.OrdinalIgnoreCase);
-        }).ToList();
+                || m.ProviderName.Contains(_modelSearchQuery, StringComparison.OrdinalIgnoreCase)).ToList()
+            : _favoritesMode
+                ? visible.Where(m => vm.IsModelPinned(m.Key)).ToList()
+                : visible.Where(m => string.Equals(m.ProviderId, activeTab, StringComparison.Ordinal)).ToList();
 
-        ModelNoMatchText.IsVisible = filtered.Count == 0;
-        if (filtered.Count == 0)
+        ModelNoMatchText.IsVisible = list.Count == 0;
+        ModelNoMatchText.Text = NcwTexts.Get(_favoritesMode && !searching ? NcwTextKind.ComposerModelFavoritesEmpty : NcwTextKind.ComposerModelNoMatch);
+        if (list.Count == 0)
         {
             return;
         }
 
-        var vision = NcwTexts.Get(NcwTextKind.ModelVision);
-        var thinking = NcwTexts.Get(NcwTextKind.ModelThinking);
-        var unavailable = NcwTexts.Get(NcwTextKind.ModelUnavailable);
-        var pinTip = NcwTexts.Get(NcwTextKind.ComposerModelTogglePin);
-
-        // 搜索中或已按单个供应商筛选时平铺展示,免去再次点开折叠组
-        if (_modelSearchQuery.Length > 0 || _providerFilter is not null)
+        var labels = new RowLabels(
+            NcwTexts.Get(NcwTextKind.ModelVision),
+            NcwTexts.Get(NcwTextKind.ModelUnavailable),
+            NcwTexts.Get(NcwTextKind.ComposerModelTogglePin));
+        // 跨供应商的列表(搜索 / 收藏)在徽标里带上供应商名
+        var showProvider = (searching || _favoritesMode) && groups.Count > 1;
+        foreach (var m in list)
         {
-            foreach (var m in filtered)
-            {
-                ModelListPanel.Children.Add(CreateModelRow(vm, m, vision, thinking, unavailable, pinTip));
-            }
-
-            if (_navigableModels.Count > 0)
-            {
-                SetHighlightedModel(0);
-            }
-
-            return;
+            ModelListPanel.Children.Add(CreateModelRow(vm, m, labels, showProvider));
         }
 
-        var groups = filtered.GroupBy(static m => m.ProviderId, StringComparer.Ordinal).ToList();
-        if (!_hasManualCollapseToggle && groups.Count >= AutoCollapseProviderThreshold && visible.Count > AutoCollapseModelThreshold)
+        if (_navigableModels.Count > 0)
         {
-            var activeProvider = vm.SelectedModel?.ProviderId;
-            _collapsedProviders.Clear();
-            foreach (var group in groups)
-            {
-                if (!string.Equals(group.Key, activeProvider, StringComparison.Ordinal))
-                {
-                    _collapsedProviders.Add(group.Key);
-                }
-            }
-        }
-
-        foreach (var group in groups)
-        {
-            var providerId = group.Key;
-            var providerName = group.First().ProviderName;
-            var items = group.ToList();
-            var collapsed = _collapsedProviders.Contains(providerId);
-
-            var chevron = new LucideIcon
-            {
-                Kind = collapsed ? LucideIconKind.ChevronRight : LucideIconKind.ChevronDown,
-                Size = 12,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            var nameText = new TextBlock
-            {
-                Classes = { "modelGroupName" },
-                Text = providerName,
-                FontWeight = FontWeight.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            };
-            var countText = new TextBlock
-            {
-                Classes = { "modelGroupCount" },
-                Text = items.Count.ToString(CultureInfo.InvariantCulture),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-
-            var headerGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 6 };
-            headerGrid.Children.Add(chevron);
-            Grid.SetColumn(nameText, 1);
-            headerGrid.Children.Add(nameText);
-            Grid.SetColumn(countText, 2);
-            headerGrid.Children.Add(countText);
-
-            var rowsPanel = new StackPanel { Spacing = 1, IsVisible = !collapsed };
-            var headerButton = new PlainButton
-            {
-                Classes = { "modelGroupHeader" },
-                Content = headerGrid,
-                Tag = providerId,
-            };
-            headerButton.Click += (_, _) =>
-            {
-                _hasManualCollapseToggle = true;
-                var nowCollapsed = _collapsedProviders.Add(providerId);
-                if (!nowCollapsed)
-                {
-                    _collapsedProviders.Remove(providerId);
-                }
-
-                rowsPanel.IsVisible = !nowCollapsed;
-                chevron.Kind = nowCollapsed ? LucideIconKind.ChevronRight : LucideIconKind.ChevronDown;
-            };
-
-            foreach (var m in items)
-            {
-                rowsPanel.Children.Add(CreateModelRow(vm, m, vision, thinking, unavailable, pinTip));
-            }
-
-            var groupPanel = new StackPanel { Spacing = 1 };
-            groupPanel.Children.Add(headerButton);
-            groupPanel.Children.Add(rowsPanel);
-            ModelListPanel.Children.Add(groupPanel);
+            var current = _navigableModels.FindIndex(x => vm.SelectedModel is { } cur && cur.Key == x.Choice.Key);
+            SetHighlightedModel(searching || current < 0 ? 0 : current);
         }
     }
 
-    private void AddProviderFilterPill(string? providerId, string label, int count)
+    private void AddProviderTab(ComposerViewModel vm, string providerId, ModelChoice sample, int count, bool selected)
     {
-        var isSelected = string.Equals(_providerFilter, providerId, StringComparison.Ordinal);
-        var pill = new PlainButton
+        var logo = new NcwProviderLogo
         {
-            Classes = { "filterChip" },
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Spacing = 4,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock
-                    {
-                        Classes = { "mono" },
-                        Text = count.ToString(CultureInfo.InvariantCulture),
-                        FontSize = 10,
-                        Opacity = 0.72,
-                        VerticalAlignment = VerticalAlignment.Center,
-                    },
-                },
-            },
+            Width = 18,
+            Height = 18,
+            Service = sample.LogoService,
+            FallbackText = sample.ProviderName,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        pill.Classes.Set("selected", isSelected);
-        pill.Click += (_, _) =>
+        var host = new Panel { Width = 20, Height = 20, Children = { logo } };
+        if (vm.SelectedModel is { } cur && cur.ProviderId == providerId)
         {
-            _providerFilter = providerId;
+            host.Children.Add(new Border
+            {
+                Classes = { "providerLiveDot" },
+                Width = 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, -3, -3),
+            });
+        }
+
+        var tab = new PlainButton { Classes = { "engineTab" }, Tag = providerId, Content = host };
+        tab.Classes.Set("selected", selected);
+        var tip = NcwTexts.Format(NcwTextKind.ComposerProviderTabTip, sample.ProviderName, count.ToString(CultureInfo.CurrentCulture));
+        Tooltip.SetTip(tab, tip);
+        AutomationProperties.SetName(tab, sample.ProviderName);
+        tab.Click += (_, _) =>
+        {
+            _providerTab = providerId;
+            _favoritesMode = false;
+            if (_modelSearchQuery.Length > 0)
+            {
+                // 点页签 = 退出搜索,回到这个供应商的完整列表
+                ModelSearchBox.Text = "";
+            }
+
             _modelPickerKey = null;
             RebuildModelPicker();
         };
-        ProviderFilterStrip.Children.Add(pill);
+        ProviderTabStrip.Children.Add(tab);
     }
 
-    private Grid CreateModelRow(ComposerViewModel vm, ModelChoice m, string vision, string thinking, string unavailable, string pinTip)
+    private sealed record RowLabels(string Vision, string Unavailable, string PinTip);
+
+    private Border CreateModelRow(ComposerViewModel vm, ModelChoice m, RowLabels labels, bool showProvider)
     {
         var isSelected = vm.SelectedModel is { } current && current.Key == m.Key;
-        var hint = string.Join(" · ", new[]
+        var meta = string.Join(" · ", new[]
         {
+            showProvider ? m.ProviderName : null,
             m.WindowText,
-            m.SupportsImages ? vision : null,
-            m.CanThink ? thinking : null,
-            m.IsAvailable ? null : unavailable,
+            m.SupportsImages ? labels.Vision : null,
+            m.IsAvailable ? null : labels.Unavailable,
         }.Where(static x => !string.IsNullOrEmpty(x)));
 
-        var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,16"), ColumnSpacing = 7 };
-        var logo = new NcwProviderLogo
+        var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), ColumnSpacing = 9 };
+        rowGrid.Children.Add(new NcwProviderLogo
         {
-            Width = 15,
-            Height = 15,
+            Width = 16,
+            Height = 16,
             Service = m.LogoService,
             FallbackText = m.ProviderName,
             VerticalAlignment = VerticalAlignment.Center,
-        };
-        rowGrid.Children.Add(logo);
+        });
 
-        var title = new TextBlock
+        var titleLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, VerticalAlignment = VerticalAlignment.Center };
+        titleLine.Children.Add(new TextBlock
         {
             Classes = { "modelRowTitle" },
             Text = m.DisplayName,
-            FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Medium,
-            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 215,
             TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-        Grid.SetColumn(title, 1);
-        rowGrid.Children.Add(title);
-
-        if (hint.Length > 0)
-        {
-            var hintText = new TextBlock
-            {
-                Classes = { "modelRowHint", "mono" },
-                Text = hint,
-                FontSize = 10,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(hintText, 2);
-            rowGrid.Children.Add(hintText);
-        }
-
+            VerticalAlignment = VerticalAlignment.Center,
+        });
         if (isSelected)
         {
-            var check = new LucideIcon
+            titleLine.Children.Add(new LucideIcon
             {
-                Classes = { "modelRowCheck" },
+                Classes = { "selectedCheck" },
                 Kind = LucideIconKind.Check,
-                Size = 13,
-                HorizontalAlignment = HorizontalAlignment.Right,
+                Size = 13.5,
                 VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
+        Grid.SetColumn(titleLine, 1);
+        rowGrid.Children.Add(titleLine);
+
+        if (meta.Length > 0)
+        {
+            var metaPill = new Border
+            {
+                Classes = { "modelMeta" },
+                Child = new TextBlock
+                {
+                    Classes = { "hint", "mono" },
+                    Text = meta,
+                    FontSize = 10,
+                    MaxWidth = 150,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
             };
-            Grid.SetColumn(check, 3);
-            rowGrid.Children.Add(check);
+            Grid.SetColumn(metaPill, 3);
+            rowGrid.Children.Add(metaPill);
         }
 
         var rowButton = new PlainButton
@@ -777,6 +800,7 @@ public partial class ComposerView : UserControl
             Content = rowGrid,
             Tag = m,
         };
+        AutomationProperties.SetName(rowButton, m.DisplayName);
         rowButton.Click += (_, _) =>
         {
             vm.PickModelCommand.Execute(m);
@@ -784,31 +808,28 @@ public partial class ComposerView : UserControl
             FocusInput();
         };
 
-        if (m.IsAvailable)
-        {
-            _navigableModels.Add((m, rowButton));
-        }
-
-        var container = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 2 };
+        var container = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 4 };
         container.Children.Add(rowButton);
+        var row = new Border { Classes = { "modelRowContainer" }, Child = container };
 
         if (m.IsAvailable)
         {
-            var pinned = vm.IsModelPinned(m.Key);
+            _navigableModels.Add((m, row));
             var pinButton = new PlainButton
             {
                 Classes = { "pinStar" },
                 VerticalAlignment = VerticalAlignment.Center,
-                Content = new LucideIcon { Kind = LucideIconKind.Star, Size = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Content = new LucideIcon { Kind = LucideIconKind.Star, Size = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
-            pinButton.Classes.Set("pinned", pinned);
-            Tooltip.SetTip(pinButton, pinTip);
+            pinButton.Classes.Set("pinned", vm.IsModelPinned(m.Key));
+            Tooltip.SetTip(pinButton, labels.PinTip);
+            AutomationProperties.SetName(pinButton, labels.PinTip);
             pinButton.Click += (_, _) => vm.TogglePinModel(m.Key);
             Grid.SetColumn(pinButton, 1);
             container.Children.Add(pinButton);
         }
 
-        return container;
+        return row;
     }
 
     private void OnInputKeyDown(object? sender, KeyEventArgs e)

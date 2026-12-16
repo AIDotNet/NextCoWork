@@ -4,7 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using TKCode.Arc.Motion;
 
 namespace Ncw.UI.Controls;
 
@@ -13,6 +16,13 @@ public interface IRowHeightEstimator
 {
     /// <summary>这一项在这个宽度下大约多高;给不出返回 null(用同类行的平均高度)。只能读项上的数据,不能碰控件。</summary>
     double? Estimate(object item, double width);
+}
+
+/// <summary>决定一项被移出列表时要不要播放退场(淡出 + 高度收拢)。只能读项上的数据。</summary>
+public interface IRowExitPolicy
+{
+    /// <summary>这一项是「真的离开了」(审批处理完、用户删掉了),应该带退场;false = 直接消失(切换会话、流式里行被替换)。</summary>
+    bool AnimatesExit(object item);
 }
 
 /// <summary>
@@ -28,6 +38,9 @@ public interface IRowHeightEstimator
 /// 由 <c>ScrollContentPresenter</c> 的滚动锚定按锚点行的位移补偿偏移,内容不跳(和 <c>VirtualizingStackPanel</c> 一样注册锚点候选)。</item>
 /// <item>只实例化「视口 ± <see cref="CacheLength"/> 个视口高度」里的行;容器按「回收键 + 项的类型」进池复用,同类行复用同一个模板实例。</item>
 /// <item>带键盘焦点的容器(行内编辑)滚出去也不回收,避免编辑框丢焦点。</item>
+/// <item><b>退场</b>(<see cref="ExitPolicy"/> 同意、完整动效级别、行在视口里):被移出的行不立即回收,而是作为「离场行」留在原来的位置,
+/// 淡出(Arc 退出档)的同时占位高度按展开弹簧收到 0,下面的行跟着平滑上移;收到底才清理容器并放回池子。
+/// 减弱 / 关闭级别、行在视口外、列表被清空(切换会话)时直接消失。</item>
 /// </list>
 /// 一次测量是 O(行数) 的前缀和(估计值按「项 + 宽度」缓存),几千行也只是几万次加法;测量只发生在视口移动、行变高、增删行时。
 /// </summary>
@@ -42,6 +55,10 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
     private readonly Dictionary<object, Control> _realized = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, Realized> _containers = [];
     private readonly Dictionary<(object Key, Type Type), Stack<Control>> _pool = [];
+
+    // 离场行:按「紧跟在它后面、还留在列表里的那一项」分组(null = 排在最后),组内按显示顺序
+    private readonly Dictionary<object, List<Departing>> _departingBefore = new(ReferenceEqualityComparer.Instance);
+    private readonly List<Departing> _departingAtEnd = [];
 
     private double[] _offsets = [0];
     private int _first;
@@ -72,6 +89,20 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
         public bool Stale { get; set; }
     }
 
+    private sealed class Departing(Control container, object item, object? recycleKey, double height)
+    {
+        public Control Container { get; } = container;
+        public object Item { get; } = item;
+        public object? RecycleKey { get; } = recycleKey;
+        public double Height { get; } = height;
+        public double Progress { get; set; } = 1;
+        public double Top { get; set; }
+        public MotionValue<double>? Size { get; set; }
+        public MotionValue<double>? Fade { get; set; }
+
+        public bool Finishing { get; set; }
+    }
+
     public NcwTranscriptPanel()
     {
         EffectiveViewportChanged += OnEffectiveViewportChanged;
@@ -79,6 +110,12 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
 
     /// <summary>估计没量过的行有多高;null = 只用同类平均高度。</summary>
     public IRowHeightEstimator? Estimator { get; set; }
+
+    /// <summary>哪些被移出的项要播放退场;null = 都直接消失。</summary>
+    public IRowExitPolicy? ExitPolicy { get; set; }
+
+    /// <summary>正在退场的行数(测试 / 诊断用)。</summary>
+    public int DepartingCount => _departingAtEnd.Count + _departingBefore.Values.Sum(static l => l.Count);
 
     /// <summary>视口上下各多实例化几个视口高度的行(滚动时不至于露白)。</summary>
     public double CacheLength { get; set; } = 0.75;
@@ -103,6 +140,7 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
 
         if (items.Count == 0)
         {
+            FinishAllDeparting();
             RecycleAllExcept(null);
             _offsets = [0];
             (_first, _last) = (0, -1);
@@ -169,8 +207,13 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
 
             RecycleAllExcept(keep);
             BuildOffsets(items, width);
+            foreach (var departing in AllDeparting())
+            {
+                departing.Container.Measure(childSize);
+            }
+
             (_first, _last) = (first, last);
-            return new Size(width, _offsets[^1]);
+            return new Size(width, _offsets[^1] + TrailingDepartingHeight());
         }
         finally
         {
@@ -205,6 +248,14 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
                 }
             }
 
+            // 离场行:按完整高度排布(内容不随动画换行),只露出还剩的那一截
+            foreach (var departing in AllDeparting())
+            {
+                var full = Math.Max(departing.Height, departing.Container.DesiredSize.Height);
+                departing.Container.Arrange(new Rect(0, departing.Top, finalSize.Width, full));
+                departing.Container.Clip = new RectangleGeometry(new Rect(0, 0, finalSize.Width, Math.Max(0, departing.Height * departing.Progress)));
+            }
+
             return finalSize;
         }
         finally
@@ -223,6 +274,7 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
     {
         base.OnDetachedFromVisualTree(e);
         _anchors = null;
+        FinishAllDeparting();
     }
 
     private void OnEffectiveViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
@@ -307,14 +359,35 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
         }
 
         var y = 0.0;
+        var hasDeparting = _departingBefore.Count > 0;
         for (var i = 0; i < items.Count; i++)
         {
+            if (hasDeparting && items[i] is { } anchor && _departingBefore.TryGetValue(anchor, out var before))
+            {
+                y = PlaceDeparting(before, y);
+            }
+
             _offsets[i] = y;
             y += items[i] is { } item ? HeightFor(item, width) : 0;
         }
 
         _offsets[items.Count] = y;
+        PlaceDeparting(_departingAtEnd, y);
     }
+
+    /// <summary>离场行排在 <paramref name="y"/> 处,依次占去「剩下的那一截」高度;返回之后的 y。</summary>
+    private static double PlaceDeparting(List<Departing> list, double y)
+    {
+        foreach (var departing in list)
+        {
+            departing.Top = y;
+            y += departing.Height * departing.Progress;
+        }
+
+        return y;
+    }
+
+    private double TrailingDepartingHeight() => _departingAtEnd.Sum(static d => d.Height * d.Progress);
 
     private double HeightFor(object item, double width)
     {
@@ -491,24 +564,56 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
         switch (e.Action)
         {
             case NotifyCollectionChangedAction.Remove or NotifyCollectionChangedAction.Replace when e.OldItems is not null:
-                foreach (var old in e.OldItems)
+            {
+                // 紧跟在被移出的项后面、还留着的那一项(Replace 时是新项本身)
+                var next = e.OldStartingIndex >= 0 && e.OldStartingIndex < items.Count ? items[e.OldStartingIndex] : null;
+                var departed = new List<Departing>();
+                for (var k = 0; k < e.OldItems.Count; k++)
                 {
+                    var old = e.OldItems[k];
                     if (old is null)
                     {
                         continue;
                     }
 
+                    // 排在被移出项前面的离场行,改挂到它后面那一项上(显示顺序不变)
+                    if (_departingBefore.Remove(old, out var before))
+                    {
+                        departed.AddRange(before);
+                    }
+
                     if (_realized.TryGetValue(old, out var container))
                     {
-                        Recycle(container);
+                        var index = e.OldStartingIndex >= 0 ? e.OldStartingIndex + k : -1;
+                        if (TryDepart(container, old, index) is { } departing)
+                        {
+                            departed.Add(departing);
+                        }
+                        else
+                        {
+                            Recycle(container);
+                        }
                     }
 
                     Forget(old);
                 }
 
+                if (departed.Count > 0)
+                {
+                    var list = next is null ? _departingAtEnd : GetDepartingList(next);
+                    list.InsertRange(next is null ? _departingAtEnd.Count : 0, departed);
+                }
+
+                if (items.Count == 0)
+                {
+                    FinishAllDeparting();
+                }
+
                 break;
+            }
             case NotifyCollectionChangedAction.Reset:
             {
+                FinishAllDeparting();
                 var present = new HashSet<object>(items.OfType<object>(), ReferenceEqualityComparer.Instance);
                 foreach (var container in _containers.Where(c => !present.Contains(c.Value.Item)).Select(c => c.Key).ToList())
                 {
@@ -533,6 +638,141 @@ public sealed class NcwTranscriptPanel : VirtualizingPanel
         foreach (var info in _containers.Values)
         {
             info.Stale = true;
+        }
+    }
+
+    // ───────────────────────── 退场 ─────────────────────────
+
+    private List<Departing> GetDepartingList(object anchor)
+    {
+        if (!_departingBefore.TryGetValue(anchor, out var list))
+        {
+            list = [];
+            _departingBefore[anchor] = list;
+        }
+
+        return list;
+    }
+
+    private IEnumerable<Departing> AllDeparting() => _departingBefore.Values.SelectMany(static l => l).Concat(_departingAtEnd);
+
+    /// <summary>满足条件就把容器转成离场行(从「已实例化」里拿出来,但还挂在面板上、数据上下文不动);否则返回 null。</summary>
+    private Departing? TryDepart(Control container, object item, int oldIndex)
+    {
+        if (ExitPolicy is not { } policy || !policy.AnimatesExit(item) || ReferenceEquals(container, item)
+            || NcwMotion.EffectiveLevel(this) != ArcMotionLevel.Full || !this.IsAttachedToVisualTree() || !container.IsVisible
+            || oldIndex < 0 || oldIndex + 1 >= _offsets.Length || !_containers.TryGetValue(container, out var info))
+        {
+            return null;
+        }
+
+        var top = _offsets[oldIndex];
+        var height = _offsets[oldIndex + 1] - top;
+        if (height <= 0.5 || !_hasViewport || !_viewport.Intersects(new Rect(0, top, Math.Max(1, _width), height)))
+        {
+            return null;
+        }
+
+        _containers.Remove(container);
+        _realized.Remove(item);
+        _anchors?.UnregisterAnchorCandidate(container);
+        container.IsHitTestVisible = false;
+
+        var departing = new Departing(container, item, info.RecycleKey, height) { Top = top };
+        departing.Size = new MotionValue<double>(this, 1, MotionVectors.Double);
+        departing.Fade = new MotionValue<double>(this, 1, MotionVectors.Double);
+        departing.Fade.Changed += value =>
+        {
+            if (!departing.Finishing)
+            {
+                container.Opacity = Math.Clamp(value, 0, 1);
+            }
+        };
+        departing.Size.Changed += value =>
+        {
+            if (departing.Finishing)
+            {
+                return;
+            }
+
+            // 差不到半个像素就算到站(弹簧尾巴很长);清理放到下一拍,不在动画值自己的回调里释放它
+            if (value <= 0.5 / Math.Max(1, height))
+            {
+                departing.Progress = 0;
+                departing.Finishing = true;
+                Dispatcher.UIThread.Post(() => Finish(departing));
+            }
+            else
+            {
+                departing.Progress = Math.Clamp(value, 0, 1);
+            }
+
+            InvalidateMeasure();
+        };
+        departing.Fade.AnimateTo(0, NcwMotion.ExitSpec);
+        departing.Size.AnimateTo(0, NcwMotion.ExpandSpec);
+        return departing;
+    }
+
+    /// <summary>退场到底(或被打断):清理容器、放回池子。</summary>
+    private void Finish(Departing departing)
+    {
+        var removed = _departingAtEnd.Remove(departing);
+        if (!removed)
+        {
+            foreach (var (anchor, list) in _departingBefore)
+            {
+                if (list.Remove(departing))
+                {
+                    if (list.Count == 0)
+                    {
+                        _departingBefore.Remove(anchor);
+                    }
+
+                    removed = true;
+                    break;
+                }
+            }
+        }
+
+        if (!removed)
+        {
+            return;
+        }
+
+        departing.Finishing = true;
+        departing.Size?.Dispose();
+        departing.Fade?.Dispose();
+        var container = departing.Container;
+        container.Opacity = 1;
+        container.Clip = null;
+        container.IsHitTestVisible = true;
+        ItemContainerGenerator?.ClearItemContainer(container);
+        container.SetCurrentValue(IsVisibleProperty, false);
+        RemoveInternalChild(container);
+        if (departing.RecycleKey is { } key)
+        {
+            var poolKey = (key, departing.Item.GetType());
+            if (!_pool.TryGetValue(poolKey, out var stack))
+            {
+                stack = new Stack<Control>();
+                _pool[poolKey] = stack;
+            }
+
+            stack.Push(container);
+        }
+
+        if (!_inLayout)
+        {
+            InvalidateMeasure();
+        }
+    }
+
+    private void FinishAllDeparting()
+    {
+        foreach (var departing in AllDeparting().ToList())
+        {
+            Finish(departing);
         }
     }
 

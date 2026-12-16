@@ -154,6 +154,7 @@ public static class ConversationReducer
             Retry = stale ? existing!.Retry : rebuilt.Retry,
             Context = stale ? existing!.Context ?? rebuilt.Context : rebuilt.Context,
             CompactPhase = stale ? existing!.CompactPhase ?? rebuilt.CompactPhase : rebuilt.CompactPhase,
+            Interactions = existing is null ? rebuilt.Interactions : MergeInteractions(existing.Interactions, rebuilt.Interactions),
         };
         return next with { Runs = next.Runs.SetItem(run, merged) };
     }
@@ -252,6 +253,18 @@ public static class ConversationReducer
                     : view);
             }
 
+            case InteractionRequestEventDto e:
+                // 重放的请求不覆盖已有记录(可能已经带着结局)
+                return (state, view.Interactions.ContainsKey(e.Interaction.Id)
+                    ? view
+                    : view with { Interactions = view.Interactions.SetItem(e.Interaction.Id, new RunInteraction(e.Interaction, AnchorOf(view, e.Interaction))) });
+
+            case InteractionResolvedEventDto e:
+                // 没见过请求的结局没法画摘要(不知道问的是什么),丢掉;已经有结局的不再改(单调)
+                return (state, view.Interactions.TryGetValue(e.Resolution.Id, out var asked) && asked.Resolution is null
+                    ? view with { Interactions = view.Interactions.SetItem(e.Resolution.Id, asked with { Resolution = e.Resolution, Response = e.Response }) }
+                    : view);
+
             case RunEndEventDto e:
                 return (state, view with { Phase = EndPhase(view, e.Status), PhaseGuessed = false, Error = e.Error ?? view.Error, Tools = WithoutQueue(view.Tools) });
 
@@ -261,6 +274,47 @@ public static class ConversationReducer
             default:
                 return (state, view);
         }
+    }
+
+    /// <summary>发起提问 / 计划批准的工具(它们的请求不带调用 id,按工具名认)。</summary>
+    public const string AskUserToolName = "AskUserQuestion";
+
+    public const string ExitPlanToolName = "ExitPlanMode";
+
+    /// <summary>交互挂在哪个工具调用上:请求自己带调用 id 的直接用;提问 / 计划批准取这个 Run 里唯一一个正在跑、还没被别的交互认领的同名调用(不唯一就不猜)。</summary>
+    private static string? AnchorOf(RunView view, InteractionDto interaction)
+    {
+        var tool = interaction switch
+        {
+            ToolPermissionInteractionDto p => (Call: p.CallId, Name: null),
+            WorkflowApprovalInteractionDto w => (Call: w.CallId, Name: null),
+            AskUserInteractionDto => (Call: null, Name: AskUserToolName),
+            PlanApprovalInteractionDto => (Call: null, Name: ExitPlanToolName),
+            _ => (Call: (string?)null, Name: (string?)null),
+        };
+        if (tool.Call is not null || tool.Name is null)
+        {
+            return tool.Call;
+        }
+
+        var claimed = view.Interactions.Values.Select(static i => i.AnchorCallId).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var candidates = view.Tools.Values.Where(t => t.Status == ToolCallStatus.Running && t.Name == tool.Name && !claimed.Contains(t.CallId)).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0].CallId : null;
+    }
+
+    /// <summary>快照和镜像里的交互合并:都有时取带结局的那份(结局单调,规则 6)。</summary>
+    private static ImmutableDictionary<string, RunInteraction> MergeInteractions(ImmutableDictionary<string, RunInteraction> existing, ImmutableDictionary<string, RunInteraction> rebuilt)
+    {
+        var merged = rebuilt;
+        foreach (var (id, known) in existing)
+        {
+            if (!merged.TryGetValue(id, out var other) || (other.Resolution is null && known.Resolution is not null))
+            {
+                merged = merged.SetItem(id, known);
+            }
+        }
+
+        return merged;
     }
 
     /// <summary>Run 结束了:排着队的派发随父 Run 一起被取消(不会再开始),排位不再有意义。</summary>

@@ -38,6 +38,13 @@ public sealed partial class ConversationViewModel : ObservableObject
     /// <summary>上一次派生转录用的输入指纹和结果:输入没变(按引用)就不重新派生(<see cref="TranscriptBuilder.Inputs"/>)。</summary>
     private TranscriptBuilder.Inputs? _lastInputs;
     private ImmutableArray<TranscriptRow> _lastRows = [];
+
+    // 退场动画(docs/design/03 §13.11):Rows 属于哪个会话(换会话时移出的行直接消失),以及「用户刚确认删除」的时间窗
+    private SessionRef? _rowsSession;
+    private DateTimeOffset _deleteExitUntil = DateTimeOffset.MinValue;
+
+    /// <summary>删除请求返回之后,还要等多久把镜像里随之消失的行当成「被删掉的」(删除事件可能晚于请求结果到达)。</summary>
+    internal static readonly TimeSpan DeleteExitWindow = TimeSpan.FromSeconds(3);
     private bool _forceRebuild;
     private string? _pendingFocus;
 
@@ -66,6 +73,7 @@ public sealed partial class ConversationViewModel : ObservableObject
         _clock = clock ?? TimeProvider.System;
         Composer = new ComposerViewModel(commands, lookups, attachments: attachments, goals: goals);
         Composer.ProviderSettingsRequested += () => ProviderSettingsRequested?.Invoke();
+        Composer.SettingsRequested += () => SettingsRequested?.Invoke();
         Composer.NewSessionRequested += () => NewSessionRequested?.Invoke();
         stores.Conversations.Changed += Refresh;
         stores.Selection.Changed += Refresh;
@@ -521,13 +529,19 @@ public sealed partial class ConversationViewModel : ObservableObject
             wanted.Add(row.Key);
         }
 
+        // 同一个会话里「真的离开」的行带退场:审批 / 提问处理完,或者在用户确认删除的时间窗里消失的行
+        var sameSession = _session is { } current && _rowsSession == current;
+        var deleting = sameSession && _clock.GetUtcNow() <= _deleteExitUntil;
         for (var i = Rows.Count - 1; i >= 0; i--)
         {
             if (!wanted.Contains(Rows[i].Key))
             {
+                Rows[i].LeavesWithMotion = sameSession && (deleting || Rows[i] is InteractionRowViewModel);
                 Rows.RemoveAt(i);
             }
         }
+
+        _rowsSession = _session;
 
         var existing = new Dictionary<string, RowViewModel>(StringComparer.Ordinal);
         foreach (var row in Rows)
@@ -568,6 +582,7 @@ public sealed partial class ConversationViewModel : ObservableObject
 
         while (Rows.Count > target)
         {
+            Rows[^1].LeavesWithMotion = false;
             Rows.RemoveAt(Rows.Count - 1);
         }
 
@@ -676,6 +691,9 @@ public sealed partial class ConversationViewModel : ObservableObject
     /// <summary>错误卡片 / 「没有模型」提示上的「打开模型与供应商设置」:交给外壳打开设置的那一段。</summary>
     public event Action? ProviderSettingsRequested;
 
+    /// <summary>输入框页脚请求打开设置。</summary>
+    public event Action? SettingsRequested;
+
     [RelayCommand]
     private void OpenProviderSettings() => ProviderSettingsRequested?.Invoke();
 
@@ -715,6 +733,7 @@ public sealed partial class ConversationViewModel : ObservableObject
         CompactRow r => new CompactRowViewModel(r),
         ErrorRow r => new ErrorRowViewModel(r, RetryCommand, OpenProviderSettingsCommand),
         GoalStatusRow r => new GoalStatusRowViewModel(r),
+        InteractionSummaryRow r => new InteractionSummaryRowViewModel(r),
         StatusRow r => new StatusRowViewModel(r),
         InteractionRow r => new InteractionRowViewModel(r, _session?.DeviceId ?? "", _commands, DeviceName, OnHandled, _clock, ExecutePlanInNewSessionAsync),
         _ => throw new InvalidOperationException($"Unknown transcript row {row.GetType().Name}"),
@@ -1027,7 +1046,9 @@ public sealed partial class ConversationViewModel : ObservableObject
             return;
         }
 
+        _deleteExitUntil = DateTimeOffset.MaxValue;
         var result = await _messages.DeleteReplyAsync(session, range.From, range.To);
+        CloseDeleteExitWindow(result.IsOk);
         row.IsConfirmingDelete = false;
         if (!result.IsOk)
         {
@@ -1078,13 +1099,19 @@ public sealed partial class ConversationViewModel : ObservableObject
         }
 
         MessageError = null;
+        _deleteExitUntil = DateTimeOffset.MaxValue;
         var result = await _messages.DeleteTurnAsync(session, row.MessageId);
+        CloseDeleteExitWindow(result.IsOk);
         row.IsConfirmingDelete = false;
         if (!result.IsOk)
         {
             MessageError = MessageErrorKeys.Of(result);
         }
     }
+
+    /// <summary>删除请求结束:成功的话再留一小段时间(删除事件可能比结果晚到),失败就立即关上。</summary>
+    private void CloseDeleteExitWindow(bool ok) =>
+        _deleteExitUntil = ok ? _clock.GetUtcNow() + DeleteExitWindow : DateTimeOffset.MinValue;
 
     [RelayCommand]
     private async Task ClearGoalAsync()

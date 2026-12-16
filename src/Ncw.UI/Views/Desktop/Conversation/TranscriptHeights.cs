@@ -41,6 +41,7 @@ public sealed class TranscriptHeights : IRowHeightEstimator
         WorkflowRunCardViewModel w => w.IsExpanded ? 52 + 260 : 48,
         CompactRowViewModel => 36,
         StatusRowViewModel => 30,
+        InteractionSummaryRowViewModel => 24,
         _ => null,
     };
 

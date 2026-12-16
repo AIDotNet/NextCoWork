@@ -267,6 +267,17 @@
     <unit id="GoalBarTitle"><segment><source>Goal</source><target state="final">Goal</target></segment></unit>
     <unit id="GoalClear"><segment><source>Clear goal</source><target state="final">Clear goal</target></segment></unit>
     <unit id="GoalClearedRow"><segment><source>Goal cleared</source><target state="final">Goal cleared</target></segment></unit>
+    <unit id="ResolvedAllowed"><segment><source>Allowed</source><target state="final">Allowed</target></segment></unit>
+    <unit id="ResolvedAllowedAlways"><segment><source>Always allowed · {0}</source><target state="final">Always allowed · {0}</target></segment></unit>
+    <unit id="ResolvedAllowedEdited"><segment><source>Allowed with edits</source><target state="final">Allowed with edits</target></segment></unit>
+    <unit id="ResolvedDenied"><segment><source>Denied</source><target state="final">Denied</target></segment></unit>
+    <unit id="ResolvedAnswered"><segment><source>Answered</source><target state="final">Answered</target></segment></unit>
+    <unit id="ResolvedDismissed"><segment><source>Skipped</source><target state="final">Skipped</target></segment></unit>
+    <unit id="ResolvedApproved"><segment><source>Approved</source><target state="final">Approved</target></segment></unit>
+    <unit id="ResolvedApprovedNewSession"><segment><source>Approved · runs in a new session</source><target state="final">Approved · runs in a new session</target></segment></unit>
+    <unit id="ResolvedRevisionRequested"><segment><source>Changes requested</source><target state="final">Changes requested</target></segment></unit>
+    <unit id="ResolvedRejected"><segment><source>Rejected</source><target state="final">Rejected</target></segment></unit>
+    <unit id="ResolvedCancelled"><segment><source>Ended without an answer</source><target state="final">Ended without an answer</target></segment></unit>
     <unit id="GoalFailedRow"><segment><source>Goal could not be completed</source><target state="final">Goal could not be completed</target></segment></unit>
     <unit id="GoalIterations"><segment><source>Evaluated {0} time(s)</source><target state="final">Evaluated {0} time(s)</target></segment></unit>
     <unit id="GoalMet"><segment><source>Goal met</source><target state="final">Goal met</target></segment></unit>
@@ -2296,21 +2307,24 @@
     <unit id="CopiedLabel"><segment><source>Copied</source><target state="final">Copied</target></segment></unit>
     <unit id="ComposerQuoteReply"><segment><source>Quote reply</source><target state="final">Quote reply</target></segment></unit>
     <unit id="ComposerQuoteRemove"><segment><source>Remove quote</source><target state="final">Remove quote</target></segment></unit>
-    <unit id="ComposerModelSearch"><segment><source>Search models…</source><target state="final">Search models…</target></segment></unit>
+    <unit id="ComposerModelSearch"><segment><source>Search models and providers…</source><target state="final">Search models and providers…</target></segment></unit>
     <unit id="ComposerModelNoMatch"><segment><source>No matching models</source><target state="final">No matching models</target></segment></unit>
-    <unit id="ComposerModelAllProviders"><segment><source>All</source><target state="final">All</target></segment></unit>
-    <unit id="ComposerModelPinned"><segment><source>Pinned</source><target state="final">Pinned</target></segment></unit>
+    <unit id="ComposerModelPinned"><segment><source>Favorites</source><target state="final">Favorites</target></segment></unit>
     <unit id="ComposerModelTogglePin"><segment><source>Pin or unpin model</source><target state="final">Pin or unpin model</target></segment></unit>
-    <unit id="ComposerModelShortcutHint"><segment><source>↑↓ select · ←→ thinking · ↵ apply</source><target state="final">↑↓ select · ←→ thinking · ↵ apply</target></segment></unit>
+    <unit id="ComposerModelFavoritesEmpty"><segment><source>No favorite models yet. Hover a model and click its star.</source><target state="final">No favorite models yet. Hover a model and click its star.</target></segment></unit>
+    <unit id="ComposerProviderTabTip"><segment><source>{0} · {1} models</source><target state="final">{0} · {1} models</target></segment></unit>
+    <unit id="ComposerInlineHint"><segment><source>Enter to send · ⇧Enter new line · ↑↓ history</source><target state="final">Enter to send · ⇧Enter new line · ↑↓ history</target></segment></unit>
+    <unit id="ComposerModeLabel"><segment><source>Mode</source><target state="final">Mode</target></segment></unit>
+    <unit id="ComposerModeCodeHint"><segment><source>Edit files and run commands directly</source><target state="final">Edit files and run commands directly</target></segment></unit>
+    <unit id="ComposerModePlanHint"><segment><source>Investigate and propose a plan first; nothing changes until you approve it</source><target state="final">Investigate and propose a plan first; nothing changes until you approve it</target></segment></unit>
     <unit id="ComposerEffortCycleTip"><segment><source>Thinking: {0} (click to cycle)</source><target state="final">Thinking: {0} (click to cycle)</target></segment></unit>
     <unit id="ComposerModeCode"><segment><source>Code</source><target state="final">Code</target></segment></unit>
     <unit id="ComposerModePlan"><segment><source>Plan</source><target state="final">Plan</target></segment></unit>
-    <unit id="ComposerModeTip"><segment><source>Mode: {0} (click to toggle)</source><target state="final">Mode: {0} (click to toggle)</target></segment></unit>
     <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="final">{0} queued</target></segment></unit>
     <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="final">Clear</target></segment></unit>
     <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="final">Toggle queued messages</target></segment></unit>
-    <unit id="ComposerFooterShortcuts"><segment><source>↵ Send · ⇧↵ New line · ⌘M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · ⌘M Model · / Commands</target></segment></unit>
-    <unit id="ComposerFooterShortcutsWin"><segment><source>↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</target></segment></unit>
+    <unit id="ComposerFooterShortcuts"><segment><source>⌘P Quick open · ⌘, Settings</source><target state="final">⌘P Quick open · ⌘, Settings</target></segment></unit>
+    <unit id="ComposerFooterShortcutsWin"><segment><source>Ctrl+P Quick open · Ctrl+, Settings</source><target state="final">Ctrl+P Quick open · Ctrl+, Settings</target></segment></unit>
     <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="final">Drop files or images to attach</target></segment></unit>
     <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="final">thought ({0})</target></segment></unit>
     <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="final">Copy output</target></segment></unit>

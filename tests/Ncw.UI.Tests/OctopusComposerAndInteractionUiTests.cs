@@ -145,10 +145,10 @@ public sealed class OctopusComposerAndInteractionUiTests : IDisposable
         var composerVm = vm.Conversation.Composer;
         var modelPopup = composer.FindControl<Popup>("ModelPopup")!;
         var effortBtn = composer.FindControl<PlainButton>("EffortCycleButton")!;
-        var searchBox = composer.FindControl<NcwSearchField>("ModelSearchBox")!;
+        var searchBox = composer.FindControl<NcwBareTextBox>("ModelSearchBox")!;
         var modelList = composer.FindControl<StackPanel>("ModelListPanel")!;
-        var pinnedStrip = composer.FindControl<WrapPanel>("PinnedModelsStrip")!;
-        var providerStrip = composer.FindControl<WrapPanel>("ProviderFilterStrip")!;
+        var providerTabs = composer.FindControl<StackPanel>("ProviderTabStrip")!;
+        var favoritesTab = composer.FindControl<PlainButton>("FavoritesTab")!;
         var effortSlider = composer.FindControl<NcwSteppedSlider>("EffortSlider")!;
 
         // 1. 分割胶囊右侧按钮一键循环思考强度(ThinkingChoices: auto, low, medium, high)
@@ -159,33 +159,46 @@ public sealed class OctopusComposerAndInteractionUiTests : IDisposable
         Dispatch();
         Assert.Equal("low", composerVm.Thinking);
 
-        // 2. 点击模型侧打开弹层:展示供应商筛选胶囊与步进滑块
+        // 2. 点击模型侧打开弹层:展示供应商图标页签(两个启用的供应商)与步进滑块
         var modelBtn = composer.FindControl<PlainButton>("ModelButton")!;
         modelBtn.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
         Dispatch();
         Assert.True(modelPopup.IsOpen);
-        Assert.True(providerStrip.IsVisible);
+        Assert.Equal(2, providerTabs.Children.Count);
+        Assert.True(effortSlider.Sleek);
         Assert.Equal(composerVm.ThinkingIndex, effortSlider.SelectedIndex);
 
-        // 3. 搜索过滤只保留匹配模型
+        // 3. 搜索跨全部供应商过滤,只保留匹配模型
         searchBox.Text = "gpt";
         Dispatch();
         var visibleRows = modelList.GetVisualDescendants().OfType<PlainButton>().Where(b => b.Classes.Contains("modelRow")).ToList();
         Assert.Single(visibleRows);
         Assert.Equal("GPT-5 mini", Assert.IsType<ModelChoice>(visibleRows[0].Tag).DisplayName);
 
-        // 4. 收藏置顶模型后顶部快选胶囊区出现
+        // 4. 收藏模型后,★ 页签只列收藏的模型
         var opusKey = composerVm.Models.Single(m => m.DisplayName == "Claude Opus 5.5").Key;
         try
         {
             composerVm.TogglePinModel(opusKey);
-            Dispatch();
-            Assert.True(pinnedStrip.IsVisible);
-            Assert.NotEmpty(pinnedStrip.Children);
-
             searchBox.Text = "";
             Dispatch();
+            favoritesTab.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatch();
+            var favorites = modelList.GetVisualDescendants().OfType<PlainButton>().Where(b => b.Classes.Contains("modelRow")).ToList();
+            Assert.Equal(["Claude Opus 5.5"], favorites.Select(b => Assert.IsType<ModelChoice>(b.Tag).DisplayName));
+            favoritesTab.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatch();
             Snapshot(window, "convo-octopus-model-popup-1200-dark");
+
+            // 5. 底栏:权限按钮打开分段浮卡,Esc 先关浮卡、不关弹层
+            composer.FindControl<PlainButton>("PermissionButton")!.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            Dispatch();
+            Assert.True(composer.FindControl<Border>("PermissionOverlay")!.IsVisible);
+            Snapshot(window, "convo-octopus-model-popup-permission-1200-dark");
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatch();
+            Assert.False(composer.FindControl<Border>("PermissionOverlay")!.IsVisible);
+            Assert.True(modelPopup.IsOpen);
         }
         finally
         {
@@ -195,12 +208,12 @@ public sealed class OctopusComposerAndInteractionUiTests : IDisposable
             }
         }
 
-        // 5. Esc 收起模型弹层
+        // 6. Esc 收起模型弹层
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatch();
         Assert.False(modelPopup.IsOpen);
 
-        // 6. ⌘M / Ctrl+M 打开再关闭模型弹层
+        // 7. ⌘M / Ctrl+M 打开再关闭模型弹层
         var primaryMod = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
         window.KeyPressQwerty(PhysicalKey.M, primaryMod);
         Dispatch();

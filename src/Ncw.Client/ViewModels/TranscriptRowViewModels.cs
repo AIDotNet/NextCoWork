@@ -39,6 +39,12 @@ public abstract class RowViewModel(string key) : ObservableObject
     /// <summary>这一行是某个展开着的分组的成员。</summary>
     public bool InWorkGroup => GroupDepth > 0;
 
+    /// <summary>
+    /// 这一行被移出转录时要不要播放退场(淡出 + 高度收拢,docs/design/03 §13.11)。纯 UI 状态,由 <see cref="ConversationViewModel"/> 在对齐行、
+    /// 删掉这一行之前标记:审批 / 提问处理完、用户确认删除的那一轮 → true;切换会话、流式里行被替换或收进分组 → false(直接消失,不抖)。
+    /// </summary>
+    public bool LeavesWithMotion { get; internal set; }
+
     /// <summary>用新派生出来的行更新自己;没有变化返回 false。</summary>
     public abstract bool Update(TranscriptRow row);
 }
@@ -691,6 +697,29 @@ public sealed class GoalStatusRowViewModel(GoalStatusRow row) : RowViewModel<Goa
 
     /// <summary>既不是达成、失败、清除、设定:一次「未达成」的判定。</summary>
     public bool IsNotMet => !Row.Met && !Row.Failed && !Row.Cleared && !Row.Set;
+}
+
+/// <summary>处理完的交互留下的摘要行(docs/design/03 §13.12)。文字由界面按 <see cref="Outcome"/> 选;<see cref="Detail"/> 是答案 / 理由 / 反馈(用户自己的内容)。</summary>
+public sealed class InteractionSummaryRowViewModel(InteractionSummaryRow row) : RowViewModel<InteractionSummaryRow>(row)
+{
+    public ResolvedOutcome Outcome => Row.Outcome;
+
+    /// <summary>「始终允许」记住的作用域(<c>session</c> / <c>project</c> / <c>global</c>)。</summary>
+    public string? Scope => Row.Scope;
+
+    public string? Detail => Row.Detail;
+
+    public bool HasDetail => Row.Detail is not null;
+
+    /// <summary>放行类结局(允许 / 回答 / 批准):绿色勾。</summary>
+    public bool IsPositive => Row.Outcome is ResolvedOutcome.Allowed or ResolvedOutcome.AllowedAlways or ResolvedOutcome.AllowedEdited
+        or ResolvedOutcome.Answered or ResolvedOutcome.Approved or ResolvedOutcome.ApprovedNewSession;
+
+    /// <summary>拒绝类结局:红色叉。</summary>
+    public bool IsNegative => Row.Outcome is ResolvedOutcome.Denied or ResolvedOutcome.Rejected;
+
+    /// <summary>其余(关掉、要求修改、没人回答就结束):中性图标。</summary>
+    public bool IsNeutral => !IsPositive && !IsNegative;
 }
 
 public sealed class StatusRowViewModel(StatusRow row) : RowViewModel<StatusRow>(row)

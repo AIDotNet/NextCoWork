@@ -103,6 +103,50 @@ public sealed record StatusRow(string Key, RunStatusKind Kind, int Attempt, int 
 /// <summary>一条挂起的交互(审批、提问、计划批准、目标提案……)。<see cref="Interaction"/> 是 Store 里的那一份,不拷贝。</summary>
 public sealed record InteractionRow(string Key, InteractionDto Interaction) : TranscriptRow(Key);
 
+/// <summary>交互是怎么结束的(界面据此选文字和图标;Client 不产出界面文字)。</summary>
+public enum ResolvedOutcome
+{
+    /// <summary>工具审批:允许本次。</summary>
+    Allowed,
+
+    /// <summary>工具审批:始终允许(<see cref="InteractionSummaryRow.Scope"/> 是记住的作用域)。</summary>
+    AllowedAlways,
+
+    /// <summary>工具审批:改了参数后允许。</summary>
+    AllowedEdited,
+
+    /// <summary>工具审批:拒绝(<see cref="InteractionSummaryRow.Detail"/> 是理由,可能没有)。</summary>
+    Denied,
+
+    /// <summary>提问:回答了(<see cref="InteractionSummaryRow.Detail"/> 是答案)。</summary>
+    Answered,
+
+    /// <summary>提问:关掉了,没回答。</summary>
+    Dismissed,
+
+    /// <summary>计划 / 工作流:批准(计划在当前会话执行、工作流开始运行)。</summary>
+    Approved,
+
+    /// <summary>计划:批准并在新会话里执行。</summary>
+    ApprovedNewSession,
+
+    /// <summary>计划 / 工作流:要求修改(<see cref="InteractionSummaryRow.Detail"/> 是反馈)。</summary>
+    RevisionRequested,
+
+    /// <summary>计划 / 工作流:拒绝 / 取消。</summary>
+    Rejected,
+
+    /// <summary>没人回答就结束了(中止、Run 结束)。</summary>
+    Cancelled,
+}
+
+/// <summary>
+/// 处理完的审批 / 提问 / 计划批准 / 工作流审批留下的一行摘要(docs/design/03 §13.12,对齐 Octopus 卡片解决后的摘要)。
+/// 紧跟在发起它的工具调用行后面;数据来自 Run 镜像里折好的 <c>interaction_resolved</c>(<see cref="Ncw.Client.Stores.RunInteraction"/>)。
+/// 只在 Run 镜像还在时有(本次运行的应用里见过这次交互);重启后历史里只剩工具结果本身。
+/// </summary>
+public sealed record InteractionSummaryRow(string Key, string InteractionId, ResolvedOutcome Outcome, string? Scope, string? Detail) : TranscriptRow(Key);
+
 /// <summary>
 /// 内联可视化卡片(<c>visualize_show_widget</c> / <c>visualize_edit_widget</c> 的一次调用)。<see cref="Phase"/> 由 Core 的 <see cref="WidgetView"/> 这一个函数从 <see cref="Facts"/> 派生
 /// (桌面卡片、手机快照卡共用,不各判一遍)。<see cref="Card"/> 是引用相等的(同一份 Details 只解析一次);<see cref="DataJson"/> 是这张卡按标题认领的最新一份 <c>visualize_update_widget</c> 数据。

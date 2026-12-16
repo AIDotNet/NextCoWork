@@ -118,6 +118,7 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
         Inbox.Updated += UpdatePendingElsewhere;
         Conversation.ElsewhereRequested += () => GoToNextAttention(elsewhereOnly: true);
         Conversation.ProviderSettingsRequested += () => OpenSettingsSection(SettingsSection.Models);
+        Conversation.SettingsRequested += () => Execute(AppCommand.OpenSettings);
         Conversation.NewSessionRequested += () => Execute(AppCommand.NewSession);
         // 当前会话改过文件:审查面板读取对话转录派生的标记。
         Conversation.PropertyChanged += (_, e) =>
