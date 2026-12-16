@@ -23,7 +23,7 @@ public static class NcwAppSetup
                    .UseArcHighlighting()
                    // 手机壳的触控组件(arcm:)。桌面壳不用它们,但同一个应用在窄屏下会切到手机壳,所以统一注册
                    .UseArcMobile()
-                   // AI 专用组件(TKCode.Arc.Special.Ai):只注册在用的上下文窗口卡片和生成图片揭示(1.3.4 的按需注册,不把其余 AI 组件根进裁剪图)
+                   // AI 专用组件(TKCode.Arc.Special.Ai):只注册在用的上下文窗口卡片和生成图片揭示(自 1.3.3 起的按需注册,不把其余 AI 组件根进裁剪图)
                    .UseArcSpecialAi(ai =>
                    {
                        ai.UseContextWindow();
