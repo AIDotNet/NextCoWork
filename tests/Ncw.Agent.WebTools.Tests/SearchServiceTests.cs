@@ -309,6 +309,102 @@ public sealed class SearchServiceTests
     }
 
     [Fact]
+    public async Task AimlApi_asks_the_gateway_to_wait_but_less_than_the_per_provider_timeout()
+    {
+        var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
+        await Service(new Config([On("aimlapi")]), http).RunAsync("q", 3, default);
+        using var body = JsonDocument.Parse(Assert.Single(http.Requests).Body);
+        var waitMs = body.RootElement.GetProperty("wait_ms").GetInt32();
+        Assert.InRange(waitMs, 1, (int)new SearchOptions().PerProviderTimeout.TotalMilliseconds - 1);
+    }
+
+    [Fact]
+    public async Task AimlApi_a_queued_run_is_polled_until_completed_and_its_results_come_back()
+    {
+        var polls = 0;
+        var http = new FakeHttp(r =>
+        {
+            if (r.Method == HttpMethod.Post)
+            {
+                return Json("""{"id":"run/1 x","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted);
+            }
+
+            return ++polls == 1
+                ? Json("""{"id":"run/1 x","status":"running","next_poll_hint_ms":1}""")
+                : Body(r.RequestUri!.Host, r);
+        });
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, default);
+
+        Assert.Equal("aimlapi", outcome.Provider);
+        Assert.Empty(outcome.Failures);
+        Assert.Equal("A1", Assert.Single(outcome.Results).Title);
+        var gets = http.Requests.Where(static r => r.Method == HttpMethod.Get).ToList();
+        Assert.Equal(2, gets.Count);
+        Assert.All(gets, static g =>
+        {
+            Assert.Equal("tools.aimlapi.com", g.Url.Host);
+            Assert.Equal("/v1/tools/runs/run%2F1%20x", g.Url.AbsolutePath); // run id 编码后才进路径
+            Assert.Equal("Bearer key-for-aimlapi-1234", g.Headers["authorization"]);
+        });
+    }
+
+    [Theory]
+    [InlineData("failed")]
+    [InlineData("stopped")]
+    [InlineData("timed_out")]
+    public async Task AimlApi_a_polled_run_that_ends_in_a_terminal_failure_falls_through(string terminal)
+    {
+        var http = new FakeHttp(r => r.RequestUri!.Host != "tools.aimlapi.com"
+            ? Body(r.RequestUri.Host, r)
+            : r.Method == HttpMethod.Post
+                ? Json("""{"id":"r9","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted)
+                : Json($$"""{"id":"r9","status":"{{terminal}}","is_error":false}"""));
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, default);
+
+        Assert.Equal("tavily", outcome.Provider);
+        var failure = Assert.Single(outcome.Failures);
+        Assert.Equal("aimlapi", failure.ProviderId);
+        Assert.Contains(terminal, failure.Message);
+    }
+
+    [Fact]
+    public async Task AimlApi_aborting_the_run_while_polling_throws_and_does_not_try_the_next_provider()
+    {
+        using var cts = new CancellationTokenSource();
+        var http = new FakeHttp(async (r, ct) =>
+        {
+            if (r.Method == HttpMethod.Get)
+            {
+                await cts.CancelAsync();
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+
+            return Json("""{"id":"r1","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted);
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, cts.Token));
+        Assert.DoesNotContain(http.Requests, static r => r.Url.Host != "tools.aimlapi.com");
+    }
+
+    [Fact]
+    public async Task AimlApi_a_run_that_never_finishes_is_cut_by_the_per_provider_timeout()
+    {
+        var http = new FakeHttp(r => r.RequestUri!.Host != "tools.aimlapi.com"
+            ? Body(r.RequestUri.Host, r)
+            : Json("""{"id":"r1","status":"queued","next_poll_hint_ms":1}""", r.Method == HttpMethod.Post ? HttpStatusCode.Accepted : HttpStatusCode.OK));
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http, new SearchOptions { PerProviderTimeout = TimeSpan.FromMilliseconds(300) }).RunAsync("q", 5, default);
+        Assert.Equal("tavily", outcome.Provider);
+        Assert.Contains("timed out", Assert.Single(outcome.Failures).Message);
+    }
+
+    [Fact]
+    public async Task AimlApi_a_completed_run_with_results_under_another_field_is_found_by_shape()
+    {
+        var http = new FakeHttp(_ => Json("""{"id":"r1","status":"completed","is_error":false,"output":{"items":[{"title":"X","url":"https://x.example","snippet":"x"}]}}"""));
+        var outcome = await Service(new Config([On("aimlapi")]), http).RunAsync("q", 5, default);
+        Assert.Equal("X", Assert.Single(outcome.Results).Title);
+    }
+
+    [Fact]
     public async Task AimlApi_key_never_leaves_for_another_host_even_when_the_toolbox_answers_with_a_redirect()
     {
         var http = new FakeHttp(r =>
