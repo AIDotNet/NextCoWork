@@ -35,8 +35,8 @@ public sealed class WebSearchStoreTests : IDisposable
         using var db = AgentDatabase.Open(_root);
         using var web = Host(db, _root);
         var state = web.State();
-        Assert.Equal(8, state.Providers.Length);
-        Assert.Equal(["tavily", "exa", "brave", "serper", "serpapi", "metaso", "doubao", "bing"], state.Providers.Select(static p => p.Id));
+        Assert.Equal(9, state.Providers.Length);
+        Assert.Equal(["tavily", "exa", "brave", "serper", "serpapi", "metaso", "aimlapi", "doubao", "bing"], state.Providers.Select(static p => p.Id));
         Assert.All(state.Providers, static p => Assert.False(p.Enabled || p.HasKey));
         Assert.Equal("websearch.unavailable.doubao", state.Providers.Single(static p => p.Id == "doubao").UnavailableKey);
     }
@@ -57,7 +57,7 @@ public sealed class WebSearchStoreTests : IDisposable
         using (var web = Host(db, _root))
         {
             var state = web.State();
-            Assert.Equal(["serper", "tavily", "exa", "brave", "serpapi", "metaso", "doubao", "bing"], state.Providers.Select(static p => p.Id));
+            Assert.Equal(["serper", "tavily", "exa", "brave", "serpapi", "metaso", "aimlapi", "doubao", "bing"], state.Providers.Select(static p => p.Id));
             var tavily = state.Providers.Single(static p => p.Id == "tavily");
             Assert.True(tavily.Enabled);
             Assert.True(tavily.HasKey);
@@ -131,7 +131,7 @@ public sealed class WebSearchStoreTests : IDisposable
         }
 
         using var web = Host(db, _root);
-        Assert.Equal(8, web.State().Providers.Length);
+        Assert.Equal(9, web.State().Providers.Length);
         Assert.All(web.State().Providers, static p => Assert.False(p.Enabled));
     }
 

@@ -10,7 +10,7 @@ public sealed class SearchModelTests
     [Fact]
     public void The_catalog_has_the_eight_providers_in_default_order_and_two_are_unavailable_with_a_stable_reason_key()
     {
-        Assert.Equal(["tavily", "exa", "brave", "serper", "serpapi", "metaso", "doubao", "bing"], SearchProviders.Catalog.Select(static m => m.Id));
+        Assert.Equal(["tavily", "exa", "brave", "serper", "serpapi", "metaso", "aimlapi", "doubao", "bing"], SearchProviders.Catalog.Select(static m => m.Id));
         Assert.Equal(["doubao", "bing"], SearchProviders.Catalog.Where(static m => m.UnavailableKey is not null).Select(static m => m.Id));
         Assert.StartsWith("websearch.unavailable.", SearchProviders.Find("bing")!.UnavailableKey);
         Assert.False(SearchProviders.IsUsable("bing"));
@@ -38,7 +38,7 @@ public sealed class SearchModelTests
     {
         var defaults = SearchProviders.Defaults();
         Assert.All(defaults, static c => Assert.False(c.Enabled));
-        Assert.Equal(Enumerable.Range(0, 8), defaults.Select(static c => c.Priority));
+        Assert.Equal(Enumerable.Range(0, 9), defaults.Select(static c => c.Priority));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class SearchModelTests
 
         // 只写了其中两家:没存过的仍带着目录序号当 priority,和新编号撞得上——撞了用目录顺序兜底(确定)
         var merged = SearchProviders.Merge([new SearchProviderConfig("brave", true, 0), new SearchProviderConfig("exa", false, 1)]);
-        Assert.Equal(8, merged.Count);
+        Assert.Equal(9, merged.Count);
         Assert.Equal("tavily", merged[0].Id); // priority 0 撞上 brave 的 0:目录里 tavily 在前
         Assert.Equal("brave", merged[1].Id);
         Assert.True(merged.Single(static c => c.Id == "brave").Enabled);
@@ -65,8 +65,8 @@ public sealed class SearchModelTests
     {
         var current = SearchProviders.Defaults();
         var result = SearchProviders.ApplyOrder(current, ["metaso", "exa"]);
-        Assert.Equal(["metaso", "exa", "tavily", "brave", "serper", "serpapi", "doubao", "bing"], result.Select(static c => c.Id));
-        Assert.Equal(Enumerable.Range(0, 8), result.Select(static c => c.Priority)); // 连续的 0..n-1
+        Assert.Equal(["metaso", "exa", "tavily", "brave", "serper", "serpapi", "aimlapi", "doubao", "bing"], result.Select(static c => c.Id));
+        Assert.Equal(Enumerable.Range(0, 9), result.Select(static c => c.Priority)); // 连续的 0..n-1
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class SearchModelTests
     {
         var current = SearchProviders.Merge([new SearchProviderConfig("tavily", true, 0)]);
         var result = SearchProviders.ApplyOrder(current, ["ghost", "brave", "brave", "tavily"]);
-        Assert.Equal(8, result.Count);
+        Assert.Equal(9, result.Count);
         Assert.Equal(["brave", "tavily"], result.Take(2).Select(static c => c.Id));
         Assert.True(result.Single(static c => c.Id == "tavily").Enabled);
     }

@@ -192,6 +192,15 @@ public sealed class ProviderDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task An_aimlapi_key_in_the_environment_becomes_the_aimlapi_candidate_on_its_own_host()
+    {
+        _host.Vars["AIMLAPI_API_KEY"] = "env-aiml-5555";
+
+        var c = Assert.Single(await Discovery.ScanAsync());
+        Assert.Equal(("aimlapi", "AIMLAPI_API_KEY", "https://api.aimlapi.com/v1", WireProtocol.OpenAiChat), (c.SuggestedId, c.Origin, c.BaseUrl, c.Protocol));
+    }
+
+    [Fact]
     public async Task Broken_or_missing_files_are_skipped_without_failing_the_scan()
     {
         File(".claude/settings.json", "{ not json");

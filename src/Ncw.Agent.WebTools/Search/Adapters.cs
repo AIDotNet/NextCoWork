@@ -13,7 +13,7 @@ public sealed record AdapterInput(string Query, int Count);
 public delegate Task<IReadOnlyList<SearchResult>> SearchAdapter(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct);
 
 /// <summary>
-/// 六个适配器(2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
+/// 七个适配器(六个来自 2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
 /// 豆包和 Bing 在目录里标了 unavailable,它们没有适配器,也不该有(写成全表就得为这两家各造一个「抛异常」的假适配器,那种占位实现迟早会被当成「已经接上了,只是有 bug」)。
 /// </summary>
 public static class SearchAdapters
@@ -26,6 +26,7 @@ public static class SearchAdapters
         [SearchProviders.Serper] = Serper,
         [SearchProviders.SerpApi] = SerpApi,
         [SearchProviders.Metaso] = Metaso,
+        [SearchProviders.AimlApi] = AimlApi,
     };
 
     /// <summary>响应正文里截多长进错误信息。够看清 <c>{"error":"invalid api key"}</c>,又不至于把一整页 HTML 倒进去。</summary>
@@ -131,6 +132,72 @@ public static class SearchAdapters
         return Map(SearchProviders.Metaso, [.. Harvest.All(Harvest.FindResultArray(doc.RootElement)).Take(input.Count)]);
     }
 
+    // AI/ML API —— POST https://tools.aimlapi.com/v1/tools/run;Authorization: Bearer;{ tool: "web/search", input: { query, max_results } };
+    // { status, is_error, output: { results: [{ title, url, snippet, published_at? }] } }。max_results 上限 20。
+    // ★ 网关在 HTTP 200 里也可能给出失败的运行(is_error = true 或 status 为 failed / stopped / timed_out),这种要抛,不能当成「没搜到」。
+    // ★ 运行也可能还没跑完:HTTP 202 + status queued / running。这不是失败——按响应里的 id 轮询 GET /v1/tools/runs/{id}(间隔听 next_poll_hint_ms),
+    //   直到终态。请求里带 wait_ms 让网关先同步等一会儿,多数情况一次往返就拿到终态;wait_ms 留在单家超时(15 秒)之内,轮询本身也受同一个 ct 管。
+    private static async Task<IReadOnlyList<SearchResult>> AimlApi(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct)
+    {
+        var body = Json(w =>
+        {
+            w.WriteString("tool", "web/search");
+            w.WriteStartObject("input");
+            w.WriteString("query", input.Query);
+            w.WriteNumber("max_results", Math.Clamp(input.Count, 1, 20));
+            w.WriteEndObject();
+            w.WriteNumber("wait_ms", AimlApiWaitMs);
+        });
+        using var request = Post("https://tools.aimlapi.com/v1/tools/run", body);
+        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+        var doc = await SendAsync(http, request, "AI/ML API", ct).ConfigureAwait(false);
+        try
+        {
+            while (AimlApiStatus(doc.RootElement) is "queued" or "running")
+            {
+                var root = doc.RootElement;
+                var id = root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() : null;
+                if (string.IsNullOrEmpty(id))
+                {
+                    throw new SearchProviderException("AI/ML API queued the run but did not return a run id to poll.");
+                }
+
+                var hint = root.TryGetProperty("next_poll_hint_ms", out var h) && h.TryGetInt32(out var ms) ? ms : AimlApiPollDefaultMs;
+                await Task.Delay(Math.Clamp(hint, AimlApiPollMinMs, AimlApiPollMaxMs), ct).ConfigureAwait(false);
+                using var poll = new HttpRequestMessage(HttpMethod.Get, $"https://tools.aimlapi.com/v1/tools/runs/{Uri.EscapeDataString(id)}");
+                poll.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+                var next = await SendAsync(http, poll, "AI/ML API", ct).ConfigureAwait(false);
+                doc.Dispose();
+                doc = next;
+            }
+
+            var final = doc.RootElement;
+            var status = AimlApiStatus(final);
+            var isError = final.ValueKind == JsonValueKind.Object && final.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+            if (isError || (status is not null && status != "completed"))
+            {
+                throw new SearchProviderException($"AI/ML API run ended with status \"{status ?? "unknown"}\".");
+            }
+
+            var rows = Harvest.ArrayAt(final, "output", "results");
+            return Map(SearchProviders.AimlApi, Harvest.All(rows.Count > 0 ? rows : Harvest.FindResultArray(final)));
+        }
+        finally
+        {
+            doc.Dispose();
+        }
+    }
+
+    /// <summary>让网关同步等多久(毫秒)。必须明显小于单家超时 15 秒,给轮询和网络往返留余地。</summary>
+    private const int AimlApiWaitMs = 8000;
+
+    private const int AimlApiPollDefaultMs = 500;
+    private const int AimlApiPollMinMs = 50;
+    private const int AimlApiPollMaxMs = 2000;
+
+    private static string? AimlApiStatus(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+
     // ───────────────────────── 共用 ─────────────────────────
 
     private static IReadOnlyList<SearchResult> Map(string provider, IReadOnlyList<Harvest.Item> items, int? snippetLimit = null) =>
@@ -157,7 +224,7 @@ public static class SearchAdapters
     }
 
     /// <summary>
-    /// 六个适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
+    /// 各适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
     /// 「Tavily: 401 Unauthorized」比「搜索失败」有用得多——用户据此知道该去改哪个 Key);响应不是合法 JSON 也抛。
     /// </summary>
     private static async Task<JsonDocument> SendAsync(IWebHttp http, HttpRequestMessage request, string who, CancellationToken ct)

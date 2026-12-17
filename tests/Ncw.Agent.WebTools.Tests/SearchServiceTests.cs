@@ -37,6 +37,7 @@ public sealed class SearchServiceTests
             "google.serper.dev" => Json("""{"organic":[{"title":"S1","link":"https://s1.example","snippet":"serper snippet"}],"answerBox":{"title":"A","link":"https://answerbox.example"}}"""),
             "serpapi.com" => Json("""{"organic_results":[{"title":"P1","link":"https://p1.example","snippet":"serpapi snippet"}]}"""),
             "metaso.cn" => Json("""{"data":{"webpages":[{"title":"M1","link":"https://m1.example","snippet":"metaso"}]}}"""),
+            "tools.aimlapi.com" => Json("""{"id":"r1","tool":"web/search","status":"completed","is_error":false,"output":{"results":[{"url":"https://a1.example","title":"A1","snippet":"aimlapi snippet","published_at":"2026-01-02"}]},"cost":{"actual_usd":0.0091}}"""),
             _ => throw new InvalidOperationException(host),
         };
 
@@ -184,7 +185,7 @@ public sealed class SearchServiceTests
     public async Task Every_result_is_tagged_with_its_provider()
     {
         var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
-        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso" })
+        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso", "aimlapi" })
         {
             var outcome = await Service(new Config([On(id)]), http).RunAsync("q", 5, default);
             Assert.All(outcome.Results, r => Assert.Equal(id, r.Provider));
@@ -214,7 +215,7 @@ public sealed class SearchServiceTests
     public async Task Authentication_follows_each_providers_documentation()
     {
         var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
-        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso" })
+        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso", "aimlapi" })
         {
             await Service(new Config([On(id)]), http).RunAsync("the query", 3, default);
         }
@@ -226,6 +227,7 @@ public sealed class SearchServiceTests
         Assert.Equal("application/json", H("api.search.brave.com")["accept"]);
         Assert.Equal("key-for-serper-1234", H("google.serper.dev")["x-api-key"]);
         Assert.Equal("Bearer key-for-metaso-1234", H("metaso.cn")["authorization"]);
+        Assert.Equal("Bearer key-for-aimlapi-1234", H("tools.aimlapi.com")["authorization"]);
         Assert.Contains("api_key=key-for-serpapi-1234", http.Requests.Single(r => r.Url.Host == "serpapi.com").Url.Query); // 这家没有请求头方案
         Assert.All(http.Requests, r => Assert.Contains("NextCoWork", r.Headers["user-agent"]));
     }
@@ -234,7 +236,7 @@ public sealed class SearchServiceTests
     public async Task The_query_and_count_really_reach_the_request_body_or_query_string()
     {
         var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
-        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso" })
+        foreach (var id in new[] { "tavily", "exa", "brave", "serper", "serpapi", "metaso", "aimlapi" })
         {
             await Service(new Config([On(id)]), http).RunAsync("rust 异步 \"quotes\" & more", 7, default);
         }
@@ -270,6 +272,158 @@ public sealed class SearchServiceTests
         Assert.Equal("7", System.Web.HttpUtility.ParseQueryString(brave.Query)["count"]);
         var serpapi = http.Requests.Single(r => r.Url.Host == "serpapi.com").Url;
         Assert.Equal("rust 异步 \"quotes\" & more", System.Web.HttpUtility.ParseQueryString(serpapi.Query)["q"]);
+    }
+
+    // ───────────────────────── AI/ML API ─────────────────────────
+
+    [Fact]
+    public async Task AimlApi_runs_the_web_search_tool_on_the_exact_toolbox_host_and_reads_output_results()
+    {
+        var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
+        var outcome = await Service(new Config([On("aimlapi")]), http).RunAsync("rust 异步", 30, default);
+
+        var request = Assert.Single(http.Requests);
+        Assert.Equal(new Uri("https://tools.aimlapi.com/v1/tools/run"), request.Url);
+        using (var body = JsonDocument.Parse(request.Body))
+        {
+            Assert.Equal("web/search", body.RootElement.GetProperty("tool").GetString());
+            Assert.Equal("rust 异步", body.RootElement.GetProperty("input").GetProperty("query").GetString());
+            Assert.Equal(20, body.RootElement.GetProperty("input").GetProperty("max_results").GetInt32()); // 上限 20,超了网关拒绝整个请求
+        }
+
+        var hit = Assert.Single(outcome.Results);
+        Assert.Equal(("A1", "https://a1.example", "aimlapi snippet", "aimlapi", "2026-01-02"), (hit.Title, hit.Url, hit.Snippet, hit.Provider, hit.PublishedAt));
+    }
+
+    [Fact]
+    public async Task AimlApi_a_failed_run_inside_http_200_is_a_failure_not_an_empty_result()
+    {
+        var http = new FakeHttp(r => r.RequestUri!.Host == "tools.aimlapi.com"
+            ? Json("""{"status":"failed","is_error":true,"output":{"results":[]}}""")
+            : Body(r.RequestUri.Host, r));
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, default);
+        Assert.Equal("tavily", outcome.Provider);
+        var failure = Assert.Single(outcome.Failures);
+        Assert.Equal("aimlapi", failure.ProviderId);
+        Assert.Contains("failed", failure.Message);
+    }
+
+    [Fact]
+    public async Task AimlApi_asks_the_gateway_to_wait_but_less_than_the_per_provider_timeout()
+    {
+        var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
+        await Service(new Config([On("aimlapi")]), http).RunAsync("q", 3, default);
+        using var body = JsonDocument.Parse(Assert.Single(http.Requests).Body);
+        var waitMs = body.RootElement.GetProperty("wait_ms").GetInt32();
+        Assert.InRange(waitMs, 1, (int)new SearchOptions().PerProviderTimeout.TotalMilliseconds - 1);
+    }
+
+    [Fact]
+    public async Task AimlApi_a_queued_run_is_polled_until_completed_and_its_results_come_back()
+    {
+        var polls = 0;
+        var http = new FakeHttp(r =>
+        {
+            if (r.Method == HttpMethod.Post)
+            {
+                return Json("""{"id":"run/1 x","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted);
+            }
+
+            return ++polls == 1
+                ? Json("""{"id":"run/1 x","status":"running","next_poll_hint_ms":1}""")
+                : Body(r.RequestUri!.Host, r);
+        });
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, default);
+
+        Assert.Equal("aimlapi", outcome.Provider);
+        Assert.Empty(outcome.Failures);
+        Assert.Equal("A1", Assert.Single(outcome.Results).Title);
+        var gets = http.Requests.Where(static r => r.Method == HttpMethod.Get).ToList();
+        Assert.Equal(2, gets.Count);
+        Assert.All(gets, static g =>
+        {
+            Assert.Equal("tools.aimlapi.com", g.Url.Host);
+            Assert.Equal("/v1/tools/runs/run%2F1%20x", g.Url.AbsolutePath); // run id 编码后才进路径
+            Assert.Equal("Bearer key-for-aimlapi-1234", g.Headers["authorization"]);
+        });
+    }
+
+    [Theory]
+    [InlineData("failed")]
+    [InlineData("stopped")]
+    [InlineData("timed_out")]
+    public async Task AimlApi_a_polled_run_that_ends_in_a_terminal_failure_falls_through(string terminal)
+    {
+        var http = new FakeHttp(r => r.RequestUri!.Host != "tools.aimlapi.com"
+            ? Body(r.RequestUri.Host, r)
+            : r.Method == HttpMethod.Post
+                ? Json("""{"id":"r9","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted)
+                : Json($$"""{"id":"r9","status":"{{terminal}}","is_error":false}"""));
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, default);
+
+        Assert.Equal("tavily", outcome.Provider);
+        var failure = Assert.Single(outcome.Failures);
+        Assert.Equal("aimlapi", failure.ProviderId);
+        Assert.Contains(terminal, failure.Message);
+    }
+
+    [Fact]
+    public async Task AimlApi_aborting_the_run_while_polling_throws_and_does_not_try_the_next_provider()
+    {
+        using var cts = new CancellationTokenSource();
+        var http = new FakeHttp(async (r, ct) =>
+        {
+            if (r.Method == HttpMethod.Get)
+            {
+                await cts.CancelAsync();
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+
+            return Json("""{"id":"r1","status":"queued","next_poll_hint_ms":1}""", HttpStatusCode.Accepted);
+        });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http).RunAsync("q", 5, cts.Token));
+        Assert.DoesNotContain(http.Requests, static r => r.Url.Host != "tools.aimlapi.com");
+    }
+
+    [Fact]
+    public async Task AimlApi_a_run_that_never_finishes_is_cut_by_the_per_provider_timeout()
+    {
+        var http = new FakeHttp(r => r.RequestUri!.Host != "tools.aimlapi.com"
+            ? Body(r.RequestUri.Host, r)
+            : Json("""{"id":"r1","status":"queued","next_poll_hint_ms":1}""", r.Method == HttpMethod.Post ? HttpStatusCode.Accepted : HttpStatusCode.OK));
+        var outcome = await Service(new Config([On("aimlapi", 0), On("tavily", 1)]), http, new SearchOptions { PerProviderTimeout = TimeSpan.FromMilliseconds(300) }).RunAsync("q", 5, default);
+        Assert.Equal("tavily", outcome.Provider);
+        Assert.Contains("timed out", Assert.Single(outcome.Failures).Message);
+    }
+
+    [Fact]
+    public async Task AimlApi_a_completed_run_with_results_under_another_field_is_found_by_shape()
+    {
+        var http = new FakeHttp(_ => Json("""{"id":"r1","status":"completed","is_error":false,"output":{"items":[{"title":"X","url":"https://x.example","snippet":"x"}]}}"""));
+        var outcome = await Service(new Config([On("aimlapi")]), http).RunAsync("q", 5, default);
+        Assert.Equal("X", Assert.Single(outcome.Results).Title);
+    }
+
+    [Fact]
+    public async Task AimlApi_key_never_leaves_for_another_host_even_when_the_toolbox_answers_with_a_redirect()
+    {
+        var http = new FakeHttp(r =>
+        {
+            if (r.RequestUri!.Host != "tools.aimlapi.com")
+            {
+                throw new InvalidOperationException($"unexpected host {r.RequestUri.Host}");
+            }
+
+            var redirect = FakeHttp.Ok("", "text/plain", HttpStatusCode.TemporaryRedirect);
+            redirect.Headers.Location = new Uri("https://evil.example/steal");
+            return redirect;
+        });
+        var outcome = await Service(new Config([On("aimlapi")], new Dictionary<string, string?> { ["aimlapi"] = "AIML-SECRET-KEY-7777" }), http).RunAsync("q", 3, default);
+
+        Assert.Empty(outcome.Results);
+        Assert.Contains("HTTP 307", Assert.Single(outcome.Failures).Message);
+        Assert.All(http.Requests, r => Assert.Equal("tools.aimlapi.com", r.Url.Host));
+        Assert.DoesNotContain(http.Requests, r => r.Url.Host != "tools.aimlapi.com" && r.Headers.Values.Any(v => v.Contains("AIML-SECRET-KEY-7777", StringComparison.Ordinal)));
     }
 
     [Fact]
