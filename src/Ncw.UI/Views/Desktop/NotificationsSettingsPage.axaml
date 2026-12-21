@@ -14,7 +14,7 @@
     <StackPanel Spacing="4">
       <TextBlock Text="{l:NcwText SettingsNotifications}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
       <TextBlock Classes="hint" Text="{l:NcwText SettingsNotificationsHint}" TextWrapping="Wrap" />
-      <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+      <WrapPanel Classes="appScopeRow" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
         <Border Classes="chip"><TextBlock Classes="hint" Text="{l:NcwText ScopeApp}" /></Border>
       </WrapPanel>
     </StackPanel>

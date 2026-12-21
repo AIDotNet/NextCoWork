@@ -31,6 +31,9 @@ public sealed partial class SkillRowViewModel(SkillsViewModel owner, SkillInfoDt
 
     public string SourceKind => Dto.SourceKind;
 
+    /// <summary>来源与作用域相同时(如插件提供的技能同时是 plugin/plugin)不重复显示两个相同胶囊。</summary>
+    public bool ShowsSourceBadge => !string.Equals(Dto.SourceKind, Dto.Scope, StringComparison.OrdinalIgnoreCase);
+
     public string? Version => Dto.Version;
 
     public bool GlobalEnabled => Dto.GlobalEnabled;

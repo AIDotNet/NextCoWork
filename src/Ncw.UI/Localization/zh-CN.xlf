@@ -157,7 +157,7 @@
     <unit id="SettingsDeviceGroup"><segment><source>Device · this computer</source><target state="translated">设备 · 本机</target></segment></unit>
     <unit id="SettingsDevices"><segment><source>Devices</source><target state="translated">设备</target></segment></unit>
     <unit id="SettingsRemote"><segment><source>Connections &amp; remote</source><target state="translated">连接与远程</target></segment></unit>
-    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the rail.</source><target state="translated">这个应用通过局域网连接的其他电脑。它们上面的项目会出现在项目栏里。</target></segment></unit>
+    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the sidebar.</source><target state="translated">这个应用通过局域网连接的其他电脑。它们上面的项目会出现在左侧边栏里。</target></segment></unit>
     <unit id="NoDevices"><segment><source>No other devices yet.</source><target state="translated">还没有其他设备。</target></segment></unit>
     <unit id="AddDeviceTitle"><segment><source>Add a device</source><target state="translated">添加设备</target></segment></unit>
     <unit id="AddDeviceHint"><segment><source>On the other computer, open Settings → Connections &amp; remote and turn on remote connections. Then enter the address and pairing code it shows.</source><target state="translated">在另一台电脑上打开「设置 → 连接与远程」，打开「允许远程连接」，然后在这里输入它显示的地址和配对码。</target></segment></unit>
@@ -1346,7 +1346,7 @@
     <unit id="AttachmentReadFailed"><segment><source>Couldn't read the file</source><target state="translated">读不了这个文件</target></segment></unit>
     <unit id="AttachmentUploadingWait"><segment><source>Wait for uploads to finish before sending</source><target state="translated">等附件传完再发送</target></segment></unit>
     <unit id="SettingsPlugins"><segment><source>Plugins</source><target state="translated">插件</target></segment></unit>
-    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the device you pick above.</source><target state="translated">已安装的插件、各自被允许做什么、配置、活动与市场。插件运行在上面选中的设备上。</target></segment></unit>
+    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the selected device.</source><target state="translated">已安装的插件、各自被允许做什么、配置、活动与市场。插件运行在当前选中的设备上。</target></segment></unit>
     <unit id="SettingsAccount"><segment><source>Account</source><target state="translated">账户</target></segment></unit>
     <unit id="SettingsAccountHint"><segment><source>The NextCoWork account this app is signed in with. Each app (desktop, phone) signs in on its own.</source><target state="translated">这个应用登录的 NextCoWork 账户。每个应用（桌面、手机）各自登录。</target></segment></unit>
     <unit id="ScopeApp"><segment><source>This app</source><target state="translated">本应用</target></segment></unit>
@@ -1451,7 +1451,7 @@
     <unit id="PluginTabInstalled"><segment><source>Installed</source><target state="translated">已安装</target></segment></unit>
     <unit id="PluginTabMarket"><segment><source>Market</source><target state="translated">市场</target></segment></unit>
     <unit id="PluginTabActivity"><segment><source>Activity and diagnostics</source><target state="translated">活动与诊断</target></segment></unit>
-    <unit id="PluginInstalledNote"><segment><source>Plugins run on the device selected above, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="translated">插件运行在上方选中的设备上，不在本应用里。插件能碰什么，都列在它的权限里。</target></segment></unit>
+    <unit id="PluginInstalledNote"><segment><source>Plugins run on the selected device, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="translated">插件运行在当前选中的设备上，不在本应用里。插件能碰什么，都列在它的权限里。</target></segment></unit>
     <unit id="PluginApiVersion"><segment><source>Plugin API {0}</source><target state="translated">插件 API {0}</target></segment></unit>
     <unit id="PluginInstallZip"><segment><source>Install from ZIP</source><target state="translated">从 ZIP 安装</target></segment></unit>
     <unit id="PluginZipLimit"><segment><source>ZIP packages up to 3 MB. Larger ones come from the market.</source><target state="translated">ZIP 包上限 3 MB；更大的从市场安装。</target></segment></unit>

@@ -47,12 +47,12 @@
           </StackPanel>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding OwnerGate.Allowed}">
             <ui:NcwInput Text="{Binding BackupDirectory, Mode=TwoWay}" Label="{l:NcwText StorageBackupDirectory}" Description="{l:NcwText StorageBackupDirectoryHint}" />
-            <ui:NcwButton Grid.Column="1" VerticalAlignment="Top" Margin="0,24,0,0" Variant="Secondary" Command="{Binding PickBackupDirectoryCommand}" IsVisible="{Binding Scope.IsLocalChannel}" Content="{l:NcwText StorageChooseFolder}" />
+            <ui:NcwButton Grid.Column="1" VerticalAlignment="Top" Margin="0,26,0,0" Variant="Secondary" Size="Small" Command="{Binding PickBackupDirectoryCommand}" IsVisible="{Binding Scope.IsLocalChannel}" Content="{l:NcwText StorageChooseFolder}" />
           </Grid>
           <ui:NcwSelect ChoiceSet="BackupFrequency" SelectedValue="{Binding BackupFrequency, Mode=TwoWay}" IsEnabled="{Binding OwnerGate.Allowed}" Label="{l:NcwText StorageBackupFrequency}" />
           <WrapPanel Orientation="Horizontal">
-            <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Command="{Binding ApplyBackupSettingsCommand}" IsEnabled="{Binding OwnerGate.Allowed}" IsVisible="{Binding BackupDirty}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText Apply}" />
-            <ui:NcwButton Variant="Primary" Command="{Binding CreateBackupCommand}" IsEnabled="{Binding OwnerGate.Allowed}" IsLoading="{Binding IsBusy}"
+            <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Size="Small" Command="{Binding ApplyBackupSettingsCommand}" IsEnabled="{Binding OwnerGate.Allowed}" IsVisible="{Binding BackupDirty}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText Apply}" />
+            <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding CreateBackupCommand}" IsEnabled="{Binding OwnerGate.Allowed}" IsLoading="{Binding IsBusy}"
                           arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText StorageBackupNow}" />
           </WrapPanel>
           <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Success}" IsVisible="{Binding BackupJustCreated}" ui:NcwMotion.ShowMotion="Rise" Text="{l:NcwText StorageBackupCreated}" />
@@ -65,15 +65,15 @@
         <StackPanel Spacing="12" IsEnabled="{Binding OwnerGate.Allowed}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageVacuum}" /><TextBlock Classes="hint" Text="{l:NcwText StorageVacuumHint}" /></StackPanel>
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding VacuumCommand}" Content="{l:NcwText StorageRun}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center" Command="{Binding VacuumCommand}" Content="{l:NcwText StorageRun}" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageCleanAttachments}" /><TextBlock Classes="hint" Text="{l:NcwText StorageCleanAttachmentsHint}" /></StackPanel>
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding CleanAttachmentsCommand}" Content="{l:NcwText StorageRun}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center" Command="{Binding CleanAttachmentsCommand}" Content="{l:NcwText StorageRun}" />
           </Grid>
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageExport}" /><TextBlock Classes="hint" Text="{l:NcwText StorageExportHint}" /></StackPanel>
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding ExportCommand}" Content="{l:NcwText StorageExportAction}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center" Command="{Binding ExportCommand}" Content="{l:NcwText StorageExportAction}" />
           </Grid>
         </StackPanel>
       </Border>
@@ -95,24 +95,24 @@
           <StackPanel Spacing="12" IsVisible="{Binding IsDangerIdle}" ui:NcwMotion.ShowMotion="Fade" IsEnabled="{Binding DangerGate.Allowed}">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageCleanAge}" /><TextBlock Classes="hint" Text="{l:NcwText StorageCleanAgeHint}" /></StackPanel>
-              <ui:NcwSelect Grid.Column="1" ChoiceSet="CleanupAge" MinWidth="120" SelectedValue="{Binding Age, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText StorageCleanAge}" />
-              <ui:NcwButton Grid.Column="2" Variant="Danger" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupAge}" Content="{l:NcwText StoragePreview}" />
+              <ui:NcwSelect Grid.Column="1" ChoiceSet="CleanupAge" MinWidth="120" VerticalAlignment="Center" SelectedValue="{Binding Age, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText StorageCleanAge}" />
+              <ui:NcwButton Grid.Column="2" Variant="Danger" Size="Small" VerticalAlignment="Center" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupAge}" Content="{l:NcwText StoragePreview}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageCleanHistory}" /><TextBlock Classes="hint" Text="{l:NcwText StorageCleanHistoryHint}" /></StackPanel>
-              <ui:NcwButton Grid.Column="1" Variant="Danger" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupHistory}" Content="{l:NcwText StoragePreview}" />
+              <ui:NcwButton Grid.Column="1" Variant="Danger" Size="Small" VerticalAlignment="Center" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupHistory}" Content="{l:NcwText StoragePreview}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageCleanLocal}" /><TextBlock Classes="hint" Text="{l:NcwText StorageCleanLocalHint}" /></StackPanel>
-              <ui:NcwButton Grid.Column="1" Variant="Danger" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupLocalData}" Content="{l:NcwText StoragePreview}" />
+              <ui:NcwButton Grid.Column="1" Variant="Danger" Size="Small" VerticalAlignment="Center" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.CleanupLocalData}" Content="{l:NcwText StoragePreview}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageRestore}" /><TextBlock Classes="hint" Text="{l:NcwText StorageRestoreHint}" /></StackPanel>
-              <ui:NcwButton Grid.Column="1" Variant="Danger" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.Restore}" Content="{l:NcwText StorageChooseFile}" />
+              <ui:NcwButton Grid.Column="1" Variant="Danger" Size="Small" VerticalAlignment="Center" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.Restore}" Content="{l:NcwText StorageChooseFile}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="2"><TextBlock Text="{l:NcwText StorageImport}" /><TextBlock Classes="hint" Text="{l:NcwText StorageImportHint}" /></StackPanel>
-              <ui:NcwButton Grid.Column="1" Variant="Danger" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.Import}" Content="{l:NcwText StorageChooseFile}" />
+              <ui:NcwButton Grid.Column="1" Variant="Danger" Size="Small" VerticalAlignment="Center" Command="{Binding PreviewCleanupCommand}" CommandParameter="{x:Static vm:DangerKind.Import}" Content="{l:NcwText StorageChooseFile}" />
             </Grid>
           </StackPanel>
 
@@ -152,8 +152,8 @@
                 </StackPanel>
                 <ui:NcwCheckbox IsChecked="{Binding Acknowledged, Mode=TwoWay}" IsVisible="{Binding NeedsAcknowledge}" Content="{l:NcwText StorageAcknowledge}" />
                 <WrapPanel Orientation="Horizontal">
-                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}" Content="{l:NcwText StorageConfirmExecute}" />
-                  <ui:NcwButton Variant="Ghost" Command="{Binding CancelDangerCommand}" Content="{l:NcwText Cancel}" />
+                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}" Content="{l:NcwText StorageConfirmExecute}" />
+                  <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelDangerCommand}" Content="{l:NcwText Cancel}" />
                 </WrapPanel>
                 <TextBlock Classes="hint" Text="{l:NcwText StorageTokenHint}" />
               </StackPanel>

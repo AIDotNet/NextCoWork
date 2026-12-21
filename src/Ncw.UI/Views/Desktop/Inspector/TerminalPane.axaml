@@ -80,7 +80,7 @@
       <StackPanel IsVisible="{Binding IsEmpty}" ui:NcwMotion.ShowMotion="Fade" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="24,32" Spacing="10" MaxWidth="280">
         <lucide:LucideIcon Kind="SquareTerminal" Size="26" HorizontalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
         <TextBlock Classes="hint" TextAlignment="Center" Text="{l:NcwText TerminalEmpty}" />
-        <ui:NcwButton HorizontalAlignment="Center" Variant="Primary" Command="{Binding NewTerminalCommand}" IsEnabled="{Binding CanCreate}" Content="{l:NcwText TerminalNew}" />
+        <ui:NcwButton HorizontalAlignment="Center" Variant="Primary" Size="Small" Command="{Binding NewTerminalCommand}" IsEnabled="{Binding CanCreate}" Content="{l:NcwText TerminalNew}" />
         <insp:ProblemBar Problem="{Binding Failure}" />
       </StackPanel>
 
@@ -103,8 +103,8 @@
           </StackPanel>
           <insp:ProblemBar Problem="{Binding Failure}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <ui:NcwButton Variant="Primary" Command="{Binding $parent[insp:TerminalPane].((vm:TerminalPanelViewModel)DataContext).ApproveCommand}" CommandParameter="{Binding}" Content="{l:NcwText TerminalAllow}" />
-            <ui:NcwButton Variant="Secondary" Command="{Binding $parent[insp:TerminalPane].((vm:TerminalPanelViewModel)DataContext).DenyCommand}" CommandParameter="{Binding}" Content="{l:NcwText TerminalDeny}" />
+            <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding $parent[insp:TerminalPane].((vm:TerminalPanelViewModel)DataContext).ApproveCommand}" CommandParameter="{Binding}" Content="{l:NcwText TerminalAllow}" />
+            <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding $parent[insp:TerminalPane].((vm:TerminalPanelViewModel)DataContext).DenyCommand}" CommandParameter="{Binding}" Content="{l:NcwText TerminalDeny}" />
           </StackPanel>
         </StackPanel>
       </Border>

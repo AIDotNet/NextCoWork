@@ -261,7 +261,9 @@
             </ItemsControl>
           </StackPanel>
         </ui:NcwCollapsible>
-        <ui:PlainButton Height="26" Padding="8,0" Command="{Binding OpenScheduledTasksCommand}" AutomationProperties.Name="{l:NcwText ScheduledTasks}">
+        <ui:PlainButton Height="26" Padding="8,0" Command="{Binding OpenScheduledTasksCommand}"
+                        Classes.active="{Binding $parent[desktop:DesktopShell].((vm:ShellViewModel)DataContext).ScheduledTasks.IsOpen, FallbackValue=False}"
+                        AutomationProperties.Name="{l:NcwText ScheduledTasks}">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
             <lucide:LucideIcon Kind="CalendarClock" Size="15" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
             <TextBlock Grid.Column="1" Text="{l:NcwText ScheduledTasks}" VerticalAlignment="Center" />

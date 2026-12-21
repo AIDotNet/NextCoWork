@@ -54,8 +54,9 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <!-- 各页页头不再各带一份设备 / 项目切换器(导航「设备」「项目」分组下各放一份) -->
+    <!-- 各页页头不再各带一份设备 / 项目切换器(导航「设备」「项目」分组下各放一份);桌面导航已按「本应用 / 设备 / 项目」分组,藏起冗余的本应用作用域胶囊 -->
     <Style Selector="m|PageHeader"><Setter Property="ShowSwitchers" Value="False" /></Style>
+    <Style Selector="WrapPanel.appScopeRow"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- 窄屏:导航只留图标(切换器外面包一层 Panel 来藏:它自己的 IsVisible 是绑定,样式盖不过) -->
     <Style Selector="Grid.compact TextBlock.navText"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact :is(Control).navHead"><Setter Property="IsVisible" Value="False" /></Style>

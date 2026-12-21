@@ -22,10 +22,10 @@
             <TextBlock Text="{l:NcwText ScheduledTasks}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
             <TextBlock Classes="hint" Text="{l:NcwText SchedHint}" />
           </StackPanel>
-          <ui:NcwButton Grid.Column="1" Variant="Primary" VerticalAlignment="Top" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
+          <ui:NcwButton Grid.Column="1" Variant="Primary" Size="Small" VerticalAlignment="Top" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
                         arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Plus" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Plus" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText SchedNew}" />
             </StackPanel>
           </ui:NcwButton>
@@ -47,8 +47,8 @@
                 <TextBlock FontWeight="SemiBold" Text="{Binding PendingDelete.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=SchedDeleteTitle}" />
                 <TextBlock Classes="hint" Text="{l:NcwText SchedDeleteHint}" />
                 <WrapPanel Orientation="Horizontal">
-                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmDeleteCommand}" Content="{l:NcwText DeleteLabel}" />
-                  <ui:NcwButton Variant="Ghost" Command="{Binding CancelDeleteCommand}" Content="{l:NcwText Cancel}" />
+                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmDeleteCommand}" Content="{l:NcwText DeleteLabel}" />
+                  <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelDeleteCommand}" Content="{l:NcwText Cancel}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -117,8 +117,8 @@
                 <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" IsVisible="{Binding SaveFailure, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Fade"
                            Text="{Binding SaveFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
                 <WrapPanel Orientation="Horizontal">
-                  <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding $parent[UserControl].((vm:SchedulesViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
-                  <ui:NcwButton Variant="Ghost" Command="{Binding $parent[UserControl].((vm:SchedulesViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
+                  <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding $parent[UserControl].((vm:SchedulesViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
+                  <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:SchedulesViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -165,10 +165,15 @@
                                     IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}" AutomationProperties.Name="{l:NcwText SchedEnabled}" arc:Tooltip.Tip="{l:NcwText SchedEnabled}" />
                     </Grid>
                     <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                      <ui:NcwButton Variant="Secondary" Command="{Binding RunNowCommand}" IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}" Content="{l:NcwText SchedRunNow}" />
-                      <ui:NcwButton Variant="Secondary" Command="{Binding ShowRunsCommand}" Content="{l:NcwText SchedRuns}" />
-                      <ui:NcwButton Variant="Ghost" Command="{Binding EditCommand}" IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}" Content="{l:NcwText Edit}" />
-                      <ui:NcwButton Variant="Ghost" Command="{Binding AskDeleteCommand}" IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}" Content="{l:NcwText DeleteLabel}" />
+                      <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding RunNowCommand}" IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}" Content="{l:NcwText SchedRunNow}" />
+                      <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding ShowRunsCommand}" Content="{l:NcwText SchedRuns}" />
+                      <ui:NcwDropdownMenu DataContextChanged="OnRowMenuDataContext" IsEnabled="{Binding $parent[ItemsControl].((vm:SchedulesViewModel)DataContext).CanWrite}">
+                        <ui:NcwDropdownMenu.Trigger>
+                          <ui:NcwButton Classes="icon" Variant="Ghost" AutomationProperties.Name="{l:NcwText More}" arc:Tooltip.Tip="{l:NcwText More}">
+                            <lucide:LucideIcon Kind="Ellipsis" Size="15" />
+                          </ui:NcwButton>
+                        </ui:NcwDropdownMenu.Trigger>
+                      </ui:NcwDropdownMenu>
                     </WrapPanel>
                   </StackPanel>
                 </Border>

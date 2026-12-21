@@ -25,6 +25,8 @@ public sealed class SkillsPageTests
         Assert.Equal(PageState.Ready, page.State);
         Assert.Equal(["alpha", "beta", "gamma"], page.Skills.Select(s => s.Name));
         Assert.False(page.Skills.Single(s => s.Name == "gamma").CanUninstall); // 插件带来的没有卸载入口
+        Assert.False(page.Skills.Single(s => s.Name == "gamma").ShowsSourceBadge); // plugin/plugin 不重复两个相同胶囊
+        Assert.True(page.Skills.Single(s => s.Name == "alpha").ShowsSourceBadge);
 
         page.Filter = "BET";
         Assert.Equal(["beta"], page.Skills.Select(s => s.Name));

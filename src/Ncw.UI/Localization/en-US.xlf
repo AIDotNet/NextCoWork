@@ -157,7 +157,7 @@
     <unit id="SettingsDeviceGroup"><segment><source>Device · this computer</source><target state="final">Device · this computer</target></segment></unit>
     <unit id="SettingsDevices"><segment><source>Devices</source><target state="final">Devices</target></segment></unit>
     <unit id="SettingsRemote"><segment><source>Connections &amp; remote</source><target state="final">Connections &amp; remote</target></segment></unit>
-    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the rail.</source><target state="final">Other computers this app connects to over your local network. Their projects appear in the rail.</target></segment></unit>
+    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the sidebar.</source><target state="final">Other computers this app connects to over your local network. Their projects appear in the sidebar.</target></segment></unit>
     <unit id="NoDevices"><segment><source>No other devices yet.</source><target state="final">No other devices yet.</target></segment></unit>
     <unit id="AddDeviceTitle"><segment><source>Add a device</source><target state="final">Add a device</target></segment></unit>
     <unit id="AddDeviceHint"><segment><source>On the other computer, open Settings → Connections &amp; remote and turn on remote connections. Then enter the address and pairing code it shows.</source><target state="final">On the other computer, open Settings → Connections &amp; remote and turn on remote connections. Then enter the address and pairing code it shows.</target></segment></unit>
@@ -1346,7 +1346,7 @@
     <unit id="AttachmentReadFailed"><segment><source>Couldn't read the file</source><target state="final">Couldn't read the file</target></segment></unit>
     <unit id="AttachmentUploadingWait"><segment><source>Wait for uploads to finish before sending</source><target state="final">Wait for uploads to finish before sending</target></segment></unit>
     <unit id="SettingsPlugins"><segment><source>Plugins</source><target state="final">Plugins</target></segment></unit>
-    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the device you pick above.</source><target state="final">Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the device you pick above.</target></segment></unit>
+    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the selected device.</source><target state="final">Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the selected device.</target></segment></unit>
     <unit id="SettingsAccount"><segment><source>Account</source><target state="final">Account</target></segment></unit>
     <unit id="SettingsAccountHint"><segment><source>The NextCoWork account this app is signed in with. Each app (desktop, phone) signs in on its own.</source><target state="final">The NextCoWork account this app is signed in with. Each app (desktop, phone) signs in on its own.</target></segment></unit>
     <unit id="ScopeApp"><segment><source>This app</source><target state="final">This app</target></segment></unit>
@@ -1451,7 +1451,7 @@
     <unit id="PluginTabInstalled"><segment><source>Installed</source><target state="final">Installed</target></segment></unit>
     <unit id="PluginTabMarket"><segment><source>Market</source><target state="final">Market</target></segment></unit>
     <unit id="PluginTabActivity"><segment><source>Activity and diagnostics</source><target state="final">Activity and diagnostics</target></segment></unit>
-    <unit id="PluginInstalledNote"><segment><source>Plugins run on the device selected above, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="final">Plugins run on the device selected above, never on this app. Everything a plugin may touch is listed under its permissions.</target></segment></unit>
+    <unit id="PluginInstalledNote"><segment><source>Plugins run on the selected device, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="final">Plugins run on the selected device, never on this app. Everything a plugin may touch is listed under its permissions.</target></segment></unit>
     <unit id="PluginApiVersion"><segment><source>Plugin API {0}</source><target state="final">Plugin API {0}</target></segment></unit>
     <unit id="PluginInstallZip"><segment><source>Install from ZIP</source><target state="final">Install from ZIP</target></segment></unit>
     <unit id="PluginZipLimit"><segment><source>ZIP packages up to 3 MB. Larger ones come from the market.</source><target state="final">ZIP packages up to 3 MB. Larger ones come from the market.</target></segment></unit>
