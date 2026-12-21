@@ -316,6 +316,9 @@ public class MobileScreenshotTests : IDisposable
         var h = Render(MobileFixtures.Pending(), width, dark);
         h.Vm.Navigation.SelectTabCommand.Execute(MobileTab.Sessions);
         Dispatch();
+        // 底部标签名与一级页面标题命名统一为「项目」
+        var sessionsTab = h.Mobile.FindControl<NcwTabbarItem>("SessionsTab")!;
+        Assert.Equal(Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.MobileProjectsTitle), sessionsTab.Content);
         // 所有项目行无论是否自定义图标都保持左缘对齐
         var rowTitleXs = Descendants<ProjectRow>(h.Window)
             .Select(r =>

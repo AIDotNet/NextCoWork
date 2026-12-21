@@ -115,7 +115,10 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
         DevicesPage = new DevicesPageViewModel(stores, DeviceActions, Navigation, SshInteractions);
         QrPairing = new QrPairingViewModel(() => Host.QrScanner, DeviceActions.PairWithQrAsync, clock);
         Push = new PushViewModel(stores, new PushActions(Devices), () => Host.Push, typeof(ShellViewModel).Assembly.GetName().Version?.ToString());
-        Palette = new CommandPaletteViewModel(stores, inspectorServices.Files);
+        Palette = new CommandPaletteViewModel(stores, inspectorServices.Files)
+        {
+            IsCommandAvailable = CanExecuteCommand,
+        };
         // 待处理条上「其他会话还有 M 项」:收件箱里现在能处理、又不属于当前会话的;点它 = ⌘J
         Inbox.Updated += UpdatePendingElsewhere;
         Conversation.ElsewhereRequested += () => GoToNextAttention(elsewhereOnly: true);
@@ -174,6 +177,33 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
     /// 执行一个意图。快捷键、命令面板、托盘菜单都走这里;每个分支只调已有的那一个入口(规则 4)。
     /// 返回 false = 这次什么也没做(比如没有运行可停、没有待批的审批),视图据此决定按键要不要继续往下传。
     /// </summary>
+    /// <summary>当前上下文下命令是否可执行(命令面板据此弱化并下沉不可用命令)。</summary>
+    public bool CanExecuteCommand(AppCommand command)
+    {
+        if (IsCoveredByOverlay && command != AppCommand.OpenSettings)
+        {
+            return false;
+        }
+
+        if (ShortcutCatalog.ProjectIndex(command) is { } n)
+        {
+            return n <= Stores.Layout.State.Rail.Projects().Count();
+        }
+
+        return command switch
+        {
+            AppCommand.NewSession => Sidebar.NewSessionCommand.CanExecute(null),
+            AppCommand.CloseTab => Workspace.ActiveTab is { } tab && Workspace.CloseCommand.CanExecute(tab),
+            AppCommand.StopRun => Conversation.Composer.State.CanStop,
+            AppCommand.ApproveFirst => Conversation.Rows.OfType<InteractionRowViewModel>().Any(r => r.IsToolPermission && !r.IsBusy),
+            AppCommand.NextAttention => Inbox.Current.Entries.Any(e => e.IsActionable),
+            AppCommand.FocusComposer => Conversation.HasSession,
+            AppCommand.RecentProject => _recentProjects.Skip(1).Any(p => Stores.Workspace.State.Projects.ContainsKey(p)),
+            AppCommand.Quit => RequestExit is not null,
+            _ => true,
+        };
+    }
+
     public bool Execute(AppCommand command)
     {
         if (IsCoveredByOverlay && command != AppCommand.OpenSettings)

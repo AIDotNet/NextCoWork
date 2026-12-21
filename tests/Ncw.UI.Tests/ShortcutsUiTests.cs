@@ -114,6 +114,11 @@ public class ShortcutsUiTests
             Assert.True(vm.Palette.IsOpen);
             var layer = shell.GetVisualDescendants().OfType<CommandPalette>().Single();
             Assert.True(layer.IsVisible);
+            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("paletteGroup") && t.IsEffectivelyVisible);
+            Assert.Contains(layer.GetVisualDescendants().OfType<PlainButton>(), b => b.Classes.Contains("unavailable") && b.IsEffectivelyVisible);
+            Assert.NotEqual(
+                Ncw.UI.Converters.PaletteItemIconConverter.Instance.Convert(vm.Palette.Items.Single(i => i.Command == AppCommand.NewSession), typeof(object), null, System.Globalization.CultureInfo.InvariantCulture),
+                Ncw.UI.Converters.PaletteItemIconConverter.Instance.Convert(vm.Palette.Items.Single(i => i.Command == AppCommand.OpenGit), typeof(object), null, System.Globalization.CultureInfo.InvariantCulture));
             Snapshot(window, $"palette-open-1500-{theme}");
 
             vm.Palette.Query = ShortcutText.Title(AppCommand.ToggleInspector);

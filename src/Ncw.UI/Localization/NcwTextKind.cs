@@ -2380,4 +2380,11 @@ public enum NcwTextKind
     ToolNameTodoWrite,
     ToolNameWebSearch,
     ToolNameWebFetch,
+    PaletteGroupCommands,
+    PaletteGroupSessions,
+    PaletteGroupProjects,
+    PaletteGroupFiles,
+    PaletteGroupSettings,
+    GeneralImageGenerationHint,
+    GeneralVideoAudioHint,
 }

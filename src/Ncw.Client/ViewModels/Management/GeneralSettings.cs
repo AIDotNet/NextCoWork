@@ -96,6 +96,12 @@ public sealed partial class GeneralSettingsViewModel : ManagementPageViewModel
     /// <summary>媒体生成模型:各有自己的供应商类型,不会跟随默认模型。</summary>
     public IReadOnlyList<ModelPickRow> MediaPicks => [.. Picks.Where(p => p.MediaKind is not null)];
 
+    /// <summary>图片生成模型(受「启用图像生成」开关控制)。</summary>
+    public ModelPickRow ImagePick => Picks.Single(p => p.Field == ModelPickField.Image);
+
+    /// <summary>视频与音频模型(无需额外总开关,配置可用模型后即可用)。</summary>
+    public IReadOnlyList<ModelPickRow> DirectMediaPicks => [.. Picks.Where(p => p.Field is ModelPickField.Video or ModelPickField.Audio)];
+
     /// <summary>展开「高级」(纯 UI 状态,不持久化)。</summary>
     [ObservableProperty] public partial bool ShowAdvanced { get; set; }
 

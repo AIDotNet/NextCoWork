@@ -119,6 +119,10 @@ public class NcwSelect : TKCode.Arc.Select
         {
             ItemsSource = ChoiceSets.Get(change.NewValue as string);
         }
+        else if (change.Property == NullTextProperty)
+        {
+            TextSelector = item => ChoiceTexts.Text(item, NullText);
+        }
     }
 }
 

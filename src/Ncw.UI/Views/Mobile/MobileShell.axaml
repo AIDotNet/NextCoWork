@@ -39,7 +39,7 @@
       <Grid x:Name="TabBarHost" IsVisible="{Binding Navigation.IsTabBarVisible}">
         <ui:NcwTabbar x:Name="Tabs">
           <ui:NcwTabbarItem x:Name="InboxTab" Content="{l:NcwText MobileTabInbox}" />
-          <ui:NcwTabbarItem x:Name="SessionsTab" Content="{l:NcwText Sessions}" />
+          <ui:NcwTabbarItem x:Name="SessionsTab" Content="{l:NcwText MobileProjectsTitle}" />
           <ui:NcwTabbarItem x:Name="DevicesTab" Content="{l:NcwText MobileTabDevices}" />
           <ui:NcwTabbarItem x:Name="SettingsTab" Content="{l:NcwText Settings}" />
         </ui:NcwTabbar>

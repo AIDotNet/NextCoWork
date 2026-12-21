@@ -280,4 +280,32 @@ public class CommandPaletteTests
         Assert.False(shell.Execute(AppCommand.NextAttention));
         Assert.False(shell.Execute(AppCommand.RecentProject));
     }
+
+    [Fact]
+    public void Palette_groups_browse_results_and_sinks_unavailable_commands()
+    {
+        var stores = MockWorkspace.Create(Now);
+        var shell = new ShellViewModel(stores);
+        shell.Palette.Open();
+
+        var commands = shell.Palette.Items.Where(i => i.Kind == PaletteItemKind.Command).ToList();
+        Assert.True(commands[0].ShowsGroupHeader);
+        Assert.True(commands[0].IsFirstGroup);
+        Assert.Contains(commands, c => c.IsAvailable);
+        Assert.Contains(commands, c => !c.IsAvailable);
+        // 所有可用命令排在不可用命令之前
+        var firstUnavailable = commands.FindIndex(c => !c.IsAvailable);
+        var lastAvailable = commands.FindLastIndex(c => c.IsAvailable);
+        Assert.True(lastAvailable < firstUnavailable);
+
+        // 会话分段开头带分组头
+        var firstSession = shell.Palette.Items.First(i => i.Kind == PaletteItemKind.Session);
+        Assert.True(firstSession.ShowsGroupHeader);
+        Assert.False(firstSession.IsFirstGroup);
+
+        // 不可用命令不能被执行
+        var unavailable = commands[firstUnavailable];
+        shell.Palette.Accept(unavailable);
+        Assert.True(shell.Palette.IsOpen);
+    }
 }

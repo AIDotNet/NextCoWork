@@ -33,7 +33,7 @@ public partial class MobileShell : UserControl
         }
 
         InboxTab.Icon = ArcIcons.Inbox;
-        SessionsTab.Icon = ArcIcons.MessageSquare;
+        SessionsTab.Icon = ArcIcons.Folder;
         DevicesTab.Icon = ArcIcons.Monitor;
         SettingsTab.Icon = ArcIcons.Settings;
         Tabs.SelectionChanged += OnTabSelected;

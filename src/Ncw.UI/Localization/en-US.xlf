@@ -2351,5 +2351,12 @@
     <unit id="ToolNameTodoWrite"><segment><source>Update todos</source><target state="final">Update todos</target></segment></unit>
     <unit id="ToolNameWebSearch"><segment><source>Web search</source><target state="final">Web search</target></segment></unit>
     <unit id="ToolNameWebFetch"><segment><source>Fetch page</source><target state="final">Fetch page</target></segment></unit>
+    <unit id="PaletteGroupCommands"><segment><source>Commands</source><target state="final">Commands</target></segment></unit>
+    <unit id="PaletteGroupSessions"><segment><source>Recent sessions</source><target state="final">Recent sessions</target></segment></unit>
+    <unit id="PaletteGroupProjects"><segment><source>Projects</source><target state="final">Projects</target></segment></unit>
+    <unit id="PaletteGroupFiles"><segment><source>Files</source><target state="final">Files</target></segment></unit>
+    <unit id="PaletteGroupSettings"><segment><source>Settings</source><target state="final">Settings</target></segment></unit>
+    <unit id="GeneralImageGenerationHint"><segment><source>Exposes image generation to the agent when enabled; the image model below is inactive while off.</source><target state="final">Exposes image generation to the agent when enabled; the image model below is inactive while off.</target></segment></unit>
+    <unit id="GeneralVideoAudioHint"><segment><source>Video and audio tools are available automatically once a model is configured.</source><target state="final">Video and audio tools are available automatically once a model is configured.</target></segment></unit>
   </file>
 </xliff>

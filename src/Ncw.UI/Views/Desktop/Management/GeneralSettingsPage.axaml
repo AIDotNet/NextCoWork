@@ -45,22 +45,31 @@
         </StackPanel>
       </Border>
 
-      <!-- 媒体工具与聊天辅助模型独立,未配置时不继承默认模型。 -->
+      <!-- 媒体工具与聊天辅助模型独立,未配置时不继承默认模型:图片由开关控制启用,视频 / 音频配置可用模型后即生效 -->
       <StackPanel Spacing="8" IsVisible="{Binding SupportsMediaTools}">
         <TextBlock Classes="sectionTitle" Text="{l:NcwText GeneralMediaToolsTitle}" />
         <Border Classes="card">
           <StackPanel Spacing="12">
             <TextBlock Classes="hint" Text="{l:NcwText GeneralMediaToolsHint}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBlock VerticalAlignment="Center" Text="{l:NcwText GeneralImageGenerationEnabled}" />
+              <StackPanel Spacing="2">
+                <TextBlock Text="{l:NcwText GeneralImageGenerationEnabled}" />
+                <TextBlock Classes="hint" Text="{l:NcwText GeneralImageGenerationHint}" />
+              </StackPanel>
               <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding ImageGeneration, Mode=OneWay}"
                             Command="{Binding ToggleImageGenerationCommand}" AutomationProperties.Name="{l:NcwText GeneralImageGenerationEnabled}" />
             </Grid>
-            <ItemsControl ItemsSource="{Binding MediaPicks}">
+            <ui:NcwSelect x:Name="ImageModelSelect" DataContext="{Binding ImagePick}" x:DataType="vm:ModelPickRow"
+                          NullText="{l:NcwText GeneralMediaNotConfigured}" ItemsSource="{Binding Choices}" SelectedValue="{Binding Key, Mode=TwoWay}"
+                          IsEnabled="{Binding $parent[m:GeneralSettingsPage].((vm:GeneralSettingsViewModel)DataContext).ImageGeneration}"
+                          Label="{Binding Field, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=PickField}" />
+            <Border Height="1" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+            <TextBlock Classes="hint" Text="{l:NcwText GeneralVideoAudioHint}" />
+            <ItemsControl ItemsSource="{Binding DirectMediaPicks}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ModelPickRow">
-                  <ui:NcwSelect ItemsSource="{Binding Choices}" SelectedValue="{Binding Key, Mode=TwoWay}" NullText="{l:NcwText GeneralMediaNotConfigured}"
+                  <ui:NcwSelect NullText="{l:NcwText GeneralMediaNotConfigured}" ItemsSource="{Binding Choices}" SelectedValue="{Binding Key, Mode=TwoWay}"
                                 Label="{Binding Field, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=PickField}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
