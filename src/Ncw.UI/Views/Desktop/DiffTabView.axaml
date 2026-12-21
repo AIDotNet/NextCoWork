@@ -7,9 +7,20 @@
              xmlns:cv="using:Ncw.UI.Converters"
              xmlns:vm="using:Ncw.Client.ViewModels"
              xmlns:insp="using:Ncw.UI.Views.Desktop.Inspector"
+             xmlns:themes="using:Ncw.UI.Themes"
              x:Class="Ncw.UI.Views.Desktop.DiffTabView"
              x:DataType="vm:DiffTabViewModel">
   <!-- 主工作区 Diff 标签页(docs/design/03 §1):宽屏并排 / 统一对比,从检查器 Git 或改动审查一键展开。 -->
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <themes:NcwTheme />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <themes:NcwStyles />
+  </UserControl.Styles>
   <Border Background="{arc:ArcDesignTokenResource Background}">
     <Grid RowDefinitions="Auto,*">
       <Border Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" Padding="16,8,12,8">

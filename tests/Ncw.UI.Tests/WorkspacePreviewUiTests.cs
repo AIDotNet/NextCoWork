@@ -295,6 +295,12 @@ public class WorkspacePreviewUiTests
             Assert.False(wideDiff.IsNarrow);
             Assert.True(wideDiff.CanSplit);
             Assert.True(wideDiff.ShowSplit);
+            // 独立宿主里 DiffTabView 同样自带 NcwStyles:新增/删除行底色生效,不会退化成无底色纯白字
+            var styledRows = diffTab.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains("diffRow") && (b.Classes.Contains("added") || b.Classes.Contains("removed")))
+                .ToList();
+            Assert.NotEmpty(styledRows);
+            Assert.All(styledRows, r => Assert.NotNull(r.Background));
             Snapshot(wideWin, "workspace-diff-tab");
         }
         finally

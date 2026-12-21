@@ -74,16 +74,18 @@
                 </Border>
                 <Grid ColumnDefinitions="*,1,*" IsVisible="{Binding !IsHunk}">
                   <Border Classes="diffRow" Classes.removed="{Binding LeftRemoved}" Padding="4,1">
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="4">
+                    <Grid ColumnDefinitions="26,12,*" ColumnSpacing="4">
                       <TextBlock Classes="lineNo" Text="{Binding LeftNumber}" />
-                      <TextBlock Classes="diffText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding LeftText}" />
+                      <TextBlock Classes="diffText" Grid.Column="1" HorizontalAlignment="Center" Text="−" Foreground="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding LeftRemoved}" />
+                      <TextBlock Classes="diffText" Grid.Column="2" TextWrapping="Wrap" Text="{Binding LeftText}" />
                     </Grid>
                   </Border>
                   <Border Grid.Column="1" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
                   <Border Grid.Column="2" Classes="diffRow" Classes.added="{Binding RightAdded}" Padding="4,1">
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="4">
+                    <Grid ColumnDefinitions="26,12,*" ColumnSpacing="4">
                       <TextBlock Classes="lineNo" Text="{Binding RightNumber}" />
-                      <TextBlock Classes="diffText" Grid.Column="1" TextWrapping="Wrap" Text="{Binding RightText}" />
+                      <TextBlock Classes="diffText" Grid.Column="1" HorizontalAlignment="Center" Text="+" Foreground="{arc:ArcDesignTokenResource Success}" IsVisible="{Binding RightAdded}" />
+                      <TextBlock Classes="diffText" Grid.Column="2" TextWrapping="Wrap" Text="{Binding RightText}" />
                     </Grid>
                   </Border>
                 </Grid>

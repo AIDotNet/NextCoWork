@@ -86,13 +86,10 @@
                 <Image Source="avares://Ncw.UI/Assets/nextcowork-mark.png" Width="25" Height="25" Margin="-2.5"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Panel>
-              <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <StackPanel x:Name="CollapsedProjectContext" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding Panel.HasProject}">
-                <TextBlock Text="/" Foreground="{arc:ArcDesignTokenResource TextMuted}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Panel.Name}" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
-                           MaxWidth="132" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           arc:Tooltip.Tip="{Binding Panel.Name}" />
-              </StackPanel>
+              <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding !Panel.HasProject}" />
+              <TextBlock x:Name="CollapsedProjectContext" Text="{Binding Panel.Name}" FontWeight="SemiBold" VerticalAlignment="Center"
+                         MaxWidth="148" TextTrimming="CharacterEllipsis" IsVisible="{Binding Panel.HasProject}"
+                         arc:Tooltip.Tip="{Binding Panel.Name}" />
             </StackPanel>
             <ui:NcwButton Classes="icon" Variant="Ghost" Margin="0,0,6,0"
                           Command="{Binding ToggleSidebarCommand}"
