@@ -133,9 +133,9 @@
             <StackPanel IsVisible="{Binding IsEditing}" Spacing="6" MinWidth="360">
               <ui:NcwTextArea Text="{Binding EditText, Mode=TwoWay}" FrameMinHeight="64" IsResizable="False" />
               <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-                <ui:NcwButton Variant="Ghost" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
-                <ui:NcwButton Variant="Secondary" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).SaveEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText Save}" />
-                <ui:NcwButton Variant="Primary" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).ResendEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText MsgSaveAndRerun}" />
+                <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).SaveEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText Save}" />
+                <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).ResendEditCommand}" CommandParameter="{Binding}" Content="{l:NcwText MsgSaveAndRerun}" />
               </StackPanel>
             </StackPanel>
 
@@ -405,8 +405,8 @@
                                        Foreground="{arc:ArcDesignTokenResource TextMuted}" />
                   </StackPanel>
                 </ui:PlainButton>
-                <ui:NcwButton Variant="Secondary" Command="{Binding OpenProvidersCommand}" IsVisible="{Binding CanOpenProviders}" Content="{l:NcwText ErrorOpenProviders}" />
-                <ui:NcwButton Variant="Secondary" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Content="{l:NcwText Retry}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding OpenProvidersCommand}" IsVisible="{Binding CanOpenProviders}" Content="{l:NcwText ErrorOpenProviders}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Content="{l:NcwText Retry}" />
               </StackPanel>
             </Grid>
             <ui:NcwCollapsible IsOpen="{Binding IsDetailOpen}">

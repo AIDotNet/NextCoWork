@@ -2323,8 +2323,8 @@
     <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="final">{0} queued</target></segment></unit>
     <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="final">Clear</target></segment></unit>
     <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="final">Toggle queued messages</target></segment></unit>
-    <unit id="ComposerFooterShortcuts"><segment><source>⌘P Quick open · ⌘, Settings</source><target state="final">⌘P Quick open · ⌘, Settings</target></segment></unit>
-    <unit id="ComposerFooterShortcutsWin"><segment><source>Ctrl+P Quick open · Ctrl+, Settings</source><target state="final">Ctrl+P Quick open · Ctrl+, Settings</target></segment></unit>
+    <unit id="ComposerFooterShortcuts"><segment><source>⌘K Command palette · ⌘, Settings</source><target state="final">⌘K Command palette · ⌘, Settings</target></segment></unit>
+    <unit id="ComposerFooterShortcutsWin"><segment><source>Ctrl+K Command palette · Ctrl+, Settings</source><target state="final">Ctrl+K Command palette · Ctrl+, Settings</target></segment></unit>
     <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="final">Drop files or images to attach</target></segment></unit>
     <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="final">thought ({0})</target></segment></unit>
     <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="final">Copy output</target></segment></unit>
@@ -2345,5 +2345,11 @@
     <unit id="DiffOriginWorkingTree"><segment><source>Working tree</source><target state="final">Working tree</target></segment></unit>
     <unit id="DiffOriginStaged"><segment><source>Staged</source><target state="final">Staged</target></segment></unit>
     <unit id="DiffOriginReview"><segment><source>Review</source><target state="final">Review</target></segment></unit>
+    <unit id="ToolNameAskUser"><segment><source>Ask user</source><target state="final">Ask user</target></segment></unit>
+    <unit id="ToolNameExitPlan"><segment><source>Submit plan</source><target state="final">Submit plan</target></segment></unit>
+    <unit id="ToolNameEnterPlan"><segment><source>Enter plan mode</source><target state="final">Enter plan mode</target></segment></unit>
+    <unit id="ToolNameTodoWrite"><segment><source>Update todos</source><target state="final">Update todos</target></segment></unit>
+    <unit id="ToolNameWebSearch"><segment><source>Web search</source><target state="final">Web search</target></segment></unit>
+    <unit id="ToolNameWebFetch"><segment><source>Fetch page</source><target state="final">Fetch page</target></segment></unit>
   </file>
 </xliff>

@@ -150,14 +150,16 @@
       <!-- 转录:虚拟化,模板与 ScrollViewer 封装在 TranscriptList 中(与子代理只读转录共用) -->
       <conv:TranscriptList x:Name="TranscriptHost" ItemsSource="{Binding Rows}" />
 
-      <!-- 不在底部时的「回到最新」(Octopus 紧凑胶囊规格,03 §13.2) -->
-      <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"
-                    Variant="Secondary" Size="Small" Click="OnJumpToLatest">
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <lucide:LucideIcon Kind="ArrowDown" Size="12" VerticalAlignment="Center" />
-          <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText JumpToLatest}" VerticalAlignment="Center" />
-        </StackPanel>
-      </ui:NcwButton>
+      <!-- 不在底部时的「回到最新」(停靠内容列右下角,避免压住居中卡片正文与待处理条,03 §13.2) -->
+      <Grid MaxWidth="{arc:ArcDesignTokenResource ContentMaxWidthLG}" Margin="16,0" VerticalAlignment="Bottom">
+        <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,10"
+                      Variant="Secondary" Size="Small" Click="OnJumpToLatest">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <lucide:LucideIcon Kind="ArrowDown" Size="12" VerticalAlignment="Center" />
+            <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText JumpToLatest}" VerticalAlignment="Center" />
+          </StackPanel>
+        </ui:NcwButton>
+      </Grid>
     </Panel>
 
     <!-- 底部:提示、待办、目标条、输入框 -->
@@ -315,7 +317,6 @@
           </StackPanel>
         </ui:PlainButton></Border>
       </WrapPanel>
-      <TextBlock Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" Text="{l:NcwText EmptySessionHint}" />
     </StackPanel>
 
     <!-- 灯箱:点缩略图放大。盖住整个对话区,点空白处 / 点关闭 / Esc 关掉;打开时 WebView 小组件让出空域(code-behind) -->

@@ -30,6 +30,10 @@
       <Setter Property="BorderThickness" Value="1,0,0,0" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
     </Style>
+    <!-- 左侧栏收起(或窄屏未展开抽屉)时露出输入框页脚设置齿轮,避免与侧边栏底部齿轮重复 -->
+    <Style Selector="desktop|DesktopShell.sidebarHidden ui|PlainButton#FooterSettingsButton">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
   </UserControl.Styles>
   <!-- 快捷键不在这里声明:按偏好里生效的手势表由 NcwShortcutRouter 挂在窗口上(docs/design/03 §11,可在设置里改) -->
 

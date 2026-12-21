@@ -157,4 +157,21 @@ public class ResolvedInteractionSummaryTests
             Assert.DoesNotContain(rows.Skip(at + 1).Take(g.Members), r => r is ToolRow { CallId: "c1" } or InteractionSummaryRow);
         }
     }
+
+    [Fact]
+    public void A_denied_tool_suppresses_its_redundant_generic_failure_line()
+    {
+        var state = Started();
+        state = Apply(state, 2, new ToolStartEventDto("c1", "Bash", "{\"command\":\"rm -rf tmp\"}"));
+        state = Apply(state, 3, new InteractionRequestEventDto(Permission("i1", "c1")));
+        state = Apply(state, 4, new InteractionResolvedEventDto(Resolved("i1"), new ToolPermissionResponseDto(PermissionChoices.Deny)));
+        state = Apply(state, 5, new ToolEndEventDto("c1", "Denied by user", null, false, null, null, true, 5));
+
+        var rows = Build(state);
+        var tool = Assert.IsType<ToolRow>(rows.Single(r => r is ToolRow { CallId: "c1" }));
+        Assert.True(tool.SuppressFailureLine);
+        var vm = new Ncw.Client.ViewModels.ToolRowViewModel(tool, static id => id);
+        Assert.True(vm.HasFailureLine);
+        Assert.False(vm.HasGenericFailureLine);
+    }
 }

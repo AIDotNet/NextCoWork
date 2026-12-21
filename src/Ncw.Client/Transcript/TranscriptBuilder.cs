@@ -384,11 +384,23 @@ public static class TranscriptBuilder
         var result = new List<TranscriptRow>(rows.Count + byCall.Count);
         foreach (var row in rows)
         {
-            result.Add(row);
             var call = row switch { ToolRow t => t.CallId, WorkflowRow w => w.CallId, _ => null };
             if (call is not null && byCall.Remove(call, out var summaries))
             {
+                if (row is ToolRow tool && summaries.Any(static s => s.Outcome is ResolvedOutcome.Denied or ResolvedOutcome.Rejected or ResolvedOutcome.Cancelled or ResolvedOutcome.Dismissed))
+                {
+                    result.Add(tool with { SuppressFailureLine = true });
+                }
+                else
+                {
+                    result.Add(row);
+                }
+
                 result.AddRange(summaries);
+            }
+            else
+            {
+                result.Add(row);
             }
         }
 

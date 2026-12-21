@@ -185,14 +185,14 @@
       <StackPanel Spacing="8">
         <ui:NcwTextArea x:Name="MessageBox" Text="{Binding CommitMessage, Mode=TwoWay}" PlaceholderText="{l:NcwText GitCommitPlaceholder}" FrameMinHeight="64" IsResizable="False" />
         <Grid ColumnDefinitions="*,Auto">
-          <ui:NcwButton Variant="Ghost" HorizontalAlignment="Left" Command="{Binding GenerateMessageCommand}" IsEnabled="{Binding CanGenerate}" arc:Tooltip.Tip="{l:NcwText GitGenerateMessage}">
+          <ui:NcwButton Variant="Ghost" Size="Small" HorizontalAlignment="Left" Command="{Binding GenerateMessageCommand}" IsEnabled="{Binding CanGenerate}" arc:Tooltip.Tip="{l:NcwText GitGenerateMessage}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" IsVisible="{Binding IsGenerating}" />
-              <lucide:LucideIcon Kind="Sparkles" Size="14" IsVisible="{Binding !IsGenerating}" />
-              <TextBlock VerticalAlignment="Center" FontSize="{arc:ArcDesignTokenResource TypeSM}" Text="{l:NcwText GitGenerateMessage}" />
+              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="13" IsVisible="{Binding IsGenerating}" />
+              <lucide:LucideIcon Kind="Sparkles" Size="13" IsVisible="{Binding !IsGenerating}" />
+              <TextBlock VerticalAlignment="Center" FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText GitGenerateMessage}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton Grid.Column="1" Variant="Primary" Command="{Binding CommitCommand}" IsEnabled="{Binding CanCommit}" Content="{l:NcwText GitCommit}" />
+          <ui:NcwButton Grid.Column="1" Variant="Primary" Size="Small" Command="{Binding CommitCommand}" IsEnabled="{Binding CanCommit}" Content="{l:NcwText GitCommit}" />
         </Grid>
       </StackPanel>
     </Border>

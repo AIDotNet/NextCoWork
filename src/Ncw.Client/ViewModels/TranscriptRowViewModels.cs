@@ -419,7 +419,7 @@ public sealed partial class ToolRowViewModel(ToolRow row, Func<string, string> d
 
     private bool IsAudioMedia => Row.MediaKind == GeneratedMediaKind.Audio;
 
-    public bool HasGenericFailureLine => !IsMedia && HasFailureLine;
+    public bool HasGenericFailureLine => !IsMedia && HasFailureLine && !Row.SuppressFailureLine;
 
     public bool ShowsNonImageMediaStatus => (IsVideoMedia || IsAudioMedia) && !IsDone;
 

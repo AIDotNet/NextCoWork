@@ -358,6 +358,7 @@ public partial class DesktopShell : UserControl
         }
 
         _leftShown = showLeft;
+        Classes.Set("sidebarHidden", !showLeft);
         var leftOverlay = drawer || _leftExiting;
         Grid.SetColumnSpan(LeftArea, leftOverlay ? 3 : 1);
         LeftArea.ZIndex = leftOverlay ? 10 : 0;

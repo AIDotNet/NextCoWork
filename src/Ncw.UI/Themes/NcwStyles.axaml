@@ -67,8 +67,11 @@
     <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource AccentStrong}" />
   </Style>
   <Style Selector="Border.strip.focused">
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
     <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
-    <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+    <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+    <Setter Property="CornerRadius" Value="0,8,8,0" />
+    <Setter Property="Padding" Value="12,8,12,8" />
   </Style>
   <!-- 供应商 logo 的底板(列表栏、详情页头、发现候选、添加供应商弹窗共用);标志本身跟随前景色 -->
   <Style Selector="ui|NcwProviderLogo.tile">
@@ -263,5 +266,9 @@
     <Setter Property="Padding" Value="10,6" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Background" Value="{arc:ArcDesignTokenResource WarningSubtle}" />
+  </Style>
+  <!-- 输入框页脚的设置齿轮默认隐藏(侧边栏底部已有设置入口,移动端由底部标签栏进入);仅桌面端侧边栏收起时由 DesktopShell 露出 -->
+  <Style Selector="ui|PlainButton#FooterSettingsButton">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
 </Styles>

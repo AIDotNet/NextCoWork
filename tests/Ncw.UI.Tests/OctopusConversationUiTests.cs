@@ -230,5 +230,26 @@ public class OctopusConversationUiTests : IDisposable
 
         var jump = shell.GetVisualDescendants().OfType<NcwButton>().Single(b => b.Name == "JumpButton");
         Assert.Equal(ControlSize.Small, jump.Size);
+        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, jump.HorizontalAlignment);
+
+        // 空会话不再重复展示与输入框占位符重叠的 EmptySessionHint
+        var emptyHint = Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.EmptySessionHint);
+        Assert.DoesNotContain(shell.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == emptyHint);
+
+        // 侧边栏展开时输入框页脚设置齿轮隐藏,收起后露出
+        var composer = shell.GetVisualDescendants().OfType<ComposerView>().Single(c => c.IsEffectivelyVisible);
+        var footerSettings = composer.FindControl<PlainButton>("FooterSettingsButton")!;
+        Assert.False(footerSettings.IsEffectivelyVisible);
+        Assert.Contains(OperatingSystem.IsMacOS() ? "⌘K" : "Ctrl+K", composer.FindControl<TextBlock>("FooterShortcutText")!.Text);
+    }
+
+    [AvaloniaFact]
+    public void Builtin_interactive_tools_show_friendly_localized_names()
+    {
+        Assert.Equal(Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.ToolNameAskUser),
+            Ncw.UI.Converters.ToolDisplayNameConverter.DisplayName("AskUserQuestion"));
+        Assert.Equal(Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.ToolNameExitPlan),
+            Ncw.UI.Converters.ToolDisplayNameConverter.DisplayName("ExitPlanMode"));
+        Assert.Equal("Bash", Ncw.UI.Converters.ToolDisplayNameConverter.DisplayName("Bash"));
     }
 }

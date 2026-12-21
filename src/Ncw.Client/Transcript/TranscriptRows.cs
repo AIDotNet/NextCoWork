@@ -61,7 +61,8 @@ public sealed record ToolRow(
     bool Truncated,
     int? QueuedAhead,
     GeneratedMediaKind? MediaKind = null,
-    GeneratedMedia? Media = null) : TranscriptRow(Key);
+    GeneratedMedia? Media = null,
+    bool SuppressFailureLine = false) : TranscriptRow(Key);
 
 /// <summary>子代理卡片(<c>Task</c> 调用)。状态文案、计时、能否停止都来自 Core 的 <see cref="SubagentView"/>,这里只带结果。</summary>
 public sealed record SubagentRow(string Key, SubagentRef Ref, SubagentViewState View, string? Summary, string? Color, bool Unknown) : TranscriptRow(Key);

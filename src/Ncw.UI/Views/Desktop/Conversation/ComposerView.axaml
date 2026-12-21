@@ -64,8 +64,11 @@
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="7,0" />
       <Setter Property="CornerRadius" Value="5" />
-      <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
-      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentStrong}" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="ui|PlainButton.queueSendNowChip:pointerover">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
     </Style>
     <Style Selector="ui|PlainButton.queueSendNowChip.active">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />

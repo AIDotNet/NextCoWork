@@ -2374,4 +2374,10 @@ public enum NcwTextKind
     DiffOriginWorkingTree,
     DiffOriginStaged,
     DiffOriginReview,
+    ToolNameAskUser,
+    ToolNameExitPlan,
+    ToolNameEnterPlan,
+    ToolNameTodoWrite,
+    ToolNameWebSearch,
+    ToolNameWebFetch,
 }
