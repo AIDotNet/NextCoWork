@@ -187,6 +187,11 @@ public class SettingsTests
         Assert.True(models.IsAvailable);
         Assert.True(vm.Settings.ShowsProviderList);
         Assert.True(Overlay(window).GetVisualDescendants().OfType<Control>().Single(c => c.Name == "CatalogPane").IsEffectivelyVisible);
+        // 详情区不再重复中间栏的「模型与供应商」主标题
+        var modelsTitle = Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.SettingsModels);
+        var detailHeadings = Overlay(window).FindControl<Grid>("SectionPages")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Text == modelsTitle).ToList();
+        Assert.Empty(detailHeadings);
         // 4 项供应商类型分段器在 240px 列表栏下不被裁切
         var kindFilter = Overlay(window).GetVisualDescendants().OfType<Ncw.UI.Controls.NcwSegmented>().Single(s => s.Name == "KindFilter");
         var kindItems = kindFilter.GetVisualDescendants().OfType<TKCode.Arc.SegmentedItem>().ToList();

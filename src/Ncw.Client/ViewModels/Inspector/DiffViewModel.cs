@@ -55,8 +55,13 @@ public sealed partial class DiffViewModel : ObservableObject
     public bool HasRows => !Rows.IsEmpty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUnified), nameof(IsSplit))]
+    [NotifyPropertyChangedFor(nameof(IsUnified), nameof(IsSplit), nameof(ShowUnified), nameof(ShowSplit))]
     public partial DiffMode Mode { get; set; }
+
+    /// <summary>容器窄于阈值(如检查器窄栏)时由视图设置,强制回落到统一模式并隐藏并排切换(纯 UI 状态,不抹掉用户偏好)。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSplit), nameof(ShowUnified), nameof(ShowSplit))]
+    public partial bool IsNarrow { get; set; }
 
     [RelayCommand]
     private void SetMode(DiffMode mode) => Mode = mode;
@@ -64,6 +69,21 @@ public sealed partial class DiffViewModel : ObservableObject
     public bool IsUnified => Mode == DiffMode.Unified;
 
     public bool IsSplit => Mode == DiffMode.Split;
+
+    public bool CanSplit => !IsNarrow;
+
+    public bool ShowUnified => IsUnified || IsNarrow;
+
+    public bool ShowSplit => IsSplit && !IsNarrow;
+
+    /// <summary>复制一份视图模型(共享不可变行数据,独立显示模式),用于从检查器展开到主工作区 Diff 标签页。</summary>
+    public DiffViewModel WithMode(DiffMode mode) => new(Path, Rows, Added, Removed)
+    {
+        IsBinary = IsBinary,
+        IsTruncated = IsTruncated,
+        IsOversize = IsOversize,
+        Mode = mode,
+    };
 
     /// <summary>从 <c>git diff</c> 的 unified 文本建。</summary>
     public static DiffViewModel FromUnified(string path, string text, bool binary, bool truncated)

@@ -73,11 +73,23 @@
               BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
         <Panel>
           <desktop:WorkspaceArea x:Name="Workspace" />
-          <!-- 左侧区域收起时:红绿灯留白、名称和展开按钮并入标签栏的最左边 -->
+          <!-- 左侧区域收起时:红绿灯留白、品牌图标、名称、当前项目上下文和展开按钮并入标签栏的最左边 -->
           <StackPanel x:Name="CollapsedLead" Orientation="Horizontal" Height="40" ui:NcwMotion.ShowMotion="Fade"
                       HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False">
             <Border x:Name="CollapsedInset" Width="0" />
-            <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,6,0" />
+            <StackPanel Orientation="Horizontal" Spacing="7" Margin="12,0,6,0" VerticalAlignment="Center">
+              <Panel Width="20" Height="20">
+                <Image Source="avares://Ncw.UI/Assets/nextcowork-mark.png" Width="25" Height="25" Margin="-2.5"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Panel>
+              <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <StackPanel x:Name="CollapsedProjectContext" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding Panel.HasProject}">
+                <TextBlock Text="/" Foreground="{arc:ArcDesignTokenResource TextMuted}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Panel.Name}" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                           MaxWidth="132" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           arc:Tooltip.Tip="{Binding Panel.Name}" />
+              </StackPanel>
+            </StackPanel>
             <ui:NcwButton Classes="icon" Variant="Ghost" Margin="0,0,6,0"
                           Command="{Binding ToggleSidebarCommand}"
                           AutomationProperties.Name="{l:NcwText ExpandSidebar}"

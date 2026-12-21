@@ -28,6 +28,25 @@ public partial class WorkspaceArea : UserControl
     {
         InitializeComponent();
         TabStrip.ContainerPrepared += OnTabPrepared;
+        TabScroller.PointerWheelChanged += OnTabScrollerWheel;
+    }
+
+    private void OnTabScrollerWheel(object? sender, PointerWheelEventArgs e)
+    {
+        var maxX = Math.Max(0, TabScroller.Extent.Width - TabScroller.Viewport.Width);
+        if (maxX <= 0)
+        {
+            return;
+        }
+
+        var delta = Math.Abs(e.Delta.X) > 0.01 ? -e.Delta.X * 48 : -e.Delta.Y * 48;
+        if (Math.Abs(delta) < 0.01)
+        {
+            return;
+        }
+
+        TabScroller.Offset = new Vector(Math.Clamp(TabScroller.Offset.X + delta, 0, maxX), TabScroller.Offset.Y);
+        e.Handled = true;
     }
 
     private void OnTabDoubleTapped(object? sender, TappedEventArgs e)
@@ -95,6 +114,10 @@ public partial class WorkspaceArea : UserControl
         {
             items.Add(new(NcwTexts.Get(NcwTextKind.FilePinTab), file.PinCommand) { IsDisabled = !file.IsPreview, Glyph = Lucide.Geometry(LucideIconKind.Pin) });
             items.Add(new(NcwTexts.Get(NcwTextKind.CloseTab), shell.Workspace.CloseCommand, tab, SeparatorBefore: true) { Glyph = ArcIcons.X });
+        }
+        else if (tab.Diff is not null)
+        {
+            items.Add(new(NcwTexts.Get(NcwTextKind.CloseTab), shell.Workspace.CloseCommand, tab) { Glyph = ArcIcons.X });
         }
 
         if (items.Count > 0)
@@ -172,6 +195,7 @@ public partial class WorkspaceArea : UserControl
 
         _panel = _shell.Panel;
         _panel.PropertyChanged += OnPanelChanged;
+        _shell.Workspace.PropertyChanged += OnWorkspaceChanged;
         ShortcutText.CurrentChanged += RebuildMoreMenu;
         RebuildMoreMenu();
     }
@@ -184,8 +208,27 @@ public partial class WorkspaceArea : UserControl
         }
 
         _panel.PropertyChanged -= OnPanelChanged;
+        if (_shell is not null)
+        {
+            _shell.Workspace.PropertyChanged -= OnWorkspaceChanged;
+        }
+
         ShortcutText.CurrentChanged -= RebuildMoreMenu;
         _panel = null;
+    }
+
+    private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WorkspaceViewModel.ActiveTab) && _shell?.Workspace.ActiveTab is { } active)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (TabStrip.ContainerFromItem(active) is Control container)
+                {
+                    container.BringIntoView();
+                }
+            }, DispatcherPriority.Loaded);
+        }
     }
 
     private void OnPanelChanged(object? sender, PropertyChangedEventArgs e)

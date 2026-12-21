@@ -2370,4 +2370,8 @@ public enum NcwTextKind
     LivePhrase06,
     LivePhrase07,
     LivePhrase08,
+    DiffOpenInWorkspace,
+    DiffOriginWorkingTree,
+    DiffOriginStaged,
+    DiffOriginReview,
 }

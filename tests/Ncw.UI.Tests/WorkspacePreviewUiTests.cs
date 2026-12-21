@@ -214,4 +214,92 @@ public class WorkspacePreviewUiTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task Many_tabs_scroll_horizontally_without_pushing_out_the_new_tab_button()
+    {
+        ArcTheme.Apply(t => t.MotionLevel(TKCode.Arc.Motion.ArcMotionLevel.Off));
+        var rig = InspectorRig.Create();
+        for (var i = 0; i < 12; i++)
+        {
+            rig.Files.SetContent(InspectorRig.Project, $"src/FileNumber{i:D2}WithLongName.cs", $"class F{i} {{}}\n");
+        }
+
+        var shell = new ShellViewModel(rig.Stores, inspector: rig.Services);
+        var area = new WorkspaceArea { DataContext = shell };
+        var window = new Window { Width = 720, Height = 600, Content = area };
+        window.Show();
+        Dispatch();
+        try
+        {
+            for (var i = 0; i < 12; i++)
+            {
+                await shell.Workspace.OpenAsync(InspectorRig.Project, $"src/FileNumber{i:D2}WithLongName.cs");
+            }
+
+            Dispatch();
+            var scroller = area.FindControl<ScrollViewer>("TabScroller")!;
+            var newMenu = area.FindControl<NcwDropdownMenu>("NewMenu")!;
+            var moreMenu = area.FindControl<NcwDropdownMenu>("MoreMenu")!;
+            Assert.True(scroller.Extent.Width > scroller.Viewport.Width, $"Expected horizontal overflow, extent={scroller.Extent.Width}, viewport={scroller.Viewport.Width}");
+            var newRight = newMenu.TranslatePoint(new Point(newMenu.Bounds.Width, 0), window)!.Value.X;
+            var moreLeft = moreMenu.TranslatePoint(new Point(0, 0), window)!.Value.X;
+            Assert.True(newRight <= moreLeft + 1, $"+ button right {newRight} overlapped MoreMenu left {moreLeft}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Diff_view_falls_back_to_unified_when_narrow_and_opens_split_in_workspace_tab()
+    {
+        ArcTheme.Apply(t => t.MotionLevel(TKCode.Arc.Motion.ArcMotionLevel.Off));
+        var rig = InspectorRig.Create();
+        var shell = new ShellViewModel(rig.Stores, inspector: rig.Services);
+        var diff = DiffViewModel.FromSides("src/Demo.cs", "var a = 1;\nvar b = 2;\n", "var a = 1;\nvar b = 3;\nvar c = 4;\n", oversize: false);
+        diff.Mode = DiffMode.Split;
+
+        // 窄栏(< 480px):自动隐藏并排切换并回落到统一模式
+        var narrowHost = new Ncw.UI.Views.Desktop.Inspector.DiffView { DataContext = diff, Width = 320, Height = 400 };
+        var narrowWin = new Window { Width = 320, Height = 400, Content = narrowHost };
+        narrowWin.Show();
+        Dispatch();
+        try
+        {
+            Assert.True(diff.IsNarrow);
+            Assert.False(diff.CanSplit);
+            Assert.True(diff.ShowUnified);
+            Assert.False(diff.ShowSplit);
+            Assert.False(narrowHost.FindControl<StackPanel>("ModeSwitcher")!.IsVisible);
+        }
+        finally
+        {
+            narrowWin.Close();
+        }
+
+        // 主工作区 Diff 标签页:宽屏支持并排模式
+        shell.Workspace.OpenDiff(InspectorRig.Project, "git:wt:src/Demo.cs", DiffTabOrigin.GitWorkingTree, diff.WithMode(DiffMode.Split));
+        var area = new WorkspaceArea { DataContext = shell };
+        var wideWin = new Window { Width = 1200, Height = 700, Content = area };
+        wideWin.Show();
+        Dispatch();
+        try
+        {
+            Assert.NotNull(shell.Workspace.ActiveDiff);
+            Assert.Contains(shell.Workspace.Tabs, t => t.IsDiff && t.IsActive);
+            var diffTab = area.GetVisualDescendants().OfType<DiffTabView>().Single();
+            Assert.True(diffTab.IsEffectivelyVisible);
+            var wideDiff = shell.Workspace.ActiveDiff!.Diff;
+            Assert.False(wideDiff.IsNarrow);
+            Assert.True(wideDiff.CanSplit);
+            Assert.True(wideDiff.ShowSplit);
+            Snapshot(wideWin, "workspace-diff-tab");
+        }
+        finally
+        {
+            wideWin.Close();
+        }
+    }
 }

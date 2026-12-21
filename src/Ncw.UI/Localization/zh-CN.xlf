@@ -2341,5 +2341,9 @@
     <unit id="LivePhrase06"><segment><source>Drafting response…</source><target state="translated">正在组织回复…</target></segment></unit>
     <unit id="LivePhrase07"><segment><source>Checking changes…</source><target state="translated">正在核对细节…</target></segment></unit>
     <unit id="LivePhrase08"><segment><source>Almost ready…</source><target state="translated">正在整理结果…</target></segment></unit>
+    <unit id="DiffOpenInWorkspace"><segment><source>Open in workspace</source><target state="translated">在主工作区打开</target></segment></unit>
+    <unit id="DiffOriginWorkingTree"><segment><source>Working tree</source><target state="translated">工作区改动</target></segment></unit>
+    <unit id="DiffOriginStaged"><segment><source>Staged</source><target state="translated">暂存区</target></segment></unit>
+    <unit id="DiffOriginReview"><segment><source>Review</source><target state="translated">改动审查</target></segment></unit>
   </file>
 </xliff>

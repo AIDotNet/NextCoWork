@@ -99,6 +99,11 @@ public sealed partial class ReviewPanelViewModel : ObservableObject
 
     public bool ShowsList => !HasDiff;
 
+    /// <summary>将当前 Diff 展开到主工作区标签页(由外壳装配为 <see cref="WorkspaceViewModel"/>)。</summary>
+    public IDiffTabHost? DiffTabs { get; set; }
+
+    public bool CanOpenDiffInWorkspace => DiffTabs is not null && Diff is not null && DiffFile is not null && Selected is not null && stores.Selection.State.Project is not null;
+
     public bool HasPendingConflicts => PendingConflicts.Count > 0;
 
     public bool CanUndo => Selected is { IsApplied: true } && !IsBusy && !IsUnknown;
@@ -125,6 +130,7 @@ public sealed partial class ReviewPanelViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasDiff));
         OnPropertyChanged(nameof(ShowsList));
+        OnPropertyChanged(nameof(CanOpenDiffInWorkspace));
     }
 
     /// <summary>换了会话(或设备):回到最新一轮,关掉 diff。</summary>
@@ -291,6 +297,18 @@ public sealed partial class ReviewPanelViewModel : ObservableObject
         Diff = null;
         DiffFile = null;
         IsDiffLoading = false;
+    }
+
+    [RelayCommand]
+    private void OpenDiffInWorkspace()
+    {
+        if (DiffTabs is null || Diff is not { } diff || DiffFile is not { } file || Selected is not { } run || stores.Selection.State.Project is not { } project)
+        {
+            return;
+        }
+
+        var key = $"review:{run.RunId}:{file.Path}";
+        DiffTabs.OpenDiff(project, key, DiffTabOrigin.Review, diff.WithMode(DiffMode.Split));
     }
 
     /// <summary>撤销整轮:先预检。有冲突(磁盘上已经又被改过的文件)就列出来等用户确认(<see cref="ForceUndoCommand"/>),没有就直接撤销。</summary>

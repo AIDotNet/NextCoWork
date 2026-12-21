@@ -18,7 +18,6 @@
     <Style Selector="Border.tile">
       <Setter Property="Padding" Value="12,10" />
       <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="MinWidth" Value="132" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
@@ -45,39 +44,40 @@
       </Border>
 
       <StackPanel Spacing="10" IsVisible="{Binding !IsEmptyData}" ui:NcwMotion.ShowMotion="Fade">
-        <!-- 汇总 -->
-        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" DataContext="{Binding Summary}" x:DataType="p:UsageSummaryDto">
-          <Border Classes="tile"><StackPanel Spacing="2">
+        <!-- 汇总:桌面 3×2 均匀列网格,窄屏自动切为 2×3 -->
+        <Grid x:Name="KpiGrid" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8"
+              DataContext="{Binding Summary}" x:DataType="p:UsageSummaryDto">
+          <Border Grid.Row="0" Grid.Column="0" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageRequests}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding RequestCount, Converter={x:Static cv:CompactNumberConverter.Instance}}" />
             <TextBlock Classes="hint" Text="{Binding FailedCount, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=UsageFailed}" />
           </StackPanel></Border>
-          <Border Classes="tile"><StackPanel Spacing="2">
+          <Border Grid.Row="0" Grid.Column="1" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageTokens}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding TotalTokens, Converter={x:Static cv:CompactNumberConverter.Instance}}" />
-            <TextBlock Classes="hint">
+            <TextBlock Classes="hint" TextTrimming="CharacterEllipsis">
               <Run Text="{l:NcwText UsageIn}" /><Run Text=" " /><Run Text="{Binding InputTokens, Converter={x:Static cv:CompactNumberConverter.Instance}}" /><Run Text=" · " /><Run Text="{l:NcwText UsageOut}" /><Run Text=" " /><Run Text="{Binding OutputTokens, Converter={x:Static cv:CompactNumberConverter.Instance}}" />
             </TextBlock>
           </StackPanel></Border>
-          <Border Classes="tile"><StackPanel Spacing="2">
+          <Border Grid.Row="0" Grid.Column="2" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageCacheHit}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding CacheHitRate, Converter={x:Static cv:PercentTextConverter.Instance}, FallbackValue=—, TargetNullValue=—}" />
           </StackPanel></Border>
-          <Border Classes="tile"><StackPanel Spacing="2">
+          <Border Grid.Row="1" Grid.Column="0" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageLatency}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding AverageLatencyMs, Converter={x:Static cv:DurationTextConverter.Instance}, FallbackValue=—, TargetNullValue=—}" />
           </StackPanel></Border>
-          <Border Classes="tile"><StackPanel Spacing="2">
+          <Border Grid.Row="1" Grid.Column="1" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageCost}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding $parent[UserControl].((vm:UsageViewModel)DataContext).TotalCost, FallbackValue=—, TargetNullValue=—}" />
             <TextBlock Classes="hint" IsVisible="{Binding $parent[UserControl].((vm:UsageViewModel)DataContext).HasUnpriced}" Text="{l:NcwText UsageCostPartial}" />
           </StackPanel></Border>
-          <Border Classes="tile"><StackPanel Spacing="2">
+          <Border Grid.Row="1" Grid.Column="2" Classes="tile"><StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{l:NcwText UsageToolCalls}" />
             <TextBlock FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" Text="{Binding ToolCalls, Converter={x:Static cv:CompactNumberConverter.Instance}}" />
             <TextBlock Classes="hint" Text="{Binding ToolErrors, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=UsageFailed}" />
           </StackPanel></Border>
-        </WrapPanel>
+        </Grid>
 
         <!-- 日序列图 -->
         <Border Classes="card">

@@ -38,6 +38,11 @@ public sealed partial class GitPanelViewModel : ObservableObject
 
     public ProjectRef? Project => _project;
 
+    /// <summary>将当前 Diff 展开到主工作区标签页(由外壳装配为 <see cref="WorkspaceViewModel"/>)。</summary>
+    public IDiffTabHost? DiffTabs { get; set; }
+
+    public bool CanOpenDiffInWorkspace => DiffTabs is not null && Diff is not null && DiffItem is not null && _project is not null;
+
     public ObservableCollection<GitFileItem> Conflicted { get; } = [];
 
     public ObservableCollection<GitFileItem> Staged { get; } = [];
@@ -143,6 +148,7 @@ public sealed partial class GitPanelViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasDiff));
         OnPropertyChanged(nameof(ShowsChanges));
+        OnPropertyChanged(nameof(CanOpenDiffInWorkspace));
     }
 
     partial void OnIsDiffLoadingChanged(bool value)
@@ -328,6 +334,19 @@ public sealed partial class GitPanelViewModel : ObservableObject
         Diff = null;
         DiffItem = null;
         IsDiffLoading = false;
+    }
+
+    [RelayCommand]
+    private void OpenDiffInWorkspace()
+    {
+        if (DiffTabs is null || Diff is not { } diff || DiffItem is not { } item || _project is not { } project)
+        {
+            return;
+        }
+
+        var origin = item.IsStaged ? DiffTabOrigin.GitStaged : DiffTabOrigin.GitWorkingTree;
+        var key = $"git:{(item.IsStaged ? "staged" : "wt")}:{item.Path}";
+        DiffTabs.OpenDiff(project, key, origin, diff.WithMode(DiffMode.Split));
     }
 
     [RelayCommand]

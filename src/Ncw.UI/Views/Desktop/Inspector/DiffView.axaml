@@ -17,11 +17,11 @@
         <TextBlock Classes="letter added" Text="{Binding Added, StringFormat=+{0}}" />
         <TextBlock Classes="letter deleted" Text="{Binding Removed, StringFormat=−{0}}" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+      <StackPanel x:Name="ModeSwitcher" Grid.Column="1" Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanSplit}">
         <ui:PlainButton Height="24" Padding="10,0" Command="{Binding SetModeCommand}" CommandParameter="{x:Static vm:DiffMode.Unified}" Classes.active="{Binding IsUnified}">
           <TextBlock Classes="hint" Classes.sel="{Binding IsUnified}" VerticalAlignment="Center" Text="{l:NcwText DiffUnified}" />
         </ui:PlainButton>
-        <ui:PlainButton Height="24" Padding="10,0" Command="{Binding SetModeCommand}" CommandParameter="{x:Static vm:DiffMode.Split}" Classes.active="{Binding IsSplit}">
+        <ui:PlainButton x:Name="SplitButton" Height="24" Padding="10,0" Command="{Binding SetModeCommand}" CommandParameter="{x:Static vm:DiffMode.Split}" Classes.active="{Binding IsSplit}">
           <TextBlock Classes="hint" Classes.sel="{Binding IsSplit}" VerticalAlignment="Center" Text="{l:NcwText DiffSplit}" />
         </ui:PlainButton>
       </StackPanel>
@@ -36,7 +36,7 @@
 
     <Panel Grid.Row="2" IsVisible="{Binding HasRows}" ui:NcwMotion.ShowMotion="Fade">
       <!-- 统一 -->
-      <ScrollViewer IsVisible="{Binding IsUnified}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer x:Name="UnifiedScroller" IsVisible="{Binding ShowUnified}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Rows}" Margin="0,0,0,12">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -59,7 +59,7 @@
         </ItemsControl>
       </ScrollViewer>
       <!-- 并排 -->
-      <ScrollViewer IsVisible="{Binding IsSplit}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer x:Name="SplitScroller" IsVisible="{Binding ShowSplit}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding SplitRows}" Margin="0,0,0,12">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>

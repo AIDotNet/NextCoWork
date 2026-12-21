@@ -26,9 +26,9 @@ public class SettingsNavTests
     }
 
     [Fact]
-    public void Only_pages_with_sub_sections_and_models_have_a_list_column()
+    public void Only_pages_with_more_than_two_sub_sections_and_models_have_a_list_column()
     {
-        Assert.Equal([SettingsPage.Models, SettingsPage.Extensions, SettingsPage.Connection, SettingsPage.Data],
+        Assert.Equal([SettingsPage.Models, SettingsPage.Extensions, SettingsPage.Connection],
             SettingsNav.Pages.Where(SettingsNav.HasList));
     }
 

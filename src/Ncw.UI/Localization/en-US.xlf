@@ -2341,5 +2341,9 @@
     <unit id="LivePhrase06"><segment><source>Drafting response…</source><target state="final">Drafting response…</target></segment></unit>
     <unit id="LivePhrase07"><segment><source>Checking changes…</source><target state="final">Checking changes…</target></segment></unit>
     <unit id="LivePhrase08"><segment><source>Almost ready…</source><target state="final">Almost ready…</target></segment></unit>
+    <unit id="DiffOpenInWorkspace"><segment><source>Open in workspace</source><target state="final">Open in workspace</target></segment></unit>
+    <unit id="DiffOriginWorkingTree"><segment><source>Working tree</source><target state="final">Working tree</target></segment></unit>
+    <unit id="DiffOriginStaged"><segment><source>Staged</source><target state="final">Staged</target></segment></unit>
+    <unit id="DiffOriginReview"><segment><source>Review</source><target state="final">Review</target></segment></unit>
   </file>
 </xliff>

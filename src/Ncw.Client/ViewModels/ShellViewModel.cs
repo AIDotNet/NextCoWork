@@ -64,6 +64,8 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
         // 文件在主工作区里作为标签页打开:文件页签只负责「点了哪个」,预览与编辑在标签里
         Workspace = new WorkspaceViewModel(stores, Sessions, inspectorServices.Files, () => Dialogs, () => Inspector.Text, () => Inspector.LocalFiles);
         Inspector.Files.Tabs = Workspace;
+        Inspector.Git.DiffTabs = Workspace;
+        Inspector.Review.DiffTabs = Workspace;
         Conversation.FileTabs = Workspace;
         Inspector.Files.ReferenceRequested = ReferenceFile;
         Workspace.ReferenceRequested = ReferenceFile;

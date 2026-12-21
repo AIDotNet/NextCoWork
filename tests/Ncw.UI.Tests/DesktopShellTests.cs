@@ -73,6 +73,10 @@ public class DesktopShellTests
 
         Assert.False(shell.IsSidebarVisible);
         Assert.False(shell.IsInspectorVisible);
+        var collapsedLead = shell.FindControl<StackPanel>("CollapsedLead")!;
+        Assert.True(collapsedLead.IsVisible);
+        Assert.Contains(collapsedLead.GetVisualDescendants().OfType<Image>(), img => img.IsEffectivelyVisible);
+        Assert.Contains(collapsedLead.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == vm.Panel.Name);
         Snapshot(window, "shell-1500-collapsed");
     }
 
