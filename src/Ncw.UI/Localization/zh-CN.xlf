@@ -165,7 +165,7 @@
     <unit id="PairingCodeLabel"><segment><source>Pairing code</source><target state="translated">配对码</target></segment></unit>
     <unit id="PairDevice"><segment><source>Pair</source><target state="translated">配对</target></segment></unit>
     <unit id="PairingInProgress"><segment><source>Pairing…</source><target state="translated">正在配对…</target></segment></unit>
-    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the rail.</source><target state="translated">配对成功，它上面的项目会出现在项目栏里。</target></segment></unit>
+    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the sidebar.</source><target state="translated">配对成功，它上面的项目会出现在左侧边栏里。</target></segment></unit>
     <unit id="RemoveDevice"><segment><source>Remove</source><target state="translated">移除</target></segment></unit>
     <unit id="PairInvalidAddress"><segment><source>Enter an address like 192.168.1.23:7810.</source><target state="translated">请输入类似 192.168.1.23:7810 的地址。</target></segment></unit>
     <unit id="PairInvalidCode"><segment><source>The pairing code is 6 digits.</source><target state="translated">配对码是 6 位数字。</target></segment></unit>
@@ -1149,7 +1149,7 @@
     <unit id="ErrStorageDirectory"><segment><source>The backup folder is not valid, overlaps the data folder or is not writable.</source><target state="translated">备份目录不合法、与数据目录重叠，或不可写。</target></segment></unit>
     <unit id="ErrStorageBackupFile"><segment><source>The backup file is missing, damaged or from an unsupported version.</source><target state="translated">备份文件不存在、已损坏，或版本不受支持。</target></segment></unit>
     <unit id="ErrStorageImportFile"><segment><source>The import file is not valid or is from an unsupported version.</source><target state="translated">导入文件不合法，或版本不受支持。</target></segment></unit>
-    <unit id="GatewayPlainHttp"><segment><source>The gateway speaks plain HTTP. API keys travel in the clear, so by default it only listens on this computer.</source><target state="translated">网关使用明文 HTTP,API 密钥在网络上不加密，所以默认只监听本机。</target></segment></unit>
+    <unit id="GatewayPlainHttp"><segment><source>The gateway speaks plain HTTP. API keys travel in the clear, so by default it only listens on this computer.</source><target state="translated">网关使用明文 HTTP，API 密钥在网络上不加密，所以默认只监听本机。</target></segment></unit>
     <unit id="GatewayLanExposedTitle"><segment><source>The gateway is reachable from the network</source><target state="translated">网关可以从网络访问</target></segment></unit>
     <unit id="GatewayLanExposedHint"><segment><source>Anyone on the same network can read the key from the traffic and use your models. Turn this on only on a network you trust.</source><target state="translated">同一网络里的人可以从流量里看到密钥并使用你的模型。只在你信任的网络里打开。</target></segment></unit>
     <unit id="GatewayEnabled"><segment><source>Enable the gateway</source><target state="translated">启用网关</target></segment></unit>
@@ -1729,7 +1729,7 @@
     <unit id="NewProjectErrorFailed"><segment><source>Couldn&#x27;t add the project. Check the path and try again.</source><target state="translated">无法添加项目，请检查路径后再试。</target></segment></unit>
     <unit id="ChangeProjectIcon"><segment><source>Change icon…</source><target state="translated">更改图标…</target></segment></unit>
     <unit id="ProjectIconTitle"><segment><source>Project icon</source><target state="translated">项目图标</target></segment></unit>
-    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the project rail. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="translated">「{0}」在项目栏里的样子。只改本应用的布局，不影响设备上的文件夹。</target></segment></unit>
+    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the sidebar. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="translated">「{0}」在左侧边栏里的样子。只改本应用的布局，不影响设备上的文件夹。</target></segment></unit>
     <unit id="ProjectIconNone"><segment><source>None</source><target state="translated">无</target></segment></unit>
     <unit id="ProjectIconText"><segment><source>Text</source><target state="translated">文字</target></segment></unit>
     <unit id="ProjectIconImage"><segment><source>Image</source><target state="translated">图片</target></segment></unit>

@@ -39,40 +39,48 @@
             </WrapPanel>
             <TextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" Text="{Binding ProjectRootPath}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
-          <ui:NcwButton Grid.Column="1" VerticalAlignment="Center" Variant="Ghost" IsVisible="{Binding IsSshProject}"
+          <ui:NcwButton Grid.Column="1" VerticalAlignment="Center" Variant="Ghost" Size="Small" IsVisible="{Binding IsSshProject}"
                         Command="{Binding OpenEnvironmentsCommand}" Content="{l:NcwText EnvManage}" />
         </Grid>
       </Border>
-      <Border Classes="card" IsVisible="{Binding HasProjects}" IsEnabled="{Binding CanWrite}">
-        <StackPanel Spacing="12">
-          <ui:NcwSelect ChoiceSet="PermissionMode" SelectedValue="{Binding PermissionMode, Mode=TwoWay}" Label="{l:NcwText ProjectPermissionMode}" Description="{l:NcwText ProjectPermissionModeHint}" />
-          <ui:NcwSelect ItemsSource="{Binding ModelChoices}" SelectedValue="{Binding ModelKey, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultModel}" />
-          <ui:NcwSelect ChoiceSet="ProjectMode" SelectedValue="{Binding DefaultMode, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultMode}" />
-          <ui:NcwSelect ChoiceSet="Thinking" SelectedValue="{Binding DefaultThinking, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultThinking}" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel Spacing="2">
-              <TextBlock Text="{l:NcwText ProjectWebSearch}" />
-              <TextBlock Classes="hint" Text="{l:NcwText ProjectWebSearchHint}" />
-            </StackPanel>
-            <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding WebSearch, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText ProjectWebSearch}" />
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel Spacing="2">
-              <TextBlock Text="{l:NcwText ProjectMaxContext}" />
-              <TextBlock Classes="hint" Text="{l:NcwText ProjectMaxContextHint}" />
-            </StackPanel>
-            <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding MaxContext, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText ProjectMaxContext}" />
-          </Grid>
-          <TextBlock Classes="sectionTitle" Margin="0,6,0,0" Text="{l:NcwText ProjectCompactTitle}" />
-          <TextBlock Classes="hint" Text="{l:NcwText ProjectCompactHint}" />
-          <ui:NcwSelect ItemsSource="{Binding CompactChoices}" SelectedValue="{Binding CompactKey, Mode=TwoWay}" Label="{l:NcwText ProjectCompactModel}" />
-          <ui:NcwSelect ChoiceSet="ThinkingFollow" SelectedValue="{Binding CompactThinking, Mode=TwoWay}" Label="{l:NcwText ProjectCompactThinking}" />
-          <WrapPanel Orientation="Horizontal" IsVisible="{Binding Dirty}">
-            <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding SaveCommand}" IsLoading="{Binding IsBusy}" Content="{l:NcwText Save}" />
-            <ui:NcwButton Variant="Ghost" Command="{Binding ResetCommand}" Content="{l:NcwText Reset}" />
-          </WrapPanel>
-        </StackPanel>
-      </Border>
+      <StackPanel Spacing="8" IsVisible="{Binding HasProjects}" IsEnabled="{Binding CanWrite}">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <ui:NcwSelect ChoiceSet="PermissionMode" SelectedValue="{Binding PermissionMode, Mode=TwoWay}" Label="{l:NcwText ProjectPermissionMode}" Description="{l:NcwText ProjectPermissionModeHint}" />
+            <ui:NcwSelect ItemsSource="{Binding ModelChoices}" SelectedValue="{Binding ModelKey, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultModel}" />
+            <ui:NcwSelect ChoiceSet="ProjectMode" SelectedValue="{Binding DefaultMode, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultMode}" />
+            <ui:NcwSelect ChoiceSet="Thinking" SelectedValue="{Binding DefaultThinking, Mode=TwoWay}" Label="{l:NcwText ProjectDefaultThinking}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{l:NcwText ProjectWebSearch}" />
+                <TextBlock Classes="hint" Text="{l:NcwText ProjectWebSearchHint}" />
+              </StackPanel>
+              <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding WebSearch, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText ProjectWebSearch}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{l:NcwText ProjectMaxContext}" />
+                <TextBlock Classes="hint" Text="{l:NcwText ProjectMaxContextHint}" />
+              </StackPanel>
+              <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding MaxContext, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText ProjectMaxContext}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Classes="sectionTitle" Text="{l:NcwText ProjectCompactTitle}" />
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="hint" Text="{l:NcwText ProjectCompactHint}" />
+            <ui:NcwSelect ItemsSource="{Binding CompactChoices}" SelectedValue="{Binding CompactKey, Mode=TwoWay}" Label="{l:NcwText ProjectCompactModel}" />
+            <ui:NcwSelect ChoiceSet="ThinkingFollow" SelectedValue="{Binding CompactThinking, Mode=TwoWay}" Label="{l:NcwText ProjectCompactThinking}" />
+          </StackPanel>
+        </Border>
+
+        <WrapPanel Orientation="Horizontal" IsVisible="{Binding Dirty}">
+          <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding SaveCommand}" IsLoading="{Binding IsBusy}" Content="{l:NcwText Save}" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ResetCommand}" Content="{l:NcwText Reset}" />
+        </WrapPanel>
+      </StackPanel>
     </StackPanel>
   </StackPanel>
 </UserControl>

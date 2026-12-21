@@ -165,7 +165,7 @@
     <unit id="PairingCodeLabel"><segment><source>Pairing code</source><target state="final">Pairing code</target></segment></unit>
     <unit id="PairDevice"><segment><source>Pair</source><target state="final">Pair</target></segment></unit>
     <unit id="PairingInProgress"><segment><source>Pairing…</source><target state="final">Pairing…</target></segment></unit>
-    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the rail.</source><target state="final">Paired. Its projects will appear in the rail.</target></segment></unit>
+    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the sidebar.</source><target state="final">Paired. Its projects will appear in the sidebar.</target></segment></unit>
     <unit id="RemoveDevice"><segment><source>Remove</source><target state="final">Remove</target></segment></unit>
     <unit id="PairInvalidAddress"><segment><source>Enter an address like 192.168.1.23:7810.</source><target state="final">Enter an address like 192.168.1.23:7810.</target></segment></unit>
     <unit id="PairInvalidCode"><segment><source>The pairing code is 6 digits.</source><target state="final">The pairing code is 6 digits.</target></segment></unit>
@@ -1729,7 +1729,7 @@
     <unit id="NewProjectErrorFailed"><segment><source>Couldn&#x27;t add the project. Check the path and try again.</source><target state="final">Couldn&#x27;t add the project. Check the path and try again.</target></segment></unit>
     <unit id="ChangeProjectIcon"><segment><source>Change icon…</source><target state="final">Change icon…</target></segment></unit>
     <unit id="ProjectIconTitle"><segment><source>Project icon</source><target state="final">Project icon</target></segment></unit>
-    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the project rail. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="final">How “{0}” looks in the project rail. This only changes this app&#x27;s layout, not the folder on the device.</target></segment></unit>
+    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the sidebar. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="final">How “{0}” looks in the sidebar. This only changes this app&#x27;s layout, not the folder on the device.</target></segment></unit>
     <unit id="ProjectIconNone"><segment><source>None</source><target state="final">None</target></segment></unit>
     <unit id="ProjectIconText"><segment><source>Text</source><target state="final">Text</target></segment></unit>
     <unit id="ProjectIconImage"><segment><source>Image</source><target state="final">Image</target></segment></unit>

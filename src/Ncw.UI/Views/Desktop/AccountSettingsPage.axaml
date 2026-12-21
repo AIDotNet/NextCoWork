@@ -73,8 +73,8 @@
           </StackPanel>
         </Grid>
         <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,4,0,0">
-          <ui:NcwButton Variant="Primary" Command="{Binding SignInCommand}" IsEnabled="{Binding CanSignIn}" Content="{l:NcwText AccountSignIn}" />
-          <ui:NcwButton Variant="Ghost" Command="{Binding SignInWithCodeCommand}" IsEnabled="{Binding CanSignIn}" Content="{l:NcwText AccountSignInWithCode}" />
+          <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding SignInCommand}" IsEnabled="{Binding CanSignIn}" Content="{l:NcwText AccountSignIn}" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding SignInWithCodeCommand}" IsEnabled="{Binding CanSignIn}" Content="{l:NcwText AccountSignInWithCode}" />
         </WrapPanel>
       </StackPanel>
     </Border>
@@ -88,9 +88,9 @@
             <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding UserLabel}" />
             <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding Email}" IsVisible="{Binding Email, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>
-          <ui:NcwButton Grid.Column="2" Variant="Secondary" VerticalAlignment="Top" Command="{Binding AskSignOutCommand}" IsEnabled="{Binding !IsBusy}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="LogOut" Size="14" VerticalAlignment="Center" />
+          <ui:NcwButton Grid.Column="2" Variant="Secondary" Size="Small" VerticalAlignment="Center" Command="{Binding AskSignOutCommand}" IsEnabled="{Binding !IsBusy}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="LogOut" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText AccountSignOut}" />
             </StackPanel>
           </ui:NcwButton>
@@ -114,8 +114,8 @@
           <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:NcwText AccountSignOutTitle}" />
           <TextBlock Classes="hint" Text="{l:NcwText AccountSignOutHint}" />
           <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <ui:NcwButton Variant="Danger" Command="{Binding ConfirmSignOutCommand}" Content="{l:NcwText AccountSignOut}" />
-            <ui:NcwButton Variant="Ghost" Command="{Binding CancelSignOutCommand}" Content="{l:NcwText Cancel}" />
+            <ui:NcwButton Variant="Danger" Size="Small" Command="{Binding ConfirmSignOutCommand}" Content="{l:NcwText AccountSignOut}" />
+            <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelSignOutCommand}" Content="{l:NcwText Cancel}" />
           </WrapPanel>
         </StackPanel>
       </Border>
@@ -161,7 +161,7 @@
                   </WrapPanel>
                   <TextBlock Classes="hint" Text="{Binding MemberCount, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=AccountTeamMembers}" />
                 </StackPanel>
-                <ui:NcwButton Grid.Column="1" Variant="Secondary" VerticalAlignment="Center" IsVisible="{Binding !IsSelected}"
+                <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center" IsVisible="{Binding !IsSelected}"
                               Command="{Binding $parent[ItemsControl].((vm:AccountViewModel)DataContext).SelectTeamCommand}" CommandParameter="{Binding Id}"
                               IsEnabled="{Binding !$parent[ItemsControl].((vm:AccountViewModel)DataContext).IsBusy}" Content="{l:NcwText AccountTeamUse}" />
               </Grid>
@@ -173,12 +173,12 @@
 
     <!-- ═══ 已登录的控制端 ═══ -->
     <StackPanel Spacing="8" IsVisible="{Binding IsActive}">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,18,0,0">
         <StackPanel Spacing="2">
-          <TextBlock Classes="sectionTitle" Text="{l:NcwText AccountControllersTitle}" />
+          <TextBlock Classes="sectionTitle" Margin="0" Text="{l:NcwText AccountControllersTitle}" />
           <TextBlock Classes="hint" Text="{l:NcwText AccountControllersHint}" />
         </StackPanel>
-        <ui:NcwButton Grid.Column="1" Classes="icon" Variant="Ghost" VerticalAlignment="Top" Command="{Binding RefreshCommand}"
+        <ui:NcwButton Grid.Column="1" Classes="icon" Variant="Ghost" VerticalAlignment="Center" Command="{Binding RefreshCommand}"
                       AutomationProperties.Name="{l:NcwText Refresh}" arc:Tooltip.Tip="{l:NcwText Refresh}">
           <lucide:LucideIcon Kind="RefreshCw" Size="14" />
         </ui:NcwButton>
@@ -190,7 +190,7 @@
       <Border Classes="card danger" IsVisible="{Binding ControllersFailed}" ui:NcwMotion.ShowMotion="Fade">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
           <TextBlock Classes="hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ControllersError, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-          <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding LoadControllersCommand}" Content="{l:NcwText Retry}" />
+          <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding LoadControllersCommand}" Content="{l:NcwText Retry}" />
         </Grid>
       </Border>
       <TextBlock Classes="hint" IsVisible="{Binding ControllersEmptyOthers}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText AccountControllersEmpty}" />
@@ -201,8 +201,8 @@
             <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Name, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=AccountControllerRevokeTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText AccountControllerRevokeHint}" />
             <WrapPanel ItemSpacing="8" LineSpacing="8">
-              <ui:NcwButton Variant="Danger" Command="{Binding $parent[UserControl].((vm:AccountViewModel)DataContext).ConfirmRevokeCommand}" Content="{l:NcwText AccountControllerRevoke}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding $parent[UserControl].((vm:AccountViewModel)DataContext).CancelRevokeCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Variant="Danger" Size="Small" Command="{Binding $parent[UserControl].((vm:AccountViewModel)DataContext).ConfirmRevokeCommand}" Content="{l:NcwText AccountControllerRevoke}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:AccountViewModel)DataContext).CancelRevokeCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -226,7 +226,7 @@
                   </WrapPanel>
                   <TextBlock Classes="hint" IsVisible="{Binding HasLastActive}" Text="{Binding LastActiveAt, Converter={x:Static cv:ControllerActivityConverter.Instance}}" />
                 </StackPanel>
-                <ui:NcwButton Grid.Column="2" Variant="Ghost" VerticalAlignment="Center" IsVisible="{Binding CanRevoke}"
+                <ui:NcwButton Grid.Column="2" Variant="Ghost" Size="Small" VerticalAlignment="Center" IsVisible="{Binding CanRevoke}"
                               Command="{Binding $parent[ItemsControl].((vm:AccountViewModel)DataContext).AskRevokeCommand}" CommandParameter="{Binding}" Content="{l:NcwText AccountControllerRevoke}" />
               </Grid>
             </Border>

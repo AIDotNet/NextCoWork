@@ -67,8 +67,8 @@
                 <TextBlock FontWeight="SemiBold" Text="{l:NcwText GatewayAllowRemoteConfirmTitle}" />
                 <TextBlock Classes="hint" Text="{l:NcwText GatewayLanExposedHint}" />
                 <WrapPanel Orientation="Horizontal">
-                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmAllowRemoteCommand}" Content="{l:NcwText GatewayAllowRemoteConfirm}" />
-                  <ui:NcwButton Variant="Ghost" Command="{Binding CancelAllowRemoteCommand}" Content="{l:NcwText Cancel}" />
+                  <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmAllowRemoteCommand}" Content="{l:NcwText GatewayAllowRemoteConfirm}" />
+                  <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelAllowRemoteCommand}" Content="{l:NcwText Cancel}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -83,13 +83,19 @@
           <StackPanel Spacing="6">
             <ItemsControl ItemsSource="{Binding Addresses}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String"><SelectableTextBlock Classes="mono" Text="{Binding}" /></DataTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <SelectableTextBlock Classes="mono" Text="{Binding}" VerticalAlignment="Center" />
+                    <ui:NcwCopyButton Value="{Binding}" IconSize="12" Width="22" Height="22" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{l:NcwText CodeCopy}" arc:Tooltip.Tip="{l:NcwText CodeCopy}" />
+                  </StackPanel>
+                </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <WrapPanel Orientation="Horizontal" IsVisible="{Binding OpenApiUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <ui:NcwButton Variant="Secondary" Command="{Binding OpenApiCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <lucide:LucideIcon Kind="ExternalLink" Size="14" VerticalAlignment="Center" />
+              <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding OpenApiCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <lucide:LucideIcon Kind="ExternalLink" Size="13" VerticalAlignment="Center" />
                   <TextBlock Text="{l:NcwText GatewayOpenApi}" />
                 </StackPanel>
               </ui:NcwButton>
@@ -108,8 +114,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingRotate.Subject, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=GatewayRotateTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText GatewayRotateHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmRotateCommand}" Content="{l:NcwText GatewayRotate}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelRotateCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmRotateCommand}" Content="{l:NcwText GatewayRotate}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelRotateCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -123,14 +129,18 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                   <StackPanel Spacing="2">
                     <TextBlock FontWeight="SemiBold" Text="{Binding Role, Converter={x:Static cv:RoleTextConverter.Instance}}" />
-                    <SelectableTextBlock Classes="mono" TextWrapping="Wrap" IsVisible="{Binding IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Text="{Binding Key}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast">
+                      <SelectableTextBlock Classes="mono" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Key}" />
+                      <ui:NcwCopyButton Value="{Binding Key}" IconSize="12" Width="22" Height="22" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{l:NcwText CodeCopy}" arc:Tooltip.Tip="{l:NcwText CodeCopy}" />
+                    </StackPanel>
                     <TextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" IsVisible="{Binding !IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Text="••••••••••••••••" />
                   </StackPanel>
-                  <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Top">
-                    <ui:NcwButton Variant="Secondary" Command="{Binding RevealCommand}" IsVisible="{Binding !IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" IsLoading="{Binding IsLoading}"
+                  <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center">
+                    <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding RevealCommand}" IsVisible="{Binding !IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" IsLoading="{Binding IsLoading}"
                                   IsEnabled="{Binding $parent[ItemsControl].((vm:GatewayViewModel)DataContext).LocalGate.Allowed}" Content="{l:NcwText GatewayReveal}" />
-                    <ui:NcwButton Variant="Ghost" Command="{Binding HideCommand}" IsVisible="{Binding IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText GatewayHide}" />
-                    <ui:NcwButton Variant="Ghost" Command="{Binding AskRotateCommand}"
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding HideCommand}" IsVisible="{Binding IsRevealed}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText GatewayHide}" />
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding AskRotateCommand}"
                                   IsEnabled="{Binding $parent[ItemsControl].((vm:GatewayViewModel)DataContext).LocalGate.Allowed}" Content="{l:NcwText GatewayRotate}" />
                   </WrapPanel>
                 </Grid>
@@ -141,25 +151,28 @@
       </ItemsControl>
 
       <!-- 供应商健康 -->
-      <StackPanel Spacing="6" IsVisible="{Binding IsListening}" ui:NcwMotion.ShowMotion="Fade">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="sectionTitle" Margin="0,10,0,0" Text="{l:NcwText GatewayHealthTitle}" />
-          <ui:NcwButton Grid.Column="1" Variant="Ghost" VerticalAlignment="Bottom" Command="{Binding ResetHealthCommand}" CommandParameter="" IsEnabled="{Binding CanWrite}" Content="{l:NcwText GatewayHealthReset}" />
+      <StackPanel Spacing="8" IsVisible="{Binding IsListening}" ui:NcwMotion.ShowMotion="Fade">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+          <TextBlock Classes="sectionTitle" Margin="0" VerticalAlignment="Center" Text="{l:NcwText GatewayHealthTitle}" />
+          <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" VerticalAlignment="Center" Command="{Binding ResetHealthCommand}" CommandParameter="" IsEnabled="{Binding CanWrite}" Content="{l:NcwText GatewayHealthReset}" />
         </Grid>
-        <ItemsControl ItemsSource="{Binding Status.Health}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="p:GatewayHealthDto">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,4">
-                <ui:NcwStatusDot Tone="{Binding Healthy, Converter={x:Static cv:BoolToneConverter.Instance}}" />
-                <StackPanel Grid.Column="1" Spacing="1">
-                  <TextBlock Text="{Binding ProviderId}" />
-                  <TextBlock Classes="hint" IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{arc:ArcDesignTokenResource Danger}" Text="{Binding LastError}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Classes="hint" IsVisible="{Binding LastLatencyMs, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding LastLatencyMs, Converter={x:Static cv:DurationTextConverter.Instance}}" />
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <Border Classes="card">
+          <ItemsControl ItemsSource="{Binding Status.Health}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="p:GatewayHealthDto">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,2">
+                  <ui:NcwStatusDot Tone="{Binding Healthy, Converter={x:Static cv:BoolToneConverter.Instance}}" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding ProviderId}" />
+                    <TextBlock Classes="hint" IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{arc:ArcDesignTokenResource Danger}" Text="{Binding LastError}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" IsVisible="{Binding LastLatencyMs, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding LastLatencyMs, Converter={x:Static cv:DurationTextConverter.Instance}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
       </StackPanel>
     </StackPanel>
   </StackPanel>
