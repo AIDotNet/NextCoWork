@@ -43,12 +43,18 @@
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- 侧边栏的底色就是 SurfaceMuted:悬停和选中要比它亮一档才看得见 -->
+    <!-- 侧边栏的底色就是 SurfaceMuted:悬停和选中都比它亮一档,保持一致的明度层次 -->
     <Style Selector="ui|PlainButton:pointerover">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
     </Style>
     <Style Selector="ui|PlainButton.active">
-      <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+    </Style>
+    <Style Selector="ui|PlainButton.sectionAction">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="ui|PlainButton.sectionAction:pointerover">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
     </Style>
     <Style Selector="Border.accountCard">
       <Setter Property="Padding" Value="14" />
@@ -178,7 +184,7 @@
       </Border>
 
       <!-- 全局入口 -->
-      <StackPanel DockPanel.Dock="Top" Margin="8,2,8,6" Spacing="1">
+      <StackPanel DockPanel.Dock="Top" Margin="8,2,8,8" Spacing="1">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
           <ui:PlainButton x:Name="NewSessionButton" Height="26" Padding="8,0" Command="{Binding NewSessionCommand}" IsEnabled="{Binding HasCurrentProject}"
                           AutomationProperties.Name="{l:NcwText NewSession}">
@@ -263,29 +269,38 @@
         </ui:PlainButton>
       </StackPanel>
 
+      <!-- 分隔全局入口与项目树 -->
+      <Border DockPanel.Dock="Top" Height="1" Margin="10,0,10,6" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+
       <!-- 项目与会话占满侧边栏剩余空间;文件浏览器保留在右侧检查器。 -->
       <DockPanel x:Name="ProjectsPane">
-        <Grid DockPanel.Dock="Top" Height="28" Margin="8,0,8,0" ColumnDefinitions="*,Auto,Auto">
-          <ui:PlainButton x:Name="ProjectsSectionButton" Padding="4,0" Command="{Binding ToggleProjectsSectionCommand}"
+        <Grid DockPanel.Dock="Top" Height="28" Margin="8,0,8,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+          <ui:PlainButton x:Name="ProjectsSectionButton" Padding="4,0" CornerRadius="7" Command="{Binding ToggleProjectsSectionCommand}"
                           AutomationProperties.Name="{l:NcwText SidebarProjectsAndSessions}">
             <Grid ColumnDefinitions="18,*" ColumnSpacing="4">
-              <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsProjectsSectionOpen}" Kind="ChevronRight" Size="12"
+              <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsProjectsSectionOpen}" Kind="ChevronRight" Size="11"
                                  HorizontalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
               <TextBlock Grid.Column="1" Classes="section" Text="{l:NcwText SidebarProjectsAndSessions}" />
             </Grid>
           </ui:PlainButton>
-          <ui:PlainButton Grid.Column="1" Width="22" Height="22" CornerRadius="6" Command="{Binding CollapseAllProjectsCommand}"
+          <ui:PlainButton Grid.Column="1" Classes="sectionAction" Width="22" Height="22" CornerRadius="6" Command="{Binding CollapseAllProjectsCommand}"
                           AutomationProperties.Name="{l:NcwText SidebarCollapseProjects}" arc:Tooltip.Tip="{l:NcwText SidebarCollapseProjects}">
             <lucide:LucideIcon Kind="ListCollapse" Size="13" HorizontalAlignment="Center" />
           </ui:PlainButton>
-          <ui:PlainButton Grid.Column="2" Width="22" Height="22" CornerRadius="6" Command="{Binding AddProjectCommand}"
+          <ui:PlainButton Grid.Column="2" Classes="sectionAction" Width="22" Height="22" CornerRadius="6" Command="{Binding AddProjectCommand}"
                           AutomationProperties.Name="{l:NcwText AddProject}" arc:Tooltip.Tip="{l:NcwText AddProject}">
             <lucide:LucideIcon Kind="Plus" Size="13" HorizontalAlignment="Center" />
           </ui:PlainButton>
         </Grid>
         <ScrollViewer x:Name="TreeScroll" IsVisible="{Binding IsProjectsSectionOpen}" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel x:Name="TreeArea" Margin="8,0,8,12" Background="Transparent" MinHeight="80">
-            <ItemsControl x:Name="Tree" ItemsSource="{Binding Items}" />
+          <StackPanel x:Name="TreeArea" Margin="8,2,8,12" Background="Transparent" MinHeight="80">
+            <ItemsControl x:Name="Tree" ItemsSource="{Binding Items}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="2" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
             <!-- 没有项目:原来项目面板的空状态(和「+」是同一个动作) -->
             <StackPanel IsVisible="{Binding !HasProjects}" HorizontalAlignment="Center" Spacing="10" Margin="16,24">
               <lucide:LucideIcon Kind="FolderPlus" Size="26" HorizontalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
