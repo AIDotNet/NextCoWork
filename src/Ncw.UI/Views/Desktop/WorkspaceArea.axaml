@@ -36,15 +36,16 @@
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <!-- 会话标签:运行中(权威广播)/ 设备断开时未知 / 空闲时是会话图标;文件标签:文件图标 -->
                     <Panel Width="14" VerticalAlignment="Center">
-                      <lucide:LucideIcon Kind="MessageSquare" Size="13" IsVisible="{Binding IsSession}" />
+                      <lucide:LucideIcon Kind="MessageSquare" Size="13" IsVisible="{Binding IsSessionIdle}" />
+                      <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" IsVisible="{Binding IsUnknown}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
                       <ui:NcwFileIcon Path="{Binding Path}" Width="14" Height="14" IsVisible="{Binding IsFile}" />
                       <Border Width="8" Height="8" CornerRadius="4" HorizontalAlignment="Center" Background="{arc:ArcDesignTokenResource Accent}" IsVisible="{Binding IsRunning}" ui:NcwMotion.Busy="Breathe" />
                     </Panel>
-                    <TextBlock Classes.preview="{Binding File.IsPreview}" Text="{Binding Title}" MaxWidth="200" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Classes.preview="{Binding File.IsPreview, FallbackValue=False}" Text="{Binding Title}" MaxWidth="200" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     <lucide:LucideIcon Kind="Pin" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
                     <!-- 文件标签:有未保存的修改 -->
                     <Border Width="7" Height="7" CornerRadius="4" VerticalAlignment="Center" Background="{arc:ArcDesignTokenResource TextMuted}"
-                            IsVisible="{Binding File.IsDirty}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" arc:Tooltip.Tip="{l:NcwText FileUnsaved}" />
+                            IsVisible="{Binding File.IsDirty, FallbackValue=False}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" arc:Tooltip.Tip="{l:NcwText FileUnsaved}" />
                     <ui:PlainButton Width="18" Height="18" CornerRadius="5"
                                     Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Workspace.CloseCommand}"
                                     CommandParameter="{Binding}"

@@ -73,6 +73,12 @@
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <Border Classes="chip">
+                      <Border.IsVisible>
+                        <MultiBinding Converter="{x:Static cv:DeviceKindDistinctConverter.Instance}">
+                          <Binding Path="Name" />
+                          <Binding Path="Kind" />
+                        </MultiBinding>
+                      </Border.IsVisible>
                       <TextBlock Classes="hint" Text="{Binding Kind, Converter={x:Static cv:DeviceKindTextConverter.Instance}}" />
                     </Border>
                   </StackPanel>

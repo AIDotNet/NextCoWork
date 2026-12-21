@@ -175,6 +175,9 @@ public class MobileScreenshotTests : IDisposable
         Assert.Equal(3, h.Vm.Inbox.BadgeCount);
         Assert.True(group.Entries[0].IsDangerous);
         Assert.Equal("local · local", group.Entries[0].EnvLabel is { } env ? env.Replace("本机", "local") : null);
+        // 设备名与设备类型文案相同时(如「本机」)不重复显示副标签
+        var visibleLocalHeaders = Descendants<TextBlock>(h.Window).Where(t => t.IsEffectivelyVisible && t.Text == group.Name).ToList();
+        Assert.Single(visibleLocalHeaders);
         Snapshot(h, "inbox-pending", width, dark);
     }
 
@@ -256,6 +259,18 @@ public class MobileScreenshotTests : IDisposable
         Assert.True(hold.IsEffectivelyVisible);
         Assert.True(hold.IsDangerous);
         Assert.All(Descendants<StackPanel>(h.Window).Where(p => p.Classes.Contains("pointerOnly")), p => Assert.False(p.IsEffectivelyVisible));
+        // 手机端不显示桌面「总是允许会记住这条规则」提示与页脚设置齿轮
+        var ruleHintPrefix = Ncw.UI.Localization.NcwTexts.Format(Ncw.UI.Localization.NcwTextKind.ApprovalRuleHint, "").Trim();
+        Assert.DoesNotContain(Descendants<TextBlock>(h.Window), t => t.IsEffectivelyVisible && t.Text is { } s && s.Contains(ruleHintPrefix, StringComparison.Ordinal));
+        var composer = Descendants<Ncw.UI.Views.Desktop.Conversation.ComposerView>(h.Window).Single();
+        var footerSettings = composer.FindControl<PlainButton>("FooterSettingsButton")!;
+        Assert.False(footerSettings.IsEffectivelyVisible);
+        composer.ToggleModelPicker();
+        Dispatch();
+        var popoverCard = composer.FindControl<Border>("ModelPopoverCard")!;
+        Assert.True(popoverCard.Width <= width, $"ModelPopoverCard width {popoverCard.Width} exceeded mobile width {width}");
+        composer.ToggleModelPicker();
+        Dispatch();
         Assert.False(h.Mobile.FindControl<Grid>("TabBarHost")!.IsVisible);
         Snapshot(h, "session-approval", width, dark);
 
@@ -301,6 +316,17 @@ public class MobileScreenshotTests : IDisposable
         var h = Render(MobileFixtures.Pending(), width, dark);
         h.Vm.Navigation.SelectTabCommand.Execute(MobileTab.Sessions);
         Dispatch();
+        // 所有项目行无论是否自定义图标都保持左缘对齐
+        var rowTitleXs = Descendants<ProjectRow>(h.Window)
+            .Select(r =>
+            {
+                var vm = (RailProjectViewModel)r.DataContext!;
+                var title = r.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == vm.Name);
+                return Avalonia.VisualExtensions.TranslatePoint(title, default, h.Window)?.X ?? -1;
+            })
+            .ToList();
+        Assert.True(rowTitleXs.Count >= 2);
+        Assert.All(rowTitleXs, x => Assert.InRange(Math.Abs(x - rowTitleXs[0]), 0, 1));
         Snapshot(h, "projects", width, dark);
 
         h.Vm.Navigation.OpenProject(new ProjectRef("local", "nextcowork"));

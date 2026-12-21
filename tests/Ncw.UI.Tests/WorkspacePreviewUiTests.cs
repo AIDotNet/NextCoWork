@@ -158,4 +158,60 @@ public class WorkspacePreviewUiTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Session_tab_hides_unsaved_dot_and_replaces_icon_with_running_dot_when_active()
+    {
+        ArcTheme.Apply(t => t.MotionLevel(TKCode.Arc.Motion.ArcMotionLevel.Off));
+        var rig = InspectorRig.Create();
+        var sessionId = "s-run-tab";
+        rig.Stores.Workspace.Update(s => s with
+        {
+            Sessions = s.Sessions.Add(new Ncw.Client.Stores.SessionSummary(sessionId, InspectorRig.Project, "Running Session", DateTimeOffset.UtcNow)),
+        });
+        rig.Stores.Selection.Update(s => s with { Project = InspectorRig.Project, SessionId = sessionId });
+        var shell = new ShellViewModel(rig.Stores, inspector: rig.Services);
+        var area = new WorkspaceArea { DataContext = shell };
+        var window = new Window { Width = 1200, Height = 800, Content = area };
+        window.Show();
+        Dispatch();
+        try
+        {
+            var tabButton = area.GetVisualDescendants().OfType<PlainButton>()
+                .Single(b => b.DataContext is WorkspaceTabViewModel { SessionId: "s-run-tab" } && ReferenceEquals(b.Command, shell.Workspace.ActivateCommand));
+            var icons = tabButton.GetVisualDescendants().OfType<TKCode.Arc.Icons.Lucide.LucideIcon>().ToList();
+            var msgIcon = icons.Single(i => i.Kind == TKCode.Arc.Icons.Lucide.LucideIconKind.MessageSquare);
+            var dots = tabButton.GetVisualDescendants().OfType<Border>().Where(b => b.Width is 7 or 8 && b.Height is 7 or 8).ToList();
+            var unsavedDot = dots.Single(b => b.Width == 7);
+            var runningDot = dots.Single(b => b.Width == 8);
+
+            Assert.True(msgIcon.IsVisible);
+            Assert.False(runningDot.IsVisible);
+            Assert.False(unsavedDot.IsVisible);
+
+            rig.Stores.Workspace.Update(s =>
+            {
+                var dev = s.Devices[InspectorRig.Project.DeviceId];
+                var run = new Ncw.Core.Domain.ActiveRun(dev.DeviceId, "run-1", sessionId, InspectorRig.Project.WorkspaceId, 0);
+                var nextDev = dev with { Index = new Ncw.Core.Domain.ActiveRunIndex(dev.DeviceId, [run]) };
+                return s with { Devices = s.Devices.SetItem(dev.DeviceId, nextDev) };
+            });
+            Dispatch();
+
+            tabButton = area.GetVisualDescendants().OfType<PlainButton>()
+                .Single(b => b.DataContext is WorkspaceTabViewModel { SessionId: "s-run-tab" } && ReferenceEquals(b.Command, shell.Workspace.ActivateCommand));
+            msgIcon = tabButton.GetVisualDescendants().OfType<TKCode.Arc.Icons.Lucide.LucideIcon>().Single(i => i.Kind == TKCode.Arc.Icons.Lucide.LucideIconKind.MessageSquare);
+            dots = tabButton.GetVisualDescendants().OfType<Border>().Where(b => b.Width is 7 or 8 && b.Height is 7 or 8).ToList();
+            unsavedDot = dots.Single(b => b.Width == 7);
+            runningDot = dots.Single(b => b.Width == 8);
+
+            Assert.False(msgIcon.IsVisible);
+            Assert.True(runningDot.IsVisible);
+            Assert.False(unsavedDot.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

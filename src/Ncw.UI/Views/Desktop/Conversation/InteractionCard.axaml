@@ -160,10 +160,10 @@
             </ui:NcwDropdownMenu>
             <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Command="{Binding DenyCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText ApprovalDeny}" />
           </WrapPanel>
+          <!-- 「总是允许」会记下的规则(设备算好的):仅桌面端提供「总是允许」时显示 -->
+          <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding HasSuggestedRule}"
+                     Text="{Binding SuggestedRule, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ApprovalRuleHint}" />
         </StackPanel>
-        <!-- 「总是允许」会记下的规则(设备算好的):让人知道记住的是什么,而不是一个笼统的「总是」 -->
-        <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding HasSuggestedRule}"
-                   Text="{Binding SuggestedRule, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ApprovalRuleHint}" />
       </StackPanel>
 
       <!-- 提问 -->

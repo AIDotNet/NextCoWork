@@ -447,6 +447,8 @@ public sealed class WorkspaceTabViewModel
 
     public bool IsSession => File is null;
 
+    public bool IsSessionIdle => IsSession && !IsRunning && !IsUnknown;
+
     public SessionActivity Activity { get; private init; } = SessionActivity.Idle;
 
     public bool IsRunning => Activity == SessionActivity.Running;

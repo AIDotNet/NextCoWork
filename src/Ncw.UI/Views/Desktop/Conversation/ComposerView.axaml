@@ -154,6 +154,7 @@
     <Style Selector=":is(UserControl).compact Border.providerBadge"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.pct"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.footerShortcut"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector=":is(UserControl).compact ui|PlainButton#FooterSettingsButton"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.modelName"><Setter Property="MaxWidth" Value="84" /></Style>
     <Style Selector=":is(UserControl).compact ui|PlainButton.tool"><Setter Property="Height" Value="36" /><Setter Property="Padding" Value="8,0" /></Style>
     <Style Selector=":is(UserControl).compact Border.splitModelCapsule"><Setter Property="Height" Value="36" /></Style>
@@ -838,7 +839,7 @@
     <!-- 引擎弹层(Octopus EnginePickerView):搜索栏 → 收藏/供应商页签 → 模型列表 → 当前模型思考滑块 → 底栏(模式 | 权限) -->
     <Popup x:Name="ModelPopup" PlacementTarget="{Binding #SplitModelCapsule}" Placement="TopEdgeAlignedLeft" VerticalOffset="-8"
            IsLightDismissEnabled="True" ShouldUseOverlayLayer="True">
-      <Border Classes="enginePopover" Width="400">
+      <Border x:Name="ModelPopoverCard" Classes="enginePopover" MaxWidth="400">
         <Panel x:Name="PickerRoot">
           <StackPanel Spacing="0">
             <!-- 1. 无边框搜索栏 -->
@@ -882,7 +883,7 @@
                   <ui:NcwProviderLogo x:Name="EffortHeaderLogo" Width="15" Height="15" Opacity="0.8" VerticalAlignment="Center"
                                       Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
                   <TextBlock x:Name="EffortHeaderText" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium"
-                             Foreground="{arc:ArcDesignTokenResource TextSecondary}" MaxWidth="320" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                             Foreground="{arc:ArcDesignTokenResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </StackPanel>
                 <ui:NcwSteppedSlider x:Name="EffortSlider" Sleek="True" SelectedIndex="{Binding ThinkingIndex, Mode=TwoWay}"
                                      AutomationProperties.Name="{l:NcwText ThinkingPickerLabel}" />
@@ -921,7 +922,7 @@
 
           <!-- 模式列表浮卡 -->
           <Border x:Name="ModeOverlay" Classes="engineSubOverlay" IsVisible="False" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                  Margin="10,0,10,48" Width="250" Padding="4,6">
+                  Margin="10,0,10,48" MaxWidth="250" Padding="4,6">
             <StackPanel Spacing="2">
               <TextBlock Classes="hint" Margin="8,2,8,4" Text="{l:NcwText ComposerModeLabel}" />
               <StackPanel x:Name="ModeChoiceList" Spacing="1" />
@@ -930,7 +931,7 @@
 
           <!-- 权限分段浮卡(Octopus PermissionSegmentedPanel) -->
           <Border x:Name="PermissionOverlay" Classes="engineSubOverlay" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                  Margin="10,0,10,48" Width="300" Padding="14,12,14,14">
+                  Margin="10,0,10,48" MaxWidth="300" Padding="14,12,14,14">
             <StackPanel Spacing="10">
               <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                          Margin="2,0,0,0" Text="{l:NcwText PermissionPickerLabel}" />

@@ -119,6 +119,18 @@ public partial class ComposerView : UserControl
         IsCompact = compact;
         Classes.Set("compact", compact);
         Classes.Set("tight", !compact && width < TightBelow);
+        UpdateModelPopupLayout(width);
+    }
+
+    private void UpdateModelPopupLayout(double hostWidth)
+    {
+        var available = Card.Bounds.Width > 0 ? Card.Bounds.Width : hostWidth;
+        var narrow = IsCompact || (available > 0 && available < 400);
+        var popupWidth = available > 0 ? Math.Min(400, Math.Max(260, available)) : 400;
+        ModelPopup.PlacementTarget = narrow ? Card : SplitModelCapsule;
+        ModelPopoverCard.Width = popupWidth;
+        ModeOverlay.Width = Math.Min(250, Math.Max(200, popupWidth - 20));
+        PermissionOverlay.Width = Math.Min(300, Math.Max(220, popupWidth - 20));
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -198,6 +210,7 @@ public partial class ComposerView : UserControl
 
     private void OnModelPopupOpened(object? sender, EventArgs e)
     {
+        UpdateModelPopupLayout(Bounds.Width);
         SplitModelCapsule.Classes.Set("open", true);
         ModelChevron.Classes.Set("open", true);
         Dispatcher.UIThread.Post(() => ModelSearchBox.Focus(), DispatcherPriority.Input);
@@ -741,7 +754,7 @@ public partial class ComposerView : UserControl
             m.IsAvailable ? null : labels.Unavailable,
         }.Where(static x => !string.IsNullOrEmpty(x)));
 
-        var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto"), ColumnSpacing = 9 };
+        var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 8 };
         rowGrid.Children.Add(new NcwProviderLogo
         {
             Width = 16,
@@ -751,28 +764,29 @@ public partial class ComposerView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
         });
 
-        var titleLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, VerticalAlignment = VerticalAlignment.Center };
-        titleLine.Children.Add(new TextBlock
+        var titleGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 6, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
+        titleGrid.Children.Add(new TextBlock
         {
             Classes = { "modelRowTitle" },
             Text = m.DisplayName,
-            MaxWidth = 215,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         });
         if (isSelected)
         {
-            titleLine.Children.Add(new LucideIcon
+            var check = new LucideIcon
             {
                 Classes = { "selectedCheck" },
                 Kind = LucideIconKind.Check,
                 Size = 13.5,
                 VerticalAlignment = VerticalAlignment.Center,
-            });
+            };
+            Grid.SetColumn(check, 1);
+            titleGrid.Children.Add(check);
         }
 
-        Grid.SetColumn(titleLine, 1);
-        rowGrid.Children.Add(titleLine);
+        Grid.SetColumn(titleGrid, 1);
+        rowGrid.Children.Add(titleGrid);
 
         if (meta.Length > 0)
         {
@@ -784,12 +798,12 @@ public partial class ComposerView : UserControl
                     Classes = { "hint", "mono" },
                     Text = meta,
                     FontSize = 10,
-                    MaxWidth = 150,
+                    MaxWidth = 132,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center,
                 },
             };
-            Grid.SetColumn(metaPill, 3);
+            Grid.SetColumn(metaPill, 2);
             rowGrid.Children.Add(metaPill);
         }
 
