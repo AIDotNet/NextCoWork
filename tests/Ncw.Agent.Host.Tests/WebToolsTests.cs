@@ -245,7 +245,7 @@ public sealed class WebToolsTests : IAsyncLifetime
         var (client, _, session) = await SetupAsync(webSearch: true);
         var topic = await Watch<WebSearchTopicState>.OpenAsync(client, WebSearchMethods.Topic);
         await topic.WaitAsync(() => topic.HasSnapshot, "websearch snapshot");
-        Assert.Equal(8, topic.Snapshot.Providers.Length);
+        Assert.Equal(9, topic.Snapshot.Providers.Length);
         Assert.All(topic.Snapshot.Providers, static p => Assert.False(p.Enabled || p.HasKey));
 
         const string secret = "tvly-SECRET-0123456789";
@@ -298,8 +298,8 @@ public sealed class WebToolsTests : IAsyncLifetime
     {
         var (client, _, _) = await SetupAsync();
         var state = await client.CallAsync(WebSearchMethods.Reorder, new WebSearchReorderParams(["metaso", "ghost", "exa"]));
-        Assert.Equal(["metaso", "exa", "tavily", "brave", "serper", "serpapi", "doubao", "bing"], state.Providers.Select(static p => p.Id));
-        Assert.Equal(Enumerable.Range(0, 8), state.Providers.Select(static p => p.Priority));
+        Assert.Equal(["metaso", "exa", "tavily", "brave", "serper", "serpapi", "aimlapi", "doubao", "bing"], state.Providers.Select(static p => p.Id));
+        Assert.Equal(Enumerable.Range(0, 9), state.Providers.Select(static p => p.Priority));
         Assert.Equal(state.Providers.Select(static p => p.Id), (await client.CallAsync(WebSearchMethods.List, Unit.Value)).Providers.Select(static p => p.Id));
     }
 

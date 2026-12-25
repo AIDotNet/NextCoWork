@@ -64,6 +64,13 @@ public sealed class ModelKindClassifierTests
     [InlineData("custom-id", "embedding", "other")]
     [InlineData("custom-id", "VolcengineTts", "audio")]
     [InlineData("custom-id", "WebSearch", "other")]
+    [InlineData("openai/gpt-4o-mini", "openai/chat-completions", "text")] // AI/ML API:type 是调用端点
+    [InlineData("flux/schnell", "openai/image-generations", "image")]
+    [InlineData("openai/gpt-5", "openai/responses/submit", "other")]
+    [InlineData("claude-sonnet-4-5", "anthropic/messages", "other")]
+    [InlineData("claude-sonnet-4-5", "anthropic/batches-cancel", "other")]
+    [InlineData("kling-video", "internal/video-generations/submit", "other")]
+    [InlineData("gpt-realtime", "realtime/openai-realtime", "other")]
     public void Upstream_declared_kind_takes_top_priority(string modelId, string declared, string expected)
     {
         // 即便目录说它是文本模态,上游显式声明的模态也优先

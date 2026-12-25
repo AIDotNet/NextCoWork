@@ -13,7 +13,7 @@ public sealed record AdapterInput(string Query, int Count);
 public delegate Task<IReadOnlyList<SearchResult>> SearchAdapter(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct);
 
 /// <summary>
-/// 六个适配器(2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
+/// 七个适配器(六个来自 2.x <c>search/adapters/*</c>)。每个文件头记着核对到的那一版请求 / 响应形状,这里沿用;「哪家有适配器」的唯一出处是 <see cref="Table"/>:
 /// 豆包和 Bing 在目录里标了 unavailable,它们没有适配器,也不该有(写成全表就得为这两家各造一个「抛异常」的假适配器,那种占位实现迟早会被当成「已经接上了,只是有 bug」)。
 /// </summary>
 public static class SearchAdapters
@@ -26,6 +26,7 @@ public static class SearchAdapters
         [SearchProviders.Serper] = Serper,
         [SearchProviders.SerpApi] = SerpApi,
         [SearchProviders.Metaso] = Metaso,
+        [SearchProviders.AimlApi] = AimlApi,
     };
 
     /// <summary>响应正文里截多长进错误信息。够看清 <c>{"error":"invalid api key"}</c>,又不至于把一整页 HTML 倒进去。</summary>
@@ -131,6 +132,129 @@ public static class SearchAdapters
         return Map(SearchProviders.Metaso, [.. Harvest.All(Harvest.FindResultArray(doc.RootElement)).Take(input.Count)]);
     }
 
+    /// <summary>AI/ML API 同步等待上限(毫秒):留在单家 15 秒超时内,仍给后续 202 轮询留足余量。</summary>
+    private const int AimlApiWaitMs = 10_000;
+
+    /// <summary>AI/ML API 202 轮询默认间隔与上限(毫秒)。</summary>
+    private const int AimlApiDefaultPollMs = 250;
+    private const int AimlApiMaxPollMs = 2_000;
+    private const int AimlApiMaxPolls = 30;
+
+    // AI/ML API —— POST https://tools.aimlapi.com/v1/tools/run;Authorization: Bearer;{ tool: "web/search", input: { query, max_results }, wait_ms };
+    // 同步完成返回 200 + { status: "completed", output: { results: [...] } };排队中返回 202 + { id, status: "queued"|"running", next_poll_hint_ms? },
+    // 需按 next_poll_hint_ms 轮询 GET https://tools.aimlapi.com/v1/tools/runs/{id} 直到 completed / failed / stopped / timed_out。max_results 上限 20。
+    // ★ 网关在 HTTP 200 里也可能给出失败的运行(status ≠ completed 或 is_error = true),这种要抛,不能当成「没搜到」。
+    private static async Task<IReadOnlyList<SearchResult>> AimlApi(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct)
+    {
+        var body = Json(w =>
+        {
+            w.WriteString("tool", "web/search");
+            w.WriteStartObject("input");
+            w.WriteString("query", input.Query);
+            w.WriteNumber("max_results", Math.Clamp(input.Count, 1, 20));
+            w.WriteEndObject();
+            w.WriteNumber("wait_ms", AimlApiWaitMs);
+        });
+        using var initial = Post("https://tools.aimlapi.com/v1/tools/run", body);
+        initial.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+        var doc = await SendAsync(http, initial, "AI/ML API", ct).ConfigureAwait(false);
+        try
+        {
+            for (var poll = 0; ; poll++)
+            {
+                var root = doc.RootElement;
+                var status = StringProp(root, "status");
+                var isError = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+                if (isError)
+                {
+                    throw new SearchProviderException($"AI/ML API run ended with status \"{status ?? "unknown"}\".");
+                }
+
+                if (status is "queued" or "running")
+                {
+                    if (poll >= AimlApiMaxPolls)
+                    {
+                        throw new SearchProviderException("AI/ML API run did not complete within the polling limit.");
+                    }
+
+                    var runId = StringProp(root, "id");
+                    if (string.IsNullOrWhiteSpace(runId))
+                    {
+                        throw new SearchProviderException("AI/ML API returned a queued run without an id.");
+                    }
+
+                    var delayMs = PollDelayMs(root);
+                    if (delayMs > 0)
+                    {
+                        await Task.Delay(delayMs, ct).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        ct.ThrowIfCancellationRequested();
+                    }
+
+                    var pollUrl = $"https://tools.aimlapi.com/v1/tools/runs/{Uri.EscapeDataString(runId)}";
+                    using var pollRequest = new HttpRequestMessage(HttpMethod.Get, pollUrl);
+                    pollRequest.Headers.TryAddWithoutValidation("Accept", "application/json");
+                    pollRequest.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+                    var next = await SendAsync(http, pollRequest, "AI/ML API", ct).ConfigureAwait(false);
+                    doc.Dispose();
+                    doc = next;
+                    continue;
+                }
+
+                if (status is not null && status != "completed")
+                {
+                    throw new SearchProviderException($"AI/ML API run ended with status \"{status}\".");
+                }
+
+                if (HasArrayAt(root, "output", "results"))
+                {
+                    return Map(SearchProviders.AimlApi, Harvest.All(Harvest.ArrayAt(root, "output", "results")));
+                }
+
+                var fallback = Harvest.FindResultArray(root);
+                if (fallback.Count > 0)
+                {
+                    return Map(SearchProviders.AimlApi, Harvest.All(fallback));
+                }
+
+                throw new SearchProviderException("AI/ML API returned a completed run without a recognizable results array.");
+            }
+        }
+        finally
+        {
+            doc.Dispose();
+        }
+    }
+
+    private static string? StringProp(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static int PollDelayMs(JsonElement root)
+    {
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("next_poll_hint_ms", out var hint) && hint.ValueKind == JsonValueKind.Number && hint.TryGetInt32(out var ms))
+        {
+            return Math.Clamp(ms, 0, AimlApiMaxPollMs);
+        }
+
+        return AimlApiDefaultPollMs;
+    }
+
+    private static bool HasArrayAt(JsonElement root, params string[] path)
+    {
+        var current = root;
+        foreach (var key in path)
+        {
+            if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(key, out current))
+            {
+                return false;
+            }
+        }
+
+        return current.ValueKind == JsonValueKind.Array;
+    }
+
     // ───────────────────────── 共用 ─────────────────────────
 
     private static IReadOnlyList<SearchResult> Map(string provider, IReadOnlyList<Harvest.Item> items, int? snippetLimit = null) =>
@@ -157,7 +281,7 @@ public static class SearchAdapters
     }
 
     /// <summary>
-    /// 六个适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
+    /// 各适配器共用的 HTTP 收尾:非 2xx <b>抛</b>(401 该切下一家,零结果不该),错误信息带状态码和响应正文的开头(切换链全败时这些话会拼在一起交给模型,
     /// 「Tavily: 401 Unauthorized」比「搜索失败」有用得多——用户据此知道该去改哪个 Key);响应不是合法 JSON 也抛。
     /// </summary>
     private static async Task<JsonDocument> SendAsync(IWebHttp http, HttpRequestMessage request, string who, CancellationToken ct)

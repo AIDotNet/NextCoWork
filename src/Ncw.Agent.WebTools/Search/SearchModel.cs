@@ -28,6 +28,7 @@ public static class SearchProviders
     public const string Serper = "serper";
     public const string SerpApi = "serpapi";
     public const string Metaso = "metaso";
+    public const string AimlApi = "aimlapi";
     public const string Doubao = "doubao";
     public const string Bing = "bing";
 
@@ -39,6 +40,7 @@ public static class SearchProviders
         new(Serper, "Serper", "https://serper.dev/api-key"),
         new(SerpApi, "SerpApi", "https://serpapi.com/manage-api-key"),
         new(Metaso, "秘塔搜索", "https://metaso.cn/search-api/playground"),
+        new(AimlApi, "AI/ML API", "https://aimlapi.com/app/keys"),
         new(Doubao, "豆包搜索", "https://console.volcengine.com/ark", "websearch.unavailable.doubao"),
         new(Bing, "Bing Search", "https://learn.microsoft.com/lifecycle/announcements/bing-search-api-retirement", "websearch.unavailable.bing"),
     ];
