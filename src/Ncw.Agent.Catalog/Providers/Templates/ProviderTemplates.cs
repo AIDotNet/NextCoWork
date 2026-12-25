@@ -144,6 +144,7 @@ public static class ProviderTemplates
         ["baichuan"] = new(C, "https://platform.baichuan-ai.com/console/apikey"),
         ["openrouter"] = new(A, "https://openrouter.ai/keys", Featured: true),
         ["aimlapi"] = new(A, "https://aimlapi.com/app/keys"),
+        ["trustedrouter"] = new(A, "https://trustedrouter.com/console/api-keys"),
         ["siliconflow"] = new(A, "https://cloud.siliconflow.cn/account/ak",
             Extra: [new(ProviderTemplateVariants.International, ProviderProtocol.OpenAiChat, "https://api.siliconflow.com/v1", "https://cloud.siliconflow.com/account/ak")],
             Media:

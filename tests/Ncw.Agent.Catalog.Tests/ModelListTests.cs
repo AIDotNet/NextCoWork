@@ -306,4 +306,20 @@ public class ModelListTests
             """));
         Assert.Equal([new FetchedModel("openai/gpt-4o-mini", null, "text"), new FetchedModel("gpt-y", null, "text")], models.ToArray());
     }
+
+    [Fact]
+    public void TrustedRouter_rows_take_their_kind_from_the_architecture_modalities()
+    {
+        var models = ModelList.Parse(WireProtocol.OpenAiChat, Json("""
+            {"object":"list","data":[
+              {"id":"anthropic/claude-sonnet-5.6","name":"Anthropic: Claude Sonnet 5.6","context_length":1000000,
+               "architecture":{"modality":"text+image->text","input_modalities":["text","image"],"output_modalities":["text"],"tokenizer":"unknown","instruct_type":null}},
+              {"id":"deepseek/deepseek-v4-flash","name":"DeepSeek: DeepSeek V4 Flash 0423","context_length":1048576,
+               "architecture":{"modality":"text->text","input_modalities":["text"],"output_modalities":["text"],"tokenizer":"unknown","instruct_type":null}},
+              {"id":"x-ai/grok-imagine-image-2.0","architecture":{"modality":"text->image","input_modalities":["text"],"output_modalities":["image"],"tokenizer":"unknown","instruct_type":null}}
+            ]}
+            """));
+        Assert.Equal(["anthropic/claude-sonnet-5.6", "deepseek/deepseek-v4-flash", "x-ai/grok-imagine-image-2.0"], models.Select(m => m.Id));
+        Assert.Equal(["text", "text", "image"], models.Select(m => m.DeclaredKind));
+    }
 }
