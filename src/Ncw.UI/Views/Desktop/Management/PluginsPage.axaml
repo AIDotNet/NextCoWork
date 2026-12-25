@@ -16,12 +16,6 @@
     读取 member 起(viewer 读不了:整页说明);写入 owner;member 可答复提示、运行命令、浏览市场。窄屏全部折行,不横向溢出。
   -->
   <UserControl.Styles>
-    <Style Selector="Border.danger.chip">
-      <Setter Property="Background" Value="{arc:ArcDesignTokenResource DangerSubtle}" />
-    </Style>
-    <Style Selector="Border.danger.chip > TextBlock">
-      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
-    </Style>
     <Style Selector="Border.perm">
       <Setter Property="Padding" Value="10,8" />
       <Setter Property="CornerRadius" Value="8" />
@@ -102,7 +96,7 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:PluginPickChoice">
-                        <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Content="{Binding Label}" CommandParameter="{Binding Id}"
+                        <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Size="Small" Content="{Binding Label}" CommandParameter="{Binding Id}"
                                       Command="{Binding $parent[ItemsControl].((vm:PluginPromptViewModel)DataContext).PickCommand}"
                                       IsEnabled="{Binding $parent[ItemsControl].((vm:PluginPromptViewModel)DataContext).CanAnswer}" />
                       </DataTemplate>
@@ -110,13 +104,13 @@
                   </ItemsControl>
 
                   <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
-                    <ui:NcwButton Variant="Primary" IsVisible="{Binding IsAllowDeny}" Command="{Binding AllowCommand}" IsEnabled="{Binding CanAnswer}"
+                    <ui:NcwButton Variant="Primary" Size="Small" IsVisible="{Binding IsAllowDeny}" Command="{Binding AllowCommand}" IsEnabled="{Binding CanAnswer}"
                                   arc:Tooltip.Tip="{Binding MemberGate, Converter={x:Static cv:GateTextConverter.Instance}}">
                       <TextBlock Text="{l:NcwText PluginPromptAllow}" />
                     </ui:NcwButton>
-                    <ui:NcwButton Variant="Secondary" IsVisible="{Binding IsAllowDeny}" Command="{Binding DenyCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptDeny}" />
-                    <ui:NcwButton Variant="Primary" IsVisible="{Binding IsInput}" Command="{Binding SubmitCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptSubmit}" />
-                    <ui:NcwButton Variant="Ghost" Command="{Binding CancelCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptDismiss}" />
+                    <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding IsAllowDeny}" Command="{Binding DenyCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptDeny}" />
+                    <ui:NcwButton Variant="Primary" Size="Small" IsVisible="{Binding IsInput}" Command="{Binding SubmitCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptSubmit}" />
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelCommand}" IsEnabled="{Binding CanAnswer}" Content="{l:NcwText PluginPromptDismiss}" />
                   </WrapPanel>
                 </StackPanel>
               </Border>
@@ -153,8 +147,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingUninstall.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=PluginUninstallTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText PluginUninstallHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmUninstallCommand}" Content="{l:NcwText PluginUninstall}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelUninstallCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmUninstallCommand}" Content="{l:NcwText PluginUninstall}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelUninstallCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -166,8 +160,8 @@
             <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding PendingRevoke, Converter={x:Static cv:PluginRevokeTitleConverter.Instance}}" />
             <TextBlock Classes="hint" Text="{l:NcwText PluginRevokeHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmRevokeCommand}" Content="{l:NcwText PluginRevokeConfirm}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelRevokeCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmRevokeCommand}" Content="{l:NcwText PluginRevokeConfirm}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelRevokeCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -180,10 +174,10 @@
             <TextBlock Classes="hint" Text="{l:NcwText PluginInstalledNote}" />
             <TextBlock Classes="hint" Text="{Binding ApiVersion, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=PluginApiVersion}" />
           </StackPanel>
-          <ui:NcwButton Grid.Column="1" Variant="Secondary" VerticalAlignment="Top" Command="{Binding InstallZipCommand}" IsEnabled="{Binding OwnerGate.Allowed}"
+          <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Top" Command="{Binding InstallZipCommand}" IsEnabled="{Binding OwnerGate.Allowed}"
                         arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Upload" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Upload" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText PluginInstallZip}" />
             </StackPanel>
           </ui:NcwButton>
@@ -238,7 +232,7 @@
                         <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{l:NcwText PluginStatusHintFaulted}" />
                       </Grid>
                       <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="4">
-                        <ui:NcwButton Variant="Secondary" Command="{Binding RecoverCommand}" IsEnabled="{Binding CanWrite}"
+                        <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding RecoverCommand}" IsEnabled="{Binding CanWrite}"
                                       arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText PluginRecover}" />
                         <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText PluginRecoverHint}" />
                       </WrapPanel>
@@ -259,7 +253,7 @@
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                       <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource TextSecondary}" Text="{l:NcwText PluginPendingHint}" />
-                      <ui:NcwButton Variant="Secondary" HorizontalAlignment="Left" Command="{Binding GrantPendingCommand}" IsEnabled="{Binding CanWrite}"
+                      <ui:NcwButton Variant="Secondary" Size="Small" HorizontalAlignment="Left" Command="{Binding GrantPendingCommand}" IsEnabled="{Binding CanWrite}"
                                     arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText PluginGrantAll}" />
                     </StackPanel>
                   </Border>
@@ -289,7 +283,7 @@
                                   </WrapPanel>
                                   <TextBlock Classes="hint" Text="{Binding Name, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=PluginPerm}" />
                                 </StackPanel>
-                                <ui:NcwButton Grid.Column="1" Variant="Secondary" VerticalAlignment="Center" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanWrite}"
+                                <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanWrite}"
                                               arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}">
                                   <Panel>
                                     <TextBlock IsVisible="{Binding IsPending}" Text="{l:NcwText PluginPermGrant}" />
@@ -346,8 +340,8 @@
                               <ui:NcwInput IsVisible="{Binding IsText}" Text="{Binding Text, Mode=TwoWay}" IsEnabled="{Binding CanWrite}" Label="{Binding Title}" Description="{Binding Description}" />
                               <ui:NcwNumberField IsVisible="{Binding IsNumber}" Value="{Binding Number, Mode=TwoWay}" IsEnabled="{Binding CanWrite}" UseGrouping="False" Label="{Binding Title}" Description="{Binding Description}" />
                               <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="4" IsVisible="{Binding CanWrite}">
-                                <ui:NcwButton Variant="Secondary" IsVisible="{Binding IsDirty}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Content="{l:NcwText PluginConfigApply}" />
-                                <ui:NcwButton Variant="Ghost" IsVisible="{Binding CanReset}" Command="{Binding ResetCommand}" Content="{l:NcwText PluginConfigReset}" />
+                                <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding IsDirty}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Content="{l:NcwText PluginConfigApply}" />
+                                <ui:NcwButton Variant="Ghost" Size="Small" IsVisible="{Binding CanReset}" Command="{Binding ResetCommand}" Content="{l:NcwText PluginConfigReset}" />
                               </WrapPanel>
                               <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" IsVisible="{Binding HasError}" ui:NcwMotion.ShowMotion="Fade" Text="{Binding Error, Converter={x:Static cv:FailureTextConverter.Instance}}" />
                             </StackPanel>
@@ -369,14 +363,14 @@
                                 <TextBlock TextWrapping="Wrap" Text="{Binding Title}" />
                                 <TextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" Text="{Binding CommandId}" TextTrimming="CharacterEllipsis" />
                               </StackPanel>
-                              <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding RunCommand}" IsEnabled="{Binding CanRun}"
+                              <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding RunCommand}" IsEnabled="{Binding CanRun}"
                                             arc:Tooltip.Tip="{Binding MemberGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText PluginCommandRun}" />
                             </Grid>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
                       <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="4">
-                        <ui:NcwButton Variant="Ghost" IsEnabled="False" Content="{l:NcwText PluginCommandPalette}" />
+                        <ui:NcwButton Variant="Ghost" Size="Small" IsEnabled="False" Content="{l:NcwText PluginCommandPalette}" />
                         <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText PluginCommandPaletteSoon}" />
                       </WrapPanel>
                     </StackPanel>
@@ -422,7 +416,7 @@
                 <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:NcwText PluginAuthRequiredTitle}" />
                 <TextBlock Classes="hint" Text="{l:NcwText PluginAuthRequiredHint}" />
               </StackPanel>
-              <ui:NcwButton Grid.Column="2" Variant="Primary" VerticalAlignment="Top" Command="{Binding SignInCommand}" Content="{l:NcwText PluginSignIn}" />
+              <ui:NcwButton Grid.Column="2" Variant="Primary" Size="Small" VerticalAlignment="Top" Command="{Binding SignInCommand}" Content="{l:NcwText PluginSignIn}" />
             </Grid>
           </Border>
         </ui:NcwCollapsible>
@@ -431,7 +425,7 @@
           <ui:NcwSearchField Text="{Binding MarketQuery, Mode=TwoWay}" PlaceholderText="{l:NcwText PluginMarketSearch}" />
           <ui:NcwSelect Grid.Column="1" MinWidth="130" NullText="{l:NcwText PluginMarketAllCategories}" Placeholder="{l:NcwText PluginMarketAllCategories}" ItemsSource="{Binding Categories}"
                         SelectedValue="{Binding MarketCategory, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText PluginMarketCategory}" />
-          <ui:NcwButton Grid.Column="2" Variant="Secondary" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Search}" />
+          <ui:NcwButton Grid.Column="2" Variant="Secondary" Size="Small" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Search}" />
         </Grid>
 
         <!-- 更新 -->
@@ -440,8 +434,8 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{l:NcwText PluginUpdatesTitle}" />
               <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="8" LineSpacing="4">
-                <ui:NcwButton Variant="Ghost" Command="{Binding CheckUpdatesCommand}" Content="{l:NcwText PluginUpdatesCheck}" />
-                <ui:NcwButton Variant="Secondary" Command="{Binding UpdateAllCommand}" IsEnabled="{Binding CanUpdateAll}" IsVisible="{Binding HasUpdates}"
+                <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CheckUpdatesCommand}" Content="{l:NcwText PluginUpdatesCheck}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding UpdateAllCommand}" IsEnabled="{Binding CanUpdateAll}" IsVisible="{Binding HasUpdates}"
                               arc:Tooltip.Tip="{Binding OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}"
                               Content="{Binding UpdatableCount, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=PluginUpdatesAll}" />
               </WrapPanel>
@@ -486,7 +480,7 @@
         <Border Classes="card danger" IsVisible="{Binding MarketFailed}" ui:NcwMotion.ShowMotion="Fade">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding MarketFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
           </Grid>
         </Border>
         <TextBlock Classes="hint" IsVisible="{Binding MarketEmpty}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText PluginMarketEmpty}" />
@@ -516,11 +510,11 @@
                     </ItemsControl>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                    <ui:NcwButton Variant="Ghost" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText PluginMarketDetail}" />
-                    <ui:NcwButton Variant="Secondary" IsVisible="{Binding !IsInstalled}" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText PluginMarketDetail}" />
+                    <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding !IsInstalled}" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
                                   IsEnabled="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).OwnerGate.Allowed}"
                                   arc:Tooltip.Tip="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).OwnerGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText PluginMarketInstall}" />
-                    <ui:NcwButton Variant="Secondary" IsVisible="{Binding HasUpdate}" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
+                    <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding HasUpdate}" Command="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
                                   IsEnabled="{Binding $parent[UserControl].((vm:PluginsViewModel)DataContext).OwnerGate.Allowed}"
                                   Content="{Binding Update.LatestVersion, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=PluginMarketUpdateTo}" />
                   </StackPanel>
@@ -531,9 +525,9 @@
         </ItemsControl>
 
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" IsVisible="{Binding MarketReady}">
-          <ui:NcwButton Variant="Ghost" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPreviousPage}" Content="{l:NcwText PluginMarketPrevious}" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPreviousPage}" Content="{l:NcwText PluginMarketPrevious}" />
           <TextBlock Grid.Column="1" Classes="hint" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding MarketPage, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=PluginMarketPage}" />
-          <ui:NcwButton Grid.Column="2" Variant="Ghost" Command="{Binding NextPageCommand}" IsEnabled="{Binding MarketHasNext}" Content="{l:NcwText PluginMarketNext}" />
+          <ui:NcwButton Grid.Column="2" Variant="Ghost" Size="Small" Command="{Binding NextPageCommand}" IsEnabled="{Binding MarketHasNext}" Content="{l:NcwText PluginMarketNext}" />
         </Grid>
 
         <!-- 详情 -->
@@ -652,7 +646,7 @@
         <Border Classes="card danger" IsVisible="{Binding ActivityFailed}" ui:NcwMotion.ShowMotion="Fade">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ActivityFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding LoadActivityCommand}" Content="{l:NcwText Retry}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding LoadActivityCommand}" Content="{l:NcwText Retry}" />
           </Grid>
         </Border>
         <TextBlock Classes="hint" IsVisible="{Binding ActivityEmpty}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText PluginActivityEmpty}" />

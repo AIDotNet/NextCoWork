@@ -204,6 +204,9 @@ public sealed partial class SessionItemViewModel(SessionSummary session, Session
 
     public bool IsArchived => session.Archived;
 
+    /// <summary>该会话经由开放网关创建(区别于手动新建,issue #180)。</summary>
+    public bool IsFromGateway => string.Equals(session.Origin, "gateway", StringComparison.Ordinal);
+
     public bool IsSelected { get; } = isSelected;
 
     /// <summary>这个会话里等用户处理的交互数(0 = 没有;断线时也是 0)。</summary>

@@ -77,7 +77,7 @@
 
     <!-- 工具行胶囊按钮(Octopus composerChip) -->
     <Style Selector="ui|PlainButton.tool">
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
     </Style>
     <Style Selector="ui|PlainButton.tool:pointerover"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" /></Style>
@@ -98,7 +98,7 @@
       <Setter Property="arc:ArcMotion.Tracks" Value="True" />
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="2" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
       <Setter Property="BorderThickness" Value="1" />
@@ -118,7 +118,7 @@
       <Setter Property="Height" Value="22" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="7,0" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
     </Style>
     <Style Selector="ui|PlainButton.splitPart:motion-full">
@@ -149,14 +149,12 @@
     <Style Selector=":is(UserControl).tight TextBlock.modelName"><Setter Property="MaxWidth" Value="120" /></Style>
     <Style Selector=":is(UserControl).tight TextBlock.thinkText"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).tight Border.providerBadge"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector=":is(UserControl).tight TextBlock.footerShortcut"><Setter Property="IsVisible" Value="False" /></Style>
 
     <Style Selector=":is(UserControl).compact lucide|LucideIcon.chev"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.opt"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.thinkText"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact Border.providerBadge"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.pct"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector=":is(UserControl).compact TextBlock.footerShortcut"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact ui|PlainButton#FooterSettingsButton"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector=":is(UserControl).compact TextBlock.modelName"><Setter Property="MaxWidth" Value="84" /></Style>
     <Style Selector=":is(UserControl).compact ui|PlainButton.tool"><Setter Property="Height" Value="36" /><Setter Property="Padding" Value="8,0" /></Style>
@@ -189,18 +187,21 @@
     <!-- 引擎胶囊上的状态提醒:规划模式徽标、完全访问警示图标(Octopus EngineTrigger 里的 PermissionIcon) -->
     <Style Selector="Border.capsuleBadge">
       <Setter Property="Padding" Value="5,0" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- 行内快捷提示(Octopus ComposerInlineHint) -->
+    <!-- 行内快捷提示(Octopus ComposerInlineHint)。只在空会话出现(03 §14.3):第一次用的时候告诉你怎么发送,之后不常驻;
+         类 emptySession 由 ConversationView 在空会话布局时加上 -->
     <Style Selector="TextBlock.inlineHint">
+      <Setter Property="IsVisible" Value="False" />
       <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
+    <Style Selector=":is(UserControl).emptySession TextBlock.inlineHint"><Setter Property="IsVisible" Value="True" /></Style>
     <Style Selector=":is(UserControl).tight TextBlock.inlineHint, :is(UserControl).compact TextBlock.inlineHint, TextBlock.inlineHint.busy"><Setter Property="IsVisible" Value="False" /></Style>
 
     <!-- ── 引擎弹层(Octopus EnginePickerView) ── -->
@@ -329,7 +330,7 @@
     </Style>
     <Style Selector="Border.modelMeta">
       <Setter Property="Padding" Value="5,1" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -400,7 +401,7 @@
     </Style>
     <Style Selector="ui|PlainButton.choiceRow">
       <Setter Property="Padding" Value="8,6" />
-      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="CornerRadius" Value="8" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
     <Style Selector="ui|PlainButton.choiceRow.selected">
@@ -409,7 +410,7 @@
 
     <!-- 权限分段轨(Octopus PermissionSegmentedPanel 的静态版:当前档位是抬起的拇指) -->
     <Style Selector="Border.permTrack">
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Padding" Value="3" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
@@ -417,10 +418,17 @@
     </Style>
     <Style Selector="ui|PlainButton.permSeg">
       <Setter Property="Height" Value="34" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+    </Style>
+    <Style Selector="TextBlock.permSegText">
+      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="NoWrap" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="ui|PlainButton.permSeg:pointerover">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
@@ -758,8 +766,9 @@
         </StackPanel>
       </Border>
 
-      <!-- 3. 无边框页脚(Octopus composerFooter):左上下文占用环 + 摘要(点开上下文卡片),右导航快捷键提示 + 设置齿轮 -->
-      <Grid x:Name="FooterCaption" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="4,-1,2,0" MinHeight="18">
+      <!-- 3. 无边框页脚(Octopus composerFooter):左上下文占用环 + 摘要(点开上下文卡片),右设置齿轮(只在侧边栏收起时出现)。
+           原来右边常驻的「⌘K 命令面板 · ⌘, 设置」已经去掉(03 §14.3):⌘K 写在侧边栏的入口上,设置有齿轮 -->
+      <Grid x:Name="FooterCaption" ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="4,-1,2,0" MinHeight="18">
         <ui:PlainButton x:Name="ContextMeter" Grid.Column="0" Classes="footerMetric" HorizontalAlignment="Left" VerticalAlignment="Center"
                         IsVisible="{Binding HasContext}" Tag="{Binding Context}" Click="OnContextClick"
                         AutomationProperties.Name="{l:NcwText ContextUsage}" arc:Tooltip.Tip="{l:NcwText ContextUsageHint}">
@@ -769,11 +778,10 @@
               <Arc StartAngle="-90" StrokeThickness="1.6" StrokeLineCap="Round" Stroke="{arc:ArcDesignTokenResource AccentStrong}"
                    SweepAngle="{Binding ContextPercent, Converter={x:Static cv:PercentSweepConverter.Instance}, FallbackValue=0}" />
             </Panel>
-            <TextBlock Classes="mono" FontSize="10.5" Text="{Binding ContextSummaryText}" VerticalAlignment="Center" />
+            <TextBlock Classes="mono" Text="{Binding ContextSummaryText}" VerticalAlignment="Center" />
           </StackPanel>
         </ui:PlainButton>
-        <TextBlock x:Name="FooterShortcutText" Grid.Column="1" Classes="hint footerShortcut" FontSize="10.5" Opacity="0.6" VerticalAlignment="Center" />
-        <ui:PlainButton x:Name="FooterSettingsButton" Grid.Column="2" Classes="footerMetric" Width="20" Height="20" Padding="0"
+        <ui:PlainButton x:Name="FooterSettingsButton" Grid.Column="1" Classes="footerMetric" Width="20" Height="20" Padding="0"
                         HorizontalContentAlignment="Center" Command="{Binding OpenSettingsCommand}"
                         AutomationProperties.Name="{l:NcwText Settings}" arc:Tooltip.Tip="{l:NcwText Settings}">
           <lucide:LucideIcon Kind="Settings" Size="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -934,7 +942,7 @@
 
           <!-- 权限分段浮卡(Octopus PermissionSegmentedPanel) -->
           <Border x:Name="PermissionOverlay" Classes="engineSubOverlay" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                  Margin="10,0,10,48" MaxWidth="300" Padding="14,12,14,14">
+                  Margin="10,0,10,48" MaxWidth="360" Padding="14,12,14,14">
             <StackPanel Spacing="10">
               <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="Medium" Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                          Margin="2,0,0,0" Text="{l:NcwText PermissionPickerLabel}" />
@@ -942,7 +950,7 @@
                 <UniformGrid x:Name="PermissionSegments" Rows="1" />
               </Border>
               <StackPanel Spacing="3" Margin="2,2,2,0">
-                <TextBlock x:Name="PermissionDetailTitle" FontSize="14.5" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource Foreground}" />
+                <TextBlock x:Name="PermissionDetailTitle" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource Foreground}" />
                 <TextBlock x:Name="PermissionDetailText" FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource TextSecondary}" TextWrapping="Wrap" />
               </StackPanel>
             </StackPanel>

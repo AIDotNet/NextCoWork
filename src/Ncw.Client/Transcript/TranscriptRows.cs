@@ -12,8 +12,8 @@ namespace Ncw.Client.Transcript;
 /// </summary>
 public abstract record TranscriptRow(string Key);
 
-/// <summary>用户消息。<see cref="FilesText"/> 是引用的文件名(逗号分隔);图片只给个数。</summary>
-public sealed record UserRow(string Key, string MessageId, string Text, string FilesText, int ImageCount, DateTimeOffset At) : TranscriptRow(Key);
+/// <summary>用户消息。<see cref="FilesText"/> 是引用的文件名(逗号分隔);图片只给个数;<see cref="IsFromGateway"/> 标记是否经由开放网关提交(issue #180)。</summary>
+public sealed record UserRow(string Key, string MessageId, string Text, string FilesText, int ImageCount, DateTimeOffset At, bool IsFromGateway = false) : TranscriptRow(Key);
 
 /// <summary>助手的一段文字(Markdown)。<see cref="IsStreaming"/> = 还在流,文字是到目前为止的增量。</summary>
 public sealed record AssistantRow(string Key, string MessageId, string Text, bool IsStreaming) : TranscriptRow(Key);
@@ -79,6 +79,9 @@ public sealed record WorkflowRow(
 
 /// <summary>汇报行:后台子代理的结果回传到了主代理。</summary>
 public sealed record SubagentReportRow(string Key, string CallId, string ChildRunId, string? Summary) : TranscriptRow(Key);
+
+/// <summary>转录顶部的「加载更早的消息」分页行(仅在会话还有更早历史时出现)。</summary>
+public sealed record LoadEarlierRow(string Key, bool IsLoading) : TranscriptRow(Key);
 
 /// <summary>压缩边界。</summary>
 public sealed record CompactRow(string Key, string Trigger, int PreTokens, int PostTokens, string Summary) : TranscriptRow(Key);

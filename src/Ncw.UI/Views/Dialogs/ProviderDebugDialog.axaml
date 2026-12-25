@@ -46,10 +46,6 @@
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
     </Style>
-    <Style Selector="SelectableTextBlock.mono, TextBlock.mono">
-      <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource MonoFontFamily}" />
-      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
-    </Style>
     <Style Selector="Border.well">
       <Setter Property="Padding" Value="8,6" />
       <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />

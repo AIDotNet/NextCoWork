@@ -53,8 +53,6 @@ public partial class ComposerView : UserControl
         ModelSearchBox.AddHandler(KeyDownEvent, OnModelSearchKeyDown, RoutingStrategies.Tunnel);
         ModelPopup.Opened += OnModelPopupOpened;
         ModelPopup.Closed += OnModelPopupClosed;
-
-        FooterShortcutText.Text = NcwTexts.Get(OperatingSystem.IsMacOS() ? NcwTextKind.ComposerFooterShortcuts : NcwTextKind.ComposerFooterShortcutsWin);
     }
 
     /// <summary>最近一次粘贴处理结束时完成(测试用)。</summary>
@@ -464,7 +462,19 @@ public partial class ComposerView : UserControl
             {
                 Classes = { "permSeg" },
                 Tag = mode,
-                Content = new LucideIcon { Kind = PermissionIconKind(mode), Size = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                // 图标 + 名字(03 §14.4):三个盾牌只差一个内芯,光靠图标分不清;这是安全相关的选择,每一档都把名字写出来
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 5,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Children =
+                    {
+                        new LucideIcon { Kind = PermissionIconKind(mode), Size = 14, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Classes = { "permSegText" }, Text = PermissionModeTextConverter.Text(mode) },
+                    },
+                },
             };
             segment.Classes.Set("selected", mode == vm.Permission);
             segment.Classes.Set("danger", mode == "full");

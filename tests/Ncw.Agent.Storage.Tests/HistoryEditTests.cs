@@ -192,6 +192,7 @@ public sealed class HistoryEditTests : SessionTestBase
         Assert.True(MessageShape.IsTurnStart(Ask("u", "x")));
         Assert.False(MessageShape.IsTurnStart(ToolResult("r", "c", "x")));
         Assert.False(MessageShape.IsTurnStart(Say("a", "x")));
+        Assert.False(MessageShape.IsTurnStart(new MessageRecord("cb", "user", Parts("""{"type":"compact_boundary","trigger":"auto","preTokens":200000,"postTokens":10000,"summary":"s"}""", TextPart("continue")), 1, Internal: true)));
         Assert.Equal("ab", MessageShape.VisibleText(Parts(TextPart("a"), """{"type":"image","mime":"x","dataRef":"y"}""", TextPart("b"))));
     }
 }

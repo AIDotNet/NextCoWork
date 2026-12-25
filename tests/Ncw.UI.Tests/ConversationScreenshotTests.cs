@@ -10,6 +10,7 @@ using Ncw.Client.ViewModels;
 using Ncw.Core.Domain;
 using Ncw.Protocol.Methods;
 using Ncw.UI.Chrome;
+using Ncw.UI.Controls;
 using Ncw.UI.Views.Desktop;
 using Ncw.UI.Views.Desktop.Conversation;
 using TKCode.Arc;
@@ -540,7 +541,38 @@ public class ConversationScreenshotTests
         vm.Conversation.FocusNextPendingCommand.Execute(null);
         Assert.False(cards[0].IsHighlighted);
         Assert.True(cards[1].IsHighlighted);
+
+        // 4 张卡片放不进一屏:有卡片在视野之外,条照常写「这里 4 项」(03 §14.1)
+        var view = window.GetVisualDescendants().OfType<ConversationView>().Single(v => v.IsEffectivelyVisible);
+        Assert.Equal(4, view.PendingHereShown);
+        Assert.True(view.FindControl<Border>("PendingRow")!.IsEffectivelyVisible);
         Snapshot(window, "approvals", width, dark);
+    }
+
+    /// <summary>
+    /// 待处理条不重复眼前的卡片(03 §14.1):这个会话唯一的一张审批卡就在视野里时,条上不再写「这里 1 项」、也没有「下一项」;
+    /// 别的会话还有待处理,所以条还在,只剩「其他会话还有 N 项 / 去处理」。视图模型里的数量不受影响(那是事实,这里只是呈现)。
+    /// </summary>
+    [AvaloniaFact]
+    public void Pending_bar_does_not_repeat_a_card_that_is_already_in_view()
+    {
+        var (window, _, vm) = Render(Tools(), 1500, dark: true);
+        Assert.Equal(1, vm.Conversation.PendingHere);
+        Assert.True(vm.Conversation.PendingElsewhere > 0);
+
+        var view = window.GetVisualDescendants().OfType<ConversationView>().Single(v => v.IsEffectivelyVisible);
+        var card = window.GetVisualDescendants().OfType<InteractionCard>().Single(c => c.IsEffectivelyVisible);
+        Assert.NotNull(card.TranslatePoint(default, view));
+        Assert.Equal(0, view.PendingHereShown);
+        Assert.True(view.FindControl<Border>("PendingRow")!.IsEffectivelyVisible);
+        Assert.False(view.FindControl<NcwButton>("NextPendingButton")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<NcwButton>("ElsewhereButton")!.IsEffectivelyVisible);
+
+        // 卡片上的理由输入框默认收起,点「附拒绝理由」才展开(03 §14.5)
+        var feedback = card.FindControl<NcwCollapsible>("FeedbackBox")!;
+        Assert.False(feedback.IsOpen);
+        card.FindControl<NcwButton>("FeedbackToggle")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Assert.True(feedback.IsOpen);
     }
 
     /// <summary>处理完的审批 / 提问留下摘要行(03 §13.12):紧跟在发起它的工具调用后面,卡片本身已经不在。</summary>

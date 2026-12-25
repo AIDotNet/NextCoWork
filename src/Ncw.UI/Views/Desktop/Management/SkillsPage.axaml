@@ -153,7 +153,7 @@
         <Border Classes="card danger" IsVisible="{Binding MarketFailed}" ui:NcwMotion.ShowMotion="Fade">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding MarketFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
           </Grid>
         </Border>
         <TextBlock Classes="hint" IsVisible="{Binding MarketEmpty}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText SkillsMarketEmpty}" />
@@ -173,8 +173,8 @@
                     <TextBlock Classes="hint" Text="{Binding Description}" MaxLines="2" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                    <ui:NcwButton Variant="Ghost" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText SkillsMarketDetail}" />
-                    <ui:NcwButton Variant="Secondary" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText SkillsMarketDetail}" />
+                    <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
                                   IsEnabled="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).GlobalGate.Allowed}" Content="{l:NcwText SkillsMarketInstall}" />
                   </StackPanel>
                 </Grid>

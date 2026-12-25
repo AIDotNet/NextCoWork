@@ -99,6 +99,9 @@ public sealed partial class UserRowViewModel(UserRow row, IReadOnlyList<ImageThu
 
     public string Text => Row.Text;
 
+    /// <summary>该条提示词经由开放网关提交(issue #180)。</summary>
+    public bool IsFromGateway => Row.IsFromGateway;
+
     public string FilesText => Row.FilesText;
 
     public bool HasFiles => Row.FilesText.Length > 0;
@@ -624,6 +627,13 @@ public sealed class ReportRowViewModel(SubagentReportRow row) : RowViewModel<Sub
     public bool HasSummary => !string.IsNullOrWhiteSpace(Row.Summary);
 }
 
+public sealed class LoadEarlierRowViewModel(LoadEarlierRow row, IAsyncRelayCommand load) : RowViewModel<LoadEarlierRow>(row)
+{
+    public bool IsLoading => Row.IsLoading;
+
+    public IAsyncRelayCommand LoadCommand { get; } = load;
+}
+
 public sealed partial class CompactRowViewModel(CompactRow row) : RowViewModel<CompactRow>(row)
 {
     [ObservableProperty] public partial bool IsExpanded { get; set; }
@@ -748,7 +758,8 @@ public sealed partial class TodoPanelViewModel(TodoView view) : ObservableObject
 {
     public TodoView View { get; } = view;
 
-    [ObservableProperty] public partial bool IsExpanded { get; set; } = true;
+    /// <summary>展开成完整列表。默认收起:托盘里一行(正在做的那一项 + 进度)就够看,要看全部再点开(03 §14.2)。</summary>
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
 
     public IReadOnlyList<TodoRowView> Items { get; } = [.. view.Items.Select(i => new TodoRowView(i.Content, i.ActiveForm, i.Status))];
 
@@ -776,6 +787,9 @@ public sealed record TodoRowView(string Content, string ActiveForm, TodoStatus S
 /// <summary>输入框上方的目标条。</summary>
 public sealed partial class GoalBarViewModel(ActiveGoal goal, bool unknown, IAsyncRelayCommand clear) : ObservableObject
 {
+    /// <summary>展开成完整条件、上一次的理由和「清除目标」;默认一行(03 §14.2)。</summary>
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
+
     public string Condition => goal.Condition;
 
     public int Iterations => goal.Iterations;

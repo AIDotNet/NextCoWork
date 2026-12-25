@@ -88,6 +88,14 @@ public class ConversationViewModelTests
         public Task<SessionRef?> CreateSessionAsync(ProjectRef project, string? model = null, CancellationToken ct = default) =>
             Task.FromResult<SessionRef?>(new SessionRef(project.DeviceId, "s-plan-exec"));
 
+        public Func<SessionRef, string, int, Task<bool>>? OnLoadEarlier { get; set; }
+
+        public Task<bool> LoadEarlierAsync(SessionRef session, string beforeMessageId, int limit = 50, CancellationToken ct = default)
+        {
+            Calls.Add($"loadEarlier:{beforeMessageId}:{limit}");
+            return OnLoadEarlier is not null ? OnLoadEarlier(session, beforeMessageId, limit) : Task.FromResult(true);
+        }
+
         public Task<SendResult> ExecutePlanAsync(SessionRef session, PlanApprovalInteractionDto approval, string text, SendOptionsDto options, CancellationToken ct = default)
         {
             ExecutedPlans.Add($"{session.DeviceId}:{session.SessionId}:{approval.PlanId}:{options.Mode}");
@@ -1232,5 +1240,54 @@ public class ConversationViewModelTests
         });
         var status = Assert.IsType<StatusRowViewModel>(convo.Rows[^1]);
         Assert.True(status.IsGenerating);
+    }
+
+    [Fact]
+    public async Task Has_more_history_exposes_load_earlier_row_at_top_and_prepends_older_turns()
+    {
+        var stores = Stores();
+        var meta = new SessionDto("s-ncw-1", "nextcowork", null, "user", "t", null, "opus", null, "code", "auto", false, false, 1, 2);
+        stores.Conversations.Update(c => ConversationReducer.ApplySession(c, "local",
+            new SessionTopicState(new SessionPageDto(meta, [UserMsg("u2", "second"), Assistant("a2", "{\"type\":\"text\",\"text\":\"reply 2\"}")], true, [], [], []),
+                new QueueDto("s-ncw-1", 1, []), null)));
+
+        var commands = new FakeCommands
+        {
+            OnLoadEarlier = (session, before, _) =>
+            {
+                stores.Conversations.Update(c => ConversationReducer.PrependPage(c, session.DeviceId, session.SessionId, before,
+                    new SessionPageDto(meta, [UserMsg("u1", "first"), Assistant("a1", "{\"type\":\"text\",\"text\":\"reply 1\"}")], false, [], [], [])));
+                return Task.FromResult(true);
+            },
+        };
+        var convo = Conversation(stores, commands);
+
+        Assert.True(convo.HasMoreHistory);
+        var loadRow = Assert.IsType<LoadEarlierRowViewModel>(convo.Rows[0]);
+
+        await loadRow.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(["loadEarlier:u2:50"], commands.Calls);
+        Assert.False(convo.HasMoreHistory);
+        Assert.DoesNotContain(convo.Rows, r => r is LoadEarlierRowViewModel);
+        Assert.Equal(["first", "second"], convo.Rows.OfType<UserRowViewModel>().Select(u => u.Text));
+    }
+
+    [Fact]
+    public void Gateway_origin_is_surfaced_on_user_rows_and_session_summaries()
+    {
+        var stores = Stores();
+        var meta = new SessionDto("s-ncw-1", "nextcowork", null, "gateway", "t", null, "opus", null, "code", "auto", false, false, 1, 2);
+        var gwMsg = new MessageDto("u-gw", "user", 1, false, """[{"type":"text","text":"from api"}]""", """{"input":{"origin":"gateway"}}""");
+        var manualMsg = UserMsg("u-chat", "from user");
+        stores.Conversations.Update(c => ConversationReducer.ApplySession(c, "local",
+            new SessionTopicState(new SessionPageDto(meta, [gwMsg, manualMsg], false, [], [], []), new QueueDto("s-ncw-1", 1, []), null)));
+
+        var convo = Conversation(stores, new FakeCommands());
+        var users = convo.Rows.OfType<UserRowViewModel>().ToList();
+        Assert.Equal([true, false], users.Select(u => u.IsFromGateway));
+
+        var ws = SessionListReducer.ApplyList(WorkspaceState.Empty, Project, [new SessionListItemDto("s-ncw-1", "t", 2, false, false, false, false, "gateway")]);
+        Assert.Equal("gateway", Assert.Single(ws.Sessions).Origin);
     }
 }

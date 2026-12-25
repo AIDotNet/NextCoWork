@@ -39,8 +39,8 @@
           <ui:NcwTextArea Text="{Binding Instructions, Mode=TwoWay}" Label="{l:NcwText GeneralInstructions}" MinHeight="96" />
           <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding PersonalizationTooLong}" Text="{l:NcwText GeneralPersonalizationTooLong}" />
           <WrapPanel Orientation="Horizontal" IsVisible="{Binding PersonalizationDirty}">
-            <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding ApplyPersonalizationCommand}" IsEnabled="{Binding !PersonalizationTooLong}" Content="{l:NcwText Apply}" />
-            <ui:NcwButton Variant="Ghost" Command="{Binding ResetPersonalizationCommand}" Content="{l:NcwText Reset}" />
+            <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding ApplyPersonalizationCommand}" IsEnabled="{Binding !PersonalizationTooLong}" Content="{l:NcwText Apply}" />
+            <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ResetPersonalizationCommand}" Content="{l:NcwText Reset}" />
           </WrapPanel>
         </StackPanel>
       </Border>
@@ -189,8 +189,8 @@
               </Grid>
               <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding LimitsInvalid}" Text="{l:NcwText GeneralLimitsInvalid}" />
               <WrapPanel Orientation="Horizontal" IsVisible="{Binding LimitsDirty}">
-                <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding ApplyLimitsCommand}" IsEnabled="{Binding !LimitsInvalid}" Content="{l:NcwText Apply}" />
-                <ui:NcwButton Variant="Ghost" Command="{Binding ResetLimitsCommand}" Content="{l:NcwText Reset}" />
+                <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding ApplyLimitsCommand}" IsEnabled="{Binding !LimitsInvalid}" Content="{l:NcwText Apply}" />
+                <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ResetLimitsCommand}" Content="{l:NcwText Reset}" />
               </WrapPanel>
             </StackPanel>
           </Border>
@@ -224,17 +224,17 @@
               </StackPanel>
               <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding ProxyInvalid}" Text="{l:NcwText GeneralProxyInvalid}" />
               <WrapPanel Orientation="Horizontal" IsVisible="{Binding ProxyDirty}">
-                <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding ApplyProxyCommand}" IsEnabled="{Binding !ProxyInvalid}" Content="{l:NcwText Apply}" />
-                <ui:NcwButton Variant="Ghost" Command="{Binding ResetProxyCommand}" Content="{l:NcwText Reset}" />
+                <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding ApplyProxyCommand}" IsEnabled="{Binding !ProxyInvalid}" Content="{l:NcwText Apply}" />
+                <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ResetProxyCommand}" Content="{l:NcwText Reset}" />
               </WrapPanel>
               <!-- 代理密码:只写不读,只能本机 owner(明文密码不经远程连接) -->
               <StackPanel Spacing="8" IsVisible="{Binding ProxyAuthEnabled}">
                 <TextBlock Classes="hint" Text="{l:NcwText GeneralProxyPasswordHint}" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                   <ui:NcwInput Text="{Binding ProxyPassword, Mode=TwoWay}" PasswordChar="•" Label="{l:NcwText GeneralProxyPassword}" IsEnabled="{Binding PasswordGate.Allowed}" />
-                  <ui:NcwButton Grid.Column="1" VerticalAlignment="Bottom" Variant="Secondary" Command="{Binding SetProxyPasswordCommand}" IsEnabled="{Binding PasswordGate.Allowed}"
+                  <ui:NcwButton Grid.Column="1" VerticalAlignment="Bottom" Variant="Secondary" Size="Small" Command="{Binding SetProxyPasswordCommand}" IsEnabled="{Binding PasswordGate.Allowed}"
                                 arc:Tooltip.Tip="{Binding PasswordGate, Converter={x:Static cv:GateTextConverter.Instance}}" Content="{l:NcwText GeneralProxyPasswordSet}" />
-                  <ui:NcwButton Grid.Column="2" VerticalAlignment="Bottom" Variant="Ghost" Command="{Binding ClearProxyPasswordCommand}" IsEnabled="{Binding PasswordGate.Allowed}"
+                  <ui:NcwButton Grid.Column="2" VerticalAlignment="Bottom" Variant="Ghost" Size="Small" Command="{Binding ClearProxyPasswordCommand}" IsEnabled="{Binding PasswordGate.Allowed}"
                                 IsVisible="{Binding ProxyHasPassword}" Content="{l:NcwText GeneralProxyPasswordClear}" />
                 </Grid>
                 <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Success}" IsVisible="{Binding ProxyHasPassword}" Text="{l:NcwText GeneralProxyPasswordIsSet}" />

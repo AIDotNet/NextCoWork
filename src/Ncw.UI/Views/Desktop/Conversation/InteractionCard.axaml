@@ -138,9 +138,9 @@
           </Grid>
           <TextBlock Classes="hint" Text="{l:NcwText ApprovalHoldHint}" />
         </StackPanel>
-        <!-- 桌面:可选拒绝原因 + 允许一次(⌘↵ 允许当前会话里的第一张审批)/ 总是允许 ▾(菜单里选记住的范围,一步完成)/ 拒绝 -->
+        <!-- 桌面:允许一次(⌘↵ 允许当前会话里的第一张审批)/ 总是允许 ▾(菜单里选记住的范围,一步完成)/ 拒绝 /「附拒绝理由」。
+             理由输入框默认收起(03 §14.5):绝大多数时候用不到,常驻反而比按钮还重;点「附拒绝理由」才展开并聚焦,填了的内容随「拒绝」一起发出 -->
         <StackPanel Classes="pointerOnly" Spacing="6">
-          <ui:NcwInput Size="Small" CornerRadius="8" Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText ApprovalFeedbackHint}" />
           <WrapPanel Orientation="Horizontal">
             <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding AllowOnceCommand}" IsEnabled="{Binding !IsBusy}">
               <StackPanel Orientation="Horizontal" Spacing="8">
@@ -159,7 +159,17 @@
               </ui:NcwDropdownMenu.Trigger>
             </ui:NcwDropdownMenu>
             <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Size="Small" Command="{Binding DenyCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText ApprovalDeny}" />
+            <ui:NcwButton x:Name="FeedbackToggle" Margin="0,0,8,6" Variant="Ghost" Size="Small" Click="OnToggleFeedback" IsEnabled="{Binding !IsBusy}"
+                          AutomationProperties.Name="{l:NcwText ApprovalAddReason}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <lucide:LucideIcon Kind="MessageSquarePlus" Size="13" VerticalAlignment="Center" />
+                <TextBlock Text="{l:NcwText ApprovalAddReason}" />
+              </StackPanel>
+            </ui:NcwButton>
           </WrapPanel>
+          <ui:NcwCollapsible x:Name="FeedbackBox" IsOpen="False">
+            <ui:NcwInput x:Name="FeedbackInput" Margin="0,0,0,2" Size="Small" Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText ApprovalFeedbackHint}" />
+          </ui:NcwCollapsible>
           <!-- 「总是允许」会记下的规则(设备算好的):仅桌面端提供「总是允许」时显示 -->
           <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding HasSuggestedRule}"
                      Text="{Binding SuggestedRule, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ApprovalRuleHint}" />

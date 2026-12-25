@@ -351,6 +351,31 @@ public sealed class MessageRepositoryTests : SessionTestBase
     }
 
     [Fact]
+    public void History_page_walks_past_an_internal_compaction_boundary_to_the_visible_turn_start()
+    {
+        var compactBoundary = new MessageRecord(
+            "compact-1", "user",
+            """[{"type":"compact_boundary","trigger":"auto","preTokens":249000,"postTokens":10000,"summary":"summary"},{"type":"text","text":"continue"}]""",
+            10, Internal: true);
+        var history = new List<MessageRecord>
+        {
+            Ask("u1", "Original prompt", 1),
+            Say("a1", "Working before compact", 2),
+            compactBoundary,
+            Say("a2", "Step 1 after compact", 11),
+            Say("a3", "Step 2 after compact", 12),
+            Say("a4", "Done", 13),
+        };
+        Repo.ReplaceHistory("s1", history);
+
+        var page = Repo.HistoryPage("s1", 3);
+
+        // 页首往前补齐到可见用户提问 u1,不在内部 compact_boundary 截断
+        Assert.Equal(Ids(history), Ids(page.Messages));
+        Assert.False(page.HasMore);
+    }
+
+    [Fact]
     public void Message_runs_cover_only_the_requested_page_and_do_not_leak_across_sessions()
     {
         var history = SeedTurns(3);

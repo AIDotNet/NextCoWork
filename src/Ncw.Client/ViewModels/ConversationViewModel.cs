@@ -102,6 +102,12 @@ public sealed partial class ConversationViewModel : ObservableObject
     /// <summary>已经选中了会话但它的快照还没到(订阅中)。</summary>
     [ObservableProperty] public partial bool IsLoading { get; private set; }
 
+    /// <summary>这个会话还有更早的消息未拉取(<see cref="SessionView.HasMore"/>)。</summary>
+    [ObservableProperty] public partial bool HasMoreHistory { get; private set; }
+
+    /// <summary>正在拉取更早的一页历史消息。</summary>
+    [ObservableProperty] public partial bool IsLoadingEarlier { get; private set; }
+
     /// <summary>设备断开:运行中的东西状态未知(规则 7),界面显示「连接中…」,不判结束、不继续计时。</summary>
     [ObservableProperty] public partial bool IsDeviceUnknown { get; private set; }
 
@@ -288,6 +294,8 @@ public sealed partial class ConversationViewModel : ObservableObject
             _session = null;
             HasSession = false;
             Title = "";
+            HasMoreHistory = false;
+            IsLoadingEarlier = false;
             _lastInputs = null;
             _lastRows = [];
             Reconcile([]);
@@ -321,6 +329,7 @@ public sealed partial class ConversationViewModel : ObservableObject
             PlanPreviewMarkdown = null;
             _runStartedAt = null;
             LiveElapsedSeconds = 0;
+            IsLoadingEarlier = false;
             _watchedRuns.Clear();
         }
 
@@ -335,6 +344,12 @@ public sealed partial class ConversationViewModel : ObservableObject
         Title = summary?.Title ?? view?.Meta.Title ?? "";
         IsLoading = view is null && !unknown;
         IsDeviceUnknown = unknown;
+        var hasMore = view is { HasMore: true, Messages.Length: > 0 } && !unknown;
+        if (HasMoreHistory != hasMore)
+        {
+            HasMoreHistory = hasMore;
+            _forceRebuild = true;
+        }
 
         var info = workspace.Projects.GetValueOrDefault(project);
         var fallback = info is null ? null : new EnvRefDto(project.DeviceId, info.EnvironmentName ?? "local", info.EnvironmentName ?? "local", info.Environment == EnvironmentKind.Ssh ? "ssh" : "local");
@@ -373,10 +388,11 @@ public sealed partial class ConversationViewModel : ObservableObject
         MarkRegenerable();
         NeedsTick = !unknown && (IsRunning || rows.OfType<SubagentRow>().Any(r => r.View.IsActive));
 
-        Todo = view?.Todo is { } todo && !(Todo?.View.Equals(todo) ?? false) ? new TodoPanelViewModel(todo) : view?.Todo is null ? null : Todo;
+        // 展开 / 收起是用户在这个会话里的选择:待办每更新一次、目标每评估一轮都会换一个新的视图模型,选择要带过去
+        Todo = view?.Todo is { } todo && !(Todo?.View.Equals(todo) ?? false) ? new TodoPanelViewModel(todo) { IsExpanded = Todo?.IsExpanded ?? false } : view?.Todo is null ? null : Todo;
         EnsureSessionWorkflowsLoaded(session);
         var goal = conversations.GoalOf(session);
-        Goal = goal is null ? null : new GoalBarViewModel(goal, unknown, ClearGoalCommand);
+        Goal = goal is null ? null : new GoalBarViewModel(goal, unknown, ClearGoalCommand) { IsExpanded = Goal?.IsExpanded ?? false };
 
         var usage = LatestContextOf(conversations, session);
         HasContext = usage is { Window: > 0 };
@@ -523,6 +539,11 @@ public sealed partial class ConversationViewModel : ObservableObject
         // 「这个会话里 Agent 写 / 改过文件」从完整的行算:成员收起后没有视图模型,但文件改动还在,检查器的「审查」页签不能跟着消失
         HasFileChanges = all.Any(static r => r is ToolRow { Kind: ToolKind.Edit or ToolKind.Write, Status: ToolRowStatus.Done });
         var rows = VisibleRows(all, out var depths);
+        if (HasMoreHistory)
+        {
+            rows = [new LoadEarlierRow("history:earlier", IsLoadingEarlier), .. rows];
+        }
+
         var wanted = new HashSet<string>(rows.Length, StringComparer.Ordinal);
         foreach (var row in rows)
         {
@@ -718,8 +739,46 @@ public sealed partial class ConversationViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private async Task LoadEarlierAsync()
+    {
+        if (IsLoadingEarlier || _session is not { } session)
+        {
+            return;
+        }
+
+        if (!_stores.Conversations.State.Sessions.TryGetValue(session, out var view) || !view.HasMore || view.Messages.IsEmpty)
+        {
+            return;
+        }
+
+        var anchor = view.Messages[0].Id;
+        IsLoadingEarlier = true;
+        if (!_lastRows.IsDefault)
+        {
+            Reconcile(_lastRows);
+        }
+
+        try
+        {
+            await _commands.LoadEarlierAsync(session, anchor).ConfigureAwait(true);
+        }
+        finally
+        {
+            if (_session == session)
+            {
+                IsLoadingEarlier = false;
+                if (!_lastRows.IsDefault)
+                {
+                    Reconcile(_lastRows);
+                }
+            }
+        }
+    }
+
     private RowViewModel Create(TranscriptRow row) => row switch
     {
+        LoadEarlierRow r => new LoadEarlierRowViewModel(r, LoadEarlierCommand),
         UserRow r => new UserRowViewModel(r, ImagesOf(r)),
         AssistantRow r => new AssistantRowViewModel(r),
         ThinkingRow r => new ThinkingRowViewModel(r),

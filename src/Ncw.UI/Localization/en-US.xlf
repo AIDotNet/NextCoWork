@@ -1794,7 +1794,7 @@
     <unit id="StartupHideDiagnostics"><segment><source>Hide diagnostics</source><target state="final">Hide diagnostics</target></segment></unit>
     <unit id="StartupCopyDiagnostics"><segment><source>Copy diagnostics</source><target state="final">Copy diagnostics</target></segment></unit>
     <unit id="StartupQuit"><segment><source>Quit</source><target state="final">Quit</target></segment></unit>
-    <unit id="CmdCommandPalette"><segment><source>Command palette</source><target state="final">Command palette</target></segment></unit>
+    <unit id="CmdCommandPalette"><segment><source>Search and commands</source><target state="final">Search and commands</target></segment></unit>
     <unit id="CmdNewSession"><segment><source>New session</source><target state="final">New session</target></segment></unit>
     <unit id="CmdSearchProject"><segment><source>Search sessions, files and commands</source><target state="final">Search sessions, files and commands</target></segment></unit>
     <unit id="CmdCloseTab"><segment><source>Close tab</source><target state="final">Close tab</target></segment></unit>
@@ -2098,7 +2098,8 @@
     <unit id="TodosEmptyHint"><segment><source>No active to-do items for this session.</source><target state="final">No active to-do items for this session.</target></segment></unit>
     <unit id="HistoryEmptyHint"><segment><source>No file changes recorded in this session yet.</source><target state="final">No file changes recorded in this session yet.</target></segment></unit>
     <unit id="HistoryOpenInReview"><segment><source>Inspect in Review</source><target state="final">Inspect in Review</target></segment></unit>
-    <unit id="ApprovalFeedbackHint"><segment><source>Optional reason or note (sent on deny)</source><target state="final">Optional reason or note (sent on deny)</target></segment></unit>
+    <unit id="ApprovalFeedbackHint"><segment><source>Reason (sent when you deny)</source><target state="final">Reason (sent when you deny)</target></segment></unit>
+    <unit id="ApprovalAddReason"><segment><source>Add a reason</source><target state="final">Add a reason</target></segment></unit>
     <unit id="InteractionPlanApproveNewSession"><segment><source>Approve in new session</source><target state="final">Approve in new session</target></segment></unit>
     <unit id="SlashPlanDescription"><segment><source>Toggle Plan mode (design before editing)</source><target state="final">Toggle Plan mode (design before editing)</target></segment></unit>
     <unit id="SlashPlanHint"><segment><source>[on|off]</source><target state="final">[on|off]</target></segment></unit>
@@ -2323,8 +2324,6 @@
     <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="final">{0} queued</target></segment></unit>
     <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="final">Clear</target></segment></unit>
     <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="final">Toggle queued messages</target></segment></unit>
-    <unit id="ComposerFooterShortcuts"><segment><source>⌘K Command palette · ⌘, Settings</source><target state="final">⌘K Command palette · ⌘, Settings</target></segment></unit>
-    <unit id="ComposerFooterShortcutsWin"><segment><source>Ctrl+K Command palette · Ctrl+, Settings</source><target state="final">Ctrl+K Command palette · Ctrl+, Settings</target></segment></unit>
     <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="final">Drop files or images to attach</target></segment></unit>
     <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="final">thought ({0})</target></segment></unit>
     <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="final">Copy output</target></segment></unit>
@@ -2358,5 +2357,9 @@
     <unit id="PaletteGroupSettings"><segment><source>Settings</source><target state="final">Settings</target></segment></unit>
     <unit id="GeneralImageGenerationHint"><segment><source>Exposes image generation to the agent when enabled; the image model below is inactive while off.</source><target state="final">Exposes image generation to the agent when enabled; the image model below is inactive while off.</target></segment></unit>
     <unit id="GeneralVideoAudioHint"><segment><source>Video and audio tools are available automatically once a model is configured.</source><target state="final">Video and audio tools are available automatically once a model is configured.</target></segment></unit>
+    <unit id="LoadEarlierMessages"><segment><source>Load earlier messages</source><target state="final">Load earlier messages</target></segment></unit>
+    <unit id="LoadingEarlierMessages"><segment><source>Loading earlier messages…</source><target state="final">Loading earlier messages…</target></segment></unit>
+    <unit id="OriginGatewaySession"><segment><source>Created via API gateway</source><target state="final">Created via API gateway</target></segment></unit>
+    <unit id="OriginGatewayPrompt"><segment><source>Via API gateway</source><target state="final">Via API gateway</target></segment></unit>
   </file>
 </xliff>

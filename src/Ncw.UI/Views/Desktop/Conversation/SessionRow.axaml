@@ -86,7 +86,11 @@
           </Panel>
           <TextBlock Grid.Column="1" Classes="sessionTitle" Classes.active="{Binding IsSelected}" Text="{Binding Title}"
                      TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-          <lucide:LucideIcon Grid.Column="2" Kind="Pin" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <lucide:LucideIcon Kind="Globe" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFromGateway}"
+                               Foreground="{arc:ArcDesignTokenResource TextMuted}" arc:Tooltip.Tip="{l:NcwText OriginGatewaySession}" />
+            <lucide:LucideIcon Kind="Pin" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
+          </StackPanel>
           <Panel Grid.Column="3" VerticalAlignment="Center">
             <Panel x:Name="TimeWrap">
               <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding !HasPending}"

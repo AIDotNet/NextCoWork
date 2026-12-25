@@ -27,8 +27,12 @@
         </Transitions>
       </Setter>
     </Style>
-    <Style Selector="Border.msg:pointerover StackPanel.tools, Border.msg.touch StackPanel.tools, StackPanel.tools.pinned">
+    <Style Selector="Border.msg:pointerover StackPanel.tools, Border.msg.touch.touchOpen StackPanel.tools, StackPanel.tools.pinned">
       <Setter Property="Opacity" Value="1" />
+    </Style>
+    <!-- 移动端(touch)不再在每条消息下方常驻操作图标(03 §14.7):未点开且未钉住时收起不占位,轻点消息行切换显示 -->
+    <Style Selector="Border.msg.touch:not(.touchOpen) StackPanel.tools:not(.pinned)">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="conv|TranscriptList.readonly StackPanel.tools">
       <Setter Property="IsVisible" Value="False" />
@@ -70,6 +74,19 @@
       </ItemsPanelTemplate>
     </ItemsControl.ItemsPanel>
     <ItemsControl.DataTemplates>
+      <!-- 顶部「加载更早的消息」分页行(仅在会话还有更早历史时出现) -->
+      <DataTemplate DataType="vm:LoadEarlierRowViewModel">
+        <Grid Margin="0,4,0,8" HorizontalAlignment="Center">
+          <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding LoadCommand}" IsEnabled="{Binding !IsLoading}">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <lucide:LucideIcon Kind="History" Size="12" IsVisible="{Binding !IsLoading}" VerticalAlignment="Center" />
+              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="12" IsVisible="{Binding IsLoading}" VerticalAlignment="Center" />
+              <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" IsVisible="{Binding !IsLoading}" Text="{l:NcwText LoadEarlierMessages}" VerticalAlignment="Center" />
+              <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" IsVisible="{Binding IsLoading}" Text="{l:NcwText LoadingEarlierMessages}" VerticalAlignment="Center" />
+            </StackPanel>
+          </ui:NcwButton>
+        </Grid>
+      </DataTemplate>
       <!-- 用户消息:右对齐的气泡。悬停(手机上常驻)显示工具条:时间、复制、编辑、分支、删除这一轮;编辑是行内的 -->
       <DataTemplate DataType="vm:UserRowViewModel">
         <Border Classes="msg" Margin="28,6,0,6" HorizontalAlignment="Right" MaxWidth="640" Background="Transparent"
@@ -79,6 +96,10 @@
                     BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
                     Background="{arc:ArcDesignTokenResource SurfaceMuted}">
               <StackPanel Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsFromGateway}">
+                  <lucide:LucideIcon Kind="Globe" Size="11" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                  <TextBlock Classes="hint" Text="{l:NcwText OriginGatewayPrompt}" VerticalAlignment="Center" />
+                </StackPanel>
                 <ui:NcwExpandableContent Lines="8"
                                          IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
                                          Toggled="OnUserMessageToggled"
@@ -139,41 +160,43 @@
               </StackPanel>
             </StackPanel>
 
-            <!-- 工具条 -->
-            <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}" IsVisible="{Binding !IsEditing}"
-                        Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Height="24">
-              <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !IsConfirmingDelete}"
-                         Text="{Binding At, Converter={x:Static cv:MessageTimeConverter.Instance}}" />
-              <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
-                                AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BeginEditCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgEdit}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgEdit, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="Pencil" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BranchTurnCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgBranch}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgBranch, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="GitBranch" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).AskDeleteTurnCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgDeleteTurn}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgDeleteTurn, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="Trash2" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <!-- 第二次确认 -->
-              <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding IsConfirmingDelete}" Text="{l:NcwText MsgDeleteTurnConfirm}" />
-              <ui:NcwButton Variant="Ghost" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
-                            Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelDeleteTurnCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
-              <ui:NcwButton Variant="Danger" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
-                            Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).DeleteTurnCommand}" CommandParameter="{Binding}" Content="{l:NcwText DeleteLabel}" />
-            </StackPanel>
+            <!-- 工具条:外层负责编辑态显隐,内层 StackPanel.tools 留给样式控制移动端收起与只读隐藏 -->
+            <Panel IsVisible="{Binding !IsEditing}">
+              <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}"
+                          Orientation="Horizontal" HorizontalAlignment="Right" Spacing="2" Height="24">
+                <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding !IsConfirmingDelete}"
+                           Text="{Binding At, Converter={x:Static cv:MessageTimeConverter.Instance}}" />
+                <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
+                                  AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BeginEditCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgEdit}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgEdit, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="Pencil" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BranchTurnCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgBranch}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgBranch, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="GitBranch" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).AskDeleteTurnCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgDeleteTurn}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgDeleteTurn, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="Trash2" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <!-- 第二次确认 -->
+                <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding IsConfirmingDelete}" Text="{l:NcwText MsgDeleteTurnConfirm}" />
+                <ui:NcwButton Variant="Ghost" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
+                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelDeleteTurnCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
+                <ui:NcwButton Variant="Danger" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
+                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).DeleteTurnCommand}" CommandParameter="{Binding}" Content="{l:NcwText DeleteLabel}" />
+              </StackPanel>
+            </Panel>
           </StackPanel>
         </Border>
       </DataTemplate>
@@ -197,39 +220,41 @@
               </StackPanel>
             </Border>
             <!-- 复制整段回复的 Markdown 原文;流式中不显示(文字还在变) -->
-            <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}" Orientation="Horizontal" HorizontalAlignment="Left" Height="24" IsVisible="{Binding !IsStreaming}">
-              <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
-                                AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
-              <!-- 重新生成:只在最近一轮的最后一段回复上出现(更早的回复后面还有对话,重跑会把后面全截掉) -->
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding ShowRegenerate}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).RegenerateCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgRegenerate}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgRegenerate, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="RefreshCw" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <!-- 从这段回复所在的这一轮分支(带到这一轮结束为止) -->
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding ShowBranch}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BranchReplyCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgBranch}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgBranch, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="GitBranch" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <!-- 删除这一轮 AI 的全部回复(提问留着),原位二次确认 -->
-              <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
-                              IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
-                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).AskDeleteReplyCommand}" CommandParameter="{Binding}"
-                              AutomationProperties.Name="{l:NcwText MsgDeleteReply}"
-                              arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgDeleteReply, FallbackValue={x:Null}}">
-                <lucide:LucideIcon Kind="Trash2" Size="13" HorizontalAlignment="Center" />
-              </ui:PlainButton>
-              <TextBlock Classes="hint" VerticalAlignment="Center" Margin="4,0,6,0" IsVisible="{Binding IsConfirmingDelete}" Text="{l:NcwText MsgDeleteReplyConfirm}" />
-              <ui:NcwButton Variant="Ghost" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
-                            Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelDeleteReplyCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
-              <ui:NcwButton Variant="Danger" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
-                            Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).DeleteReplyCommand}" CommandParameter="{Binding}" Content="{l:NcwText DeleteLabel}" />
-            </StackPanel>
+            <Panel IsVisible="{Binding !IsStreaming}">
+              <StackPanel Classes="tools" Classes.pinned="{Binding IsConfirmingDelete}" Orientation="Horizontal" HorizontalAlignment="Left" Height="24">
+                <ui:NcwCopyButton Value="{Binding Text}" IsVisible="{Binding !IsConfirmingDelete}"
+                                  AutomationProperties.Name="{l:NcwText MsgCopy}" arc:Tooltip.Tip="{l:NcwText MsgCopy}" />
+                <!-- 重新生成:只在最近一轮的最后一段回复上出现(更早的回复后面还有对话,重跑会把后面全截掉) -->
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding ShowRegenerate}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).RegenerateCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgRegenerate}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgRegenerate, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="RefreshCw" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <!-- 从这段回复所在的这一轮分支(带到这一轮结束为止) -->
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding ShowBranch}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).BranchReplyCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgBranch}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgBranch, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="GitBranch" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <!-- 删除这一轮 AI 的全部回复(提问留着),原位二次确认 -->
+                <ui:PlainButton Width="24" Height="24" IsVisible="{Binding !IsConfirmingDelete}"
+                                IsEnabled="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, FallbackValue=False}"
+                                Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).AskDeleteReplyCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{l:NcwText MsgDeleteReply}"
+                                arc:Tooltip.Tip="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CanEditHistory, Converter={x:Static cv:MessageActionTipConverter.Instance}, ConverterParameter=MsgDeleteReply, FallbackValue={x:Null}}">
+                  <lucide:LucideIcon Kind="Trash2" Size="13" HorizontalAlignment="Center" />
+                </ui:PlainButton>
+                <TextBlock Classes="hint" VerticalAlignment="Center" Margin="4,0,6,0" IsVisible="{Binding IsConfirmingDelete}" Text="{l:NcwText MsgDeleteReplyConfirm}" />
+                <ui:NcwButton Variant="Ghost" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
+                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).CancelDeleteReplyCommand}" CommandParameter="{Binding}" Content="{l:NcwText Cancel}" />
+                <ui:NcwButton Variant="Danger" Height="24" MinHeight="0" Padding="8,0" IsVisible="{Binding IsConfirmingDelete}"
+                              Command="{Binding $parent[conv:ConversationView].((vm:ConversationViewModel)DataContext).DeleteReplyCommand}" CommandParameter="{Binding}" Content="{l:NcwText DeleteLabel}" />
+              </StackPanel>
+            </Panel>
           </StackPanel>
         </Border>
       </DataTemplate>

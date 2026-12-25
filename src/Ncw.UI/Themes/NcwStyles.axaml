@@ -82,13 +82,23 @@
   <Style Selector="ui|NcwProviderLogo.tile.off">
     <Setter Property="Opacity" Value="0.45" />
   </Style>
+  <!-- 胶囊:两端全圆的小底(计数、进度这类)。圆角不写 999 这种字面值,统一走这个类 -->
+  <Style Selector="Border.capsule">
+    <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
+  </Style>
   <Style Selector="Border.chip">
     <Setter Property="Padding" Value="6,1" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="TextBlock.hint">
+  <Style Selector="Border.chip.danger">
+    <Setter Property="Background" Value="{arc:ArcDesignTokenResource DangerSubtle}" />
+  </Style>
+  <Style Selector="Border.chip.danger > TextBlock">
+    <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
+  </Style>
+  <Style Selector="TextBlock.hint, SelectableTextBlock.hint">
     <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
     <Setter Property="TextWrapping" Value="Wrap" />
@@ -145,7 +155,8 @@
   <Style Selector="Border.diffLine.remove TextBlock.mono, Border.diffLine.remove SelectableTextBlock.mono">
     <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" />
   </Style>
-  <Style Selector="TextBlock.mono">
+  <!-- 类型选择器不匹配派生类型:SelectableTextBlock 要单独列出,否则可选中的代码 / diff / 指纹会落回比例字体。 -->
+  <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
     <Setter Property="FontFamily" Value="{arc:ArcDesignTokenResource MonoFontFamily}" />
     <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
   </Style>

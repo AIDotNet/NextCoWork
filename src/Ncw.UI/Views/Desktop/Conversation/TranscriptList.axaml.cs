@@ -27,6 +27,8 @@ public partial class TranscriptList : UserControl
         AvaloniaProperty.Register<TranscriptList, Thickness>(nameof(ContentMargin), new Thickness(16, 12));
 
     private string? _selectedText;
+    private Border? _touchOpenMsg;
+    private Point? _touchPressPoint;
 
     public TranscriptList()
     {
@@ -37,6 +39,10 @@ public partial class TranscriptList : UserControl
             NcwMotion.Rest(e.Container);
             e.Container.Classes.Set("groupMember", false);
             e.Container.Margin = default;
+            if (_touchOpenMsg is not null && e.Container.IsVisualAncestorOf(_touchOpenMsg))
+            {
+                SetTouchOpen(null);
+            }
         };
         AddHandler(PointerPressedEvent, OnTranscriptPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnTranscriptPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -88,6 +94,7 @@ public partial class TranscriptList : UserControl
 
     private void OnTranscriptPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        _touchPressPoint = e.GetPosition(this);
         if (e.Source is Visual v && v.FindAncestorOfType<Border>(includeSelf: true) == SelectionBar)
         {
             return;
@@ -105,8 +112,38 @@ public partial class TranscriptList : UserControl
 
         var releasePoint = e.GetPosition(this);
         var source = e.Source as Visual;
+        if (NcwDensity.GetIsTouch(this) && _touchPressPoint is { } press && (releasePoint - press) is var delta && ((delta.X * delta.X) + (delta.Y * delta.Y)) < 100)
+        {
+            ToggleTouchMessageTools(source);
+        }
+
+        _touchPressPoint = null;
         // 延后到 Input 之后,等 SelectableTextBlock / NcwMarkdown 完成本次释放后的选区更新
         Dispatcher.UIThread.Post(() => TryShowSelectionBar(source, releasePoint), DispatcherPriority.Input);
+    }
+
+    /// <summary>移动端(touch)轻点消息行切换操作工具条(03 §14.7):点中行内按钮不干预,再点同一行或空白处收起。</summary>
+    private void ToggleTouchMessageTools(Visual? source)
+    {
+        if (source is null || source.FindAncestorOfType<Avalonia.Controls.Button>(includeSelf: true) is not null)
+        {
+            return;
+        }
+
+        var msg = source.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("msg"));
+        SetTouchOpen(msg == _touchOpenMsg ? null : msg);
+    }
+
+    private void SetTouchOpen(Border? target)
+    {
+        if (_touchOpenMsg == target)
+        {
+            return;
+        }
+
+        _touchOpenMsg?.Classes.Set("touchOpen", false);
+        _touchOpenMsg = target;
+        _touchOpenMsg?.Classes.Set("touchOpen", true);
     }
 
     private void TryShowSelectionBar(Visual? source, Point anchor)

@@ -1794,7 +1794,7 @@
     <unit id="StartupHideDiagnostics"><segment><source>Hide diagnostics</source><target state="translated">收起诊断</target></segment></unit>
     <unit id="StartupCopyDiagnostics"><segment><source>Copy diagnostics</source><target state="translated">复制诊断信息</target></segment></unit>
     <unit id="StartupQuit"><segment><source>Quit</source><target state="translated">退出</target></segment></unit>
-    <unit id="CmdCommandPalette"><segment><source>Command palette</source><target state="translated">命令面板</target></segment></unit>
+    <unit id="CmdCommandPalette"><segment><source>Search and commands</source><target state="translated">搜索与命令</target></segment></unit>
     <unit id="CmdNewSession"><segment><source>New session</source><target state="translated">新建会话</target></segment></unit>
     <unit id="CmdSearchProject"><segment><source>Search sessions, files and commands</source><target state="translated">搜索会话、文件和命令</target></segment></unit>
     <unit id="CmdCloseTab"><segment><source>Close tab</source><target state="translated">关闭标签页</target></segment></unit>
@@ -2098,7 +2098,8 @@
     <unit id="TodosEmptyHint"><segment><source>No active to-do items for this session.</source><target state="translated">当前会话还没有待办事项。</target></segment></unit>
     <unit id="HistoryEmptyHint"><segment><source>No file changes recorded in this session yet.</source><target state="translated">本会话还没有记录到文件改动。</target></segment></unit>
     <unit id="HistoryOpenInReview"><segment><source>Inspect in Review</source><target state="translated">在审查中查看</target></segment></unit>
-    <unit id="ApprovalFeedbackHint"><segment><source>Optional reason or note (sent on deny)</source><target state="translated">可选：填写拒绝理由或说明</target></segment></unit>
+    <unit id="ApprovalFeedbackHint"><segment><source>Reason (sent when you deny)</source><target state="translated">拒绝理由（随「拒绝」一起发给助手）</target></segment></unit>
+    <unit id="ApprovalAddReason"><segment><source>Add a reason</source><target state="translated">附拒绝理由</target></segment></unit>
     <unit id="InteractionPlanApproveNewSession"><segment><source>Approve in new session</source><target state="translated">在新会话中批准执行</target></segment></unit>
     <unit id="SlashPlanDescription"><segment><source>Toggle Plan mode (design before editing)</source><target state="translated">切换规划模式（先出方案再改代码）</target></segment></unit>
     <unit id="SlashPlanHint"><segment><source>[on|off]</source><target state="translated">[on|off]</target></segment></unit>
@@ -2323,8 +2324,6 @@
     <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="translated">已排队 {0} 条</target></segment></unit>
     <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="translated">清空</target></segment></unit>
     <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="translated">展开 / 收起排队列表</target></segment></unit>
-    <unit id="ComposerFooterShortcuts"><segment><source>⌘K Command palette · ⌘, Settings</source><target state="translated">⌘K 命令面板 · ⌘, 设置</target></segment></unit>
-    <unit id="ComposerFooterShortcutsWin"><segment><source>Ctrl+K Command palette · Ctrl+, Settings</source><target state="translated">Ctrl+K 命令面板 · Ctrl+, 设置</target></segment></unit>
     <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="translated">拖放文件或图片以添加附件</target></segment></unit>
     <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="translated">思考 {0} 次</target></segment></unit>
     <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="translated">复制输出</target></segment></unit>
@@ -2358,5 +2357,9 @@
     <unit id="PaletteGroupSettings"><segment><source>Settings</source><target state="translated">设置</target></segment></unit>
     <unit id="GeneralImageGenerationHint"><segment><source>Exposes image generation to the agent when enabled; the image model below is inactive while off.</source><target state="translated">开启后才向 Agent 暴露图片生成工具；关闭时下方图片模型暂不生效。</target></segment></unit>
     <unit id="GeneralVideoAudioHint"><segment><source>Video and audio tools are available automatically once a model is configured.</source><target state="translated">视频与音频工具无需单独开关，配置可用模型后即可使用。</target></segment></unit>
+    <unit id="LoadEarlierMessages"><segment><source>Load earlier messages</source><target state="translated">加载更早的消息</target></segment></unit>
+    <unit id="LoadingEarlierMessages"><segment><source>Loading earlier messages…</source><target state="translated">正在加载更早的消息…</target></segment></unit>
+    <unit id="OriginGatewaySession"><segment><source>Created via API gateway</source><target state="translated">由开放网关创建</target></segment></unit>
+    <unit id="OriginGatewayPrompt"><segment><source>Via API gateway</source><target state="translated">来自开放网关</target></segment></unit>
   </file>
 </xliff>

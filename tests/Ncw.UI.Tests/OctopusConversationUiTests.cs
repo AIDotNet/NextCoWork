@@ -240,7 +240,8 @@ public class OctopusConversationUiTests : IDisposable
         var composer = shell.GetVisualDescendants().OfType<ComposerView>().Single(c => c.IsEffectivelyVisible);
         var footerSettings = composer.FindControl<PlainButton>("FooterSettingsButton")!;
         Assert.False(footerSettings.IsEffectivelyVisible);
-        Assert.Contains(OperatingSystem.IsMacOS() ? "⌘K" : "Ctrl+K", composer.FindControl<TextBlock>("FooterShortcutText")!.Text);
+        // 页脚不再常驻「⌘K 命令面板 · ⌘, 设置」(03 §14.3)
+        Assert.Null(composer.FindControl<TextBlock>("FooterShortcutText"));
     }
 
     [AvaloniaFact]

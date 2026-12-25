@@ -1260,3 +1260,46 @@ ticker 自己的节奏不在档位表里,作为 `NcwTickerText` 里的**命名�
 - 无头 UI 测试(`ManualFrameClock`):`TickerMotionTests`(ticker 终态精确、中间帧位置 / 透明度在区间内、减弱 / 关闭级别无位移、离开界面树后不再请求帧、容器回收后不残留);`OctopusConversationUiTests`(用户长消息 8 行折叠与暂停跟随、展开分组 1.5px 左轨、diff 底色、思考块 `NcwTickerText` 流式上滚与 220px 限高、空会话起步建议按压缩放、紧凑「回到最新」);`OctopusComposerAndInteractionUiTests`(`NcwSteppedSlider` 键盘与动效级别、`NcwCopyButton` 确认反馈与卸载清理、分割引擎胶囊一键循环与可搜索模型弹层/供应商筛选/置顶/⌘M、排队折叠托盘与引用卡片、AskUser `chipChoice` 与 `PlanPreviewModal` 挂起 WebView 空域 + 分层 `Esc` 退场);`ComposerMenuUiTests`(聚焦描边渐变与工具行按压缩放)。
 - 截图:`ConversationScreenshotTests` 在 600 / 900 / 1200 / 1500 × 深浅下逐张目视检查;`OctopusComposerAndInteractionUiTests` 补充 `convo-octopus-model-popup-*`、`convo-octopus-quotes-queue-*`、`convo-octopus-plan-modal-*`;`MotionScreenshotTests` 抓 ticker 终态矩阵(关闭 / 减弱 × 4 宽 × 深浅)与完整级别中段帧截图(`motion-ticker-mid-*`,同 §9.6);`MobileScreenshotTests` 验证 360 / 390 / 430 宽触控会话页。
 - 真窗口:`tools/MotionSmoke` 在 macOS 60 Hz 真窗口实测通过(`ticker.frames` 56 帧、p50 16.7 ms、p95 18.5 ms、max 18.6 ms、> 33 ms 为 0、布局高度 89.0 px 恒定,完整 / 减弱 / 关闭终态一致,并留存 `ticker-slide-60/140/260ms.png` 中间帧)。
+
+## 14. 界面深度精简与一致性收敛(2026-12)
+
+基于全量截图(桌面会话、设置 / 管理页、移动端)与 XAML 审计落地的界面精简与统一规范,不改协议与数据真源:
+
+### 14.1 待处理条去重(`ConversationView.PendingHereShown`)
+
+- 视图层按视口内实际露出的 `InteractionCard` 数量计算纯 UI 属性 `PendingHereShown`(不改 `ConversationViewModel.PendingHere` 这一事实)。
+- 当前会话的所有待处理卡片都已经完整露在视野内时,`PendingHereShown = 0`:待处理条不再重复提示「这个会话里有 N 项等你处理」,也不显示「下一项」按钮;仅在有卡片滚出视野或其他会话仍有待处理时才显示对应条目。
+
+### 14.2 底部状态托盘合并(`StatusTray`)
+
+- 输入框上方的待办(`Todo`)、目标(`Goal`)、待处理条(`PendingRow`)合进同一张发丝线分隔的托盘卡 `StatusTray`,不再各自叠成三张独立卡片挤占转录视口。
+- 待办与目标默认折叠为单行摘要(标题 + 当前进行项 / 条件 + 进度或轮次 + 旋转箭头),点击行头按需展开完整清单与操作;三项均为空时托盘整体隐藏不占位。
+
+### 14.3 快捷键提示减噪与搜索入口统一
+
+- 取消输入框页脚右侧常驻的「⌘K 命令面板 · ⌘, 设置」(⌘K 已写在侧边栏入口上,设置由侧边栏底部齿轮或收起态页脚齿轮进入)。
+- 输入框工具行内的「Enter 发送 · ⇧Enter 换行 · ↑↓ 历史」只在空会话(`Composer.emptySession`)出现,有内容后自动收起。
+- 侧边栏搜索入口与命令面板标题统一文案为「搜索与命令」(`CmdCommandPalette`)。
+
+### 14.4 权限分段浮卡显式文案
+
+- 引擎弹层的权限分段浮卡(`ComposerView`)每档改为「图标 + 名称」(询问 / 自动 / 完全访问),浮卡最大宽度放宽至 360px,避免三枚盾牌图标仅靠内芯区分造成安全误选。
+
+### 14.5 审批卡拒绝理由默认收起
+
+- 工具审批卡片(`InteractionCard`)不再常驻整行空白输入框,改为操作行末尾的「附拒绝理由」(`ApprovalAddReason`)次级按钮;点击才展开并自动聚焦输入框(已填写内容在虚拟化回收重绑时保持展开)。
+
+### 14.6 设置 / 管理页密度与内联面板统一
+
+- **等宽样式修复**:`NcwStyles.axaml` 的 `.mono` 与 `.hint` 同时匹配 `TextBlock` 与 `SelectableTextBlock`(Avalonia 类型选择器不匹配派生类型),清理视图内重复的 `.mono` 定义,确保所有可选中的代码、diff、路径、指纹统一使用 `Geist Mono`。
+- **按钮尺寸统一**:设置与管理页(`McpPage`、`EnvironmentsPage`、`ProviderDetail`、`PluginsPage`、`GeneralSettingsPage`、`HooksPage`、`SkillsPage`、`StoragePage`、`SchedulesPage`)的卡片内操作、顶部工具栏、编辑器提交栏与确认条按钮统一使用 `Size="Small"`,与图标按钮和开关对齐。
+- **内联展开替代底端堆积**:定时任务的「运行记录与详情」(`SchedulesPage`)和 MCP 服务器的「资源与提示」(`McpPage`)改为在当前选中卡片底部发丝线之下就地展开(`IsRunsOpen` / `IsBrowsing`),再次点击收起,不再把详情堆在整个列表最底部。
+
+### 14.7 移动端降噪
+
+- **收件箱描边克制(`InboxPage`)**:仅高风险工具审批(`ShowsDanger`)保留红色描边,普通审批 / 提问 / 计划 / 目标提案使用常规卡片描边配合左侧语义图标色区分,突出真正危险的操作。
+- **消息操作条按需展开(`TranscriptList`)**:触控密度(`.touch`)下不再在每条消息下方常驻 4 个操作图标;轻点消息行切换显示该条操作条(`.touchOpen`),再点自身或空白处收起,编辑与确认删除状态仍钉住(`.pinned`)。
+
+### 14.8 设计系统样式收敛
+
+- 胶囊圆角统一使用 `{arc:ArcDesignTokenResource RadiusPill}` / `Classes="capsule"`,清理 `CornerRadius="999"`、`9`、`10` 等零散字面值;清理 `FontSize="10.5"` / `14.5` 等零散小数点字号,回落到 Arc 字号阶梯(`TypeXS` / 正文 / `TypeSM` / `TypeLG`);将重复的 `Border.chip.danger` 样式提升至 `NcwStyles.axaml`。

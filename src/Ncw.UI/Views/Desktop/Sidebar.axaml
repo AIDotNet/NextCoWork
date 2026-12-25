@@ -202,10 +202,10 @@
             </ui:NcwDropdownMenu.Trigger>
           </ui:NcwDropdownMenu>
         </Grid>
-        <ui:PlainButton Height="26" Padding="8,0" Command="{Binding SearchCommand}" AutomationProperties.Name="{l:NcwText Search}">
+        <ui:PlainButton Height="26" Padding="8,0" Command="{Binding SearchCommand}" AutomationProperties.Name="{l:NcwText CmdCommandPalette}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
             <lucide:LucideIcon Kind="Search" Size="15" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-            <TextBlock Grid.Column="1" Text="{l:NcwText Search}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{l:NcwText CmdCommandPalette}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <TextBlock x:Name="SearchKey" Grid.Column="2" Classes="keyHint" />
           </Grid>
         </ui:PlainButton>

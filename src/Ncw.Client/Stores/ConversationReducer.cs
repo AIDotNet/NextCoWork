@@ -17,14 +17,55 @@ public static class ConversationReducer
     public static ConversationState ApplySession(ConversationState state, string deviceId, SessionTopicState snapshot, long knownRev = 0)
     {
         var key = new SessionRef(deviceId, snapshot.Page.Session.Id);
-        var next = OrchestrationReducer.WithTodo(new SessionView(key, snapshot.Page.Session, [.. snapshot.Page.Messages], snapshot.Page.HasMore, snapshot.Queue, snapshot.ActiveRunId));
+        ImmutableArray<MessageDto> messages = [.. snapshot.Page.Messages];
+        var hasMore = snapshot.Page.HasMore;
+        // 断线重连 / 重新订阅拿到最新一页时,如果客户端此前已经往上翻出过更早的历史且仍与新快照衔接,保留已翻出的前缀,别把用户刚翻出来的记录折回 50 条
+        if (state.Sessions.TryGetValue(key, out var existing) && messages.Length > 0 && existing.Messages.Length > 0)
+        {
+            var firstId = messages[0].Id;
+            var overlap = -1;
+            for (var i = 0; i < existing.Messages.Length; i++)
+            {
+                if (existing.Messages[i].Id == firstId)
+                {
+                    overlap = i;
+                    break;
+                }
+            }
+
+            if (overlap > 0)
+            {
+                var incoming = messages.Select(static m => m.Id).ToHashSet(StringComparer.Ordinal);
+                var prefix = existing.Messages.Take(overlap).Where(m => !incoming.Contains(m.Id));
+                messages = [.. prefix, .. messages];
+                hasMore = existing.HasMore;
+            }
+        }
+
+        var next = OrchestrationReducer.WithTodo(new SessionView(key, snapshot.Page.Session, messages, hasMore, snapshot.Queue, snapshot.ActiveRunId));
         // 快照是权威的,但队列只收更新的那份(队列版本全局单调)。
-        if (state.Sessions.TryGetValue(key, out var existing) && existing.Queue.Rev > next.Queue.Rev)
+        if (existing is not null && existing.Queue.Rev > next.Queue.Rev)
         {
             next = next with { Queue = existing.Queue };
         }
 
         return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, key.SessionId, knownRev);
+    }
+
+    /// <summary>往上翻页拿到更早的一页历史(<c>sessions.getPage</c>):只在队首锚点仍一致时拼接,避免等待期间历史被重置后错拼。</summary>
+    public static ConversationState PrependPage(ConversationState state, string deviceId, string sessionId, string anchorMessageId, SessionPageDto page, long knownRev = 0)
+    {
+        var key = new SessionRef(deviceId, sessionId);
+        if (!state.Sessions.TryGetValue(key, out var view) || view.Messages.IsEmpty || view.Messages[0].Id != anchorMessageId)
+        {
+            return state;
+        }
+
+        var known = view.Messages.Select(static m => m.Id).ToHashSet(StringComparer.Ordinal);
+        var earlier = page.Messages.Where(m => !known.Contains(m.Id)).ToList();
+        var merged = earlier.Count == 0 ? view.Messages : [.. earlier, .. view.Messages];
+        var next = OrchestrationReducer.WithTodo(view with { Messages = merged, HasMore = page.HasMore });
+        return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, sessionId, knownRev);
     }
 
     public static ConversationState ApplySessionUpdated(ConversationState state, string deviceId, SessionDto meta) =>

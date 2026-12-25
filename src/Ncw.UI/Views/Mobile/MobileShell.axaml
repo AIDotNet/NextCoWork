@@ -44,10 +44,10 @@
           <ui:NcwTabbarItem x:Name="SettingsTab" Content="{l:NcwText Settings}" />
         </ui:NcwTabbar>
         <Grid ColumnDefinitions="*,*,*,*" IsHitTestVisible="False" VerticalAlignment="Top">
-          <Border x:Name="InboxBadge" MinWidth="18" Height="18" Padding="5,0" CornerRadius="9" Margin="26,2,0,0"
+          <Border x:Name="InboxBadge" Classes="capsule" MinWidth="18" Height="18" Padding="5,0" Margin="26,2,0,0"
                   HorizontalAlignment="Center" VerticalAlignment="Top" Background="{arc:ArcDesignTokenResource Danger}"
                   IsVisible="{Binding Inbox.BadgeCount, Converter={x:Static cv:NameNotEqualsConverter.Instance}, ConverterParameter=0}">
-            <TextBlock Text="{Binding Inbox.BadgeCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TextBlock Text="{Binding Inbox.BadgeCount}" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
           </Border>
         </Grid>

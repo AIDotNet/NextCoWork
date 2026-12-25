@@ -87,7 +87,8 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:InboxEntryViewModel">
                         <ui:PlainButton Padding="0" Click="OnEntryClick" CornerRadius="12" AutomationProperties.Name="{Binding Converter={x:Static cv:InboxHeadlineConverter.Instance}}">
-                          <Border Classes="card" Padding="14,12" Classes.attention="{Binding NeedsAction}" Classes.danger="{Binding ShowsDanger}"
+                          <!-- 只给高风险审批留红色描边(03 §14.7),其余待处理项靠左侧语义图标色区分,避免整屏彩色描边互相抵消 -->
+                          <Border Classes="card" Padding="14,12" Classes.danger="{Binding ShowsDanger}"
                                   Opacity="{Binding IsDimmed, Converter={x:Static cv:ArchivedOpacityConverter.Instance}}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                               <!-- 种类图标 -->

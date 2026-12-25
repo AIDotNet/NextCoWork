@@ -19,6 +19,30 @@ public static class TranscriptBuilder
 
     private const int MaxLineLength = 200;
 
+    /// <summary>从消息 <c>MetaJson</c> 识别是否由开放网关提交(<c>{"input":{"origin":"gateway"}}</c>,容错不抛)。</summary>
+    private static bool IsGatewayInput(string? metaJson)
+    {
+        if (string.IsNullOrEmpty(metaJson) || !metaJson.Contains("\"gateway\"", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(metaJson);
+            return doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("input", out var input)
+                && input.ValueKind == JsonValueKind.Object
+                && input.TryGetProperty("origin", out var origin)
+                && origin.ValueKind == JsonValueKind.String
+                && string.Equals(origin.GetString(), "gateway", StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <param name="fallbackEnv">落库的旧调用没带环境标识时,用项目所在的环境兜底(设备 + 环境)。</param>
     /// <param name="deviceUnknown">设备断开:转录末尾加「状态未知」,运行中的东西不再当成还在跑(规则 7)。</param>
     /// <param name="groupFinishedWork">已完成的一轮把最后一段文字以外的操作收成「工作区」分组(<see cref="WorkGroupRow"/>)。主对话打开;子代理转录不分组。</param>
@@ -130,7 +154,7 @@ public static class TranscriptBuilder
 
             if (user && !message.Internal && (userText.Count > 0 || files.Count > 0 || images > 0))
             {
-                rows.Add(new UserRow(message.Id, message.Id, string.Concat(userText), string.Join(", ", files), images, DateTimeOffset.FromUnixTimeMilliseconds(message.CreatedAt)));
+                rows.Add(new UserRow(message.Id, message.Id, string.Concat(userText), string.Join(", ", files), images, DateTimeOffset.FromUnixTimeMilliseconds(message.CreatedAt), IsGatewayInput(message.MetaJson)));
             }
         }
 

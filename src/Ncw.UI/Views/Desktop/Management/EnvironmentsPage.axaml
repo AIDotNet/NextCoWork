@@ -24,24 +24,24 @@
         <TextBlock Classes="hint" VerticalAlignment="Center" TextWrapping="Wrap"
                    Text="{Binding Scope.DeviceName, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=EnvOriginHint}" />
         <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
-          <ui:NcwButton Variant="Ghost" Command="{Binding ToggleKnownHostsCommand}" IsEnabled="{Binding CanWrite}"
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ToggleKnownHostsCommand}" IsEnabled="{Binding CanWrite}"
                         arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Fingerprint" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Fingerprint" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText EnvKnownHosts}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton Variant="Secondary" Command="{Binding OpenImportCommand}" IsEnabled="{Binding CanWrite}"
+          <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding OpenImportCommand}" IsEnabled="{Binding CanWrite}"
                         arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="FileDown" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="FileDown" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText EnvImportSshConfig}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton Variant="Primary" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
+          <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
                         arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Plus" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Plus" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText EnvAdd}" />
             </StackPanel>
           </ui:NcwButton>
@@ -52,7 +52,7 @@
       <Border Classes="card" Padding="12,10" IsVisible="{Binding IsDefaultRemote}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
           <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText EnvDefaultRemoteHint}" />
-          <ui:NcwButton Grid.Column="1" Variant="Ghost" Command="{Binding ResetDefaultToLocalCommand}" IsEnabled="{Binding CanWrite}"
+          <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding ResetDefaultToLocalCommand}" IsEnabled="{Binding CanWrite}"
                         Content="{l:NcwText EnvResetDefaultLocal}" />
         </Grid>
       </Border>
@@ -64,8 +64,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingRemove.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=EnvRemoveTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText EnvRemoveHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmRemoveCommand}" Content="{l:NcwText DeleteLabel}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelRemoveCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmRemoveCommand}" Content="{l:NcwText DeleteLabel}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelRemoveCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -93,7 +93,7 @@
               <ui:NcwInput Text="{Binding Host, Mode=TwoWay}" Label="{l:NcwText EnvAlias}" Description="{l:NcwText EnvAliasHint}" Placeholder="my-server" />
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom" Margin="8,0,0,0">
-                  <ui:NcwButton Variant="Secondary"
+                  <ui:NcwButton Variant="Secondary" Size="Small"
                                 IsVisible="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).CanPickLocalFile}"
                                 Command="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).PickConfigFileCommand}"
                                 Content="{l:NcwText EnvBrowseFile}" />
@@ -117,7 +117,7 @@
               <StackPanel Spacing="6" IsVisible="{Binding UsesIdentity}">
                 <DockPanel>
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom" Margin="8,0,0,0">
-                    <ui:NcwButton Variant="Secondary"
+                    <ui:NcwButton Variant="Secondary" Size="Small"
                                   IsVisible="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).CanPickLocalFile}"
                                   Command="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).PickIdentityFileCommand}"
                                   Content="{l:NcwText EnvBrowseFile}" />
@@ -200,13 +200,13 @@
                        Text="{Binding SaveFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
 
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Primary"
+              <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small"
                             Command="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).SaveCommand}"
                             IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
-              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary"
+              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Size="Small"
                             Command="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).TestDraftCommand}"
                             IsEnabled="{Binding CanTest}" Content="{l:NcwText EnvTest}" />
-              <ui:NcwButton Variant="Ghost"
+              <ui:NcwButton Variant="Ghost" Size="Small"
                             Command="{Binding $parent[UserControl].((vm:EnvironmentsViewModel)DataContext).CloseEditorCommand}"
                             Content="{l:NcwText Cancel}" />
             </WrapPanel>
@@ -219,7 +219,7 @@
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Classes="hint" VerticalAlignment="Center" Text="{l:NcwText EnvTesting}" />
-          <ui:NcwButton Grid.Column="2" Variant="Ghost" Command="{Binding CancelTestCommand}" Content="{l:NcwText Cancel}" />
+          <ui:NcwButton Grid.Column="2" Variant="Ghost" Size="Small" Command="{Binding CancelTestCommand}" Content="{l:NcwText Cancel}" />
         </Grid>
       </Border>
 
@@ -248,7 +248,7 @@
             <StackPanel Spacing="6">
               <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" Text="{l:NcwText EnvHostKeyChangedDetail}" />
               <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding TestResult.Error.HostKey.Presented}" />
-              <ui:NcwButton HorizontalAlignment="Left" Variant="Danger" Command="{Binding ForgetTestMismatchHostKeyCommand}" Content="{l:NcwText EnvForgetHostKey}" />
+              <ui:NcwButton HorizontalAlignment="Left" Variant="Danger" Size="Small" Command="{Binding ForgetTestMismatchHostKeyCommand}" Content="{l:NcwText EnvForgetHostKey}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -270,8 +270,8 @@
 
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom" Margin="8,0,0,0">
-                <ui:NcwButton Variant="Secondary" IsVisible="{Binding CanPickLocalFile}" Command="{Binding PickImportConfigFileCommand}" Content="{l:NcwText EnvBrowseFile}" />
-                <ui:NcwButton Variant="Secondary" Command="{Binding LoadImportCandidatesCommand}" IsLoading="{Binding IsImporting}" Content="{l:NcwText Refresh}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding CanPickLocalFile}" Command="{Binding PickImportConfigFileCommand}" Content="{l:NcwText EnvBrowseFile}" />
+                <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding LoadImportCandidatesCommand}" IsLoading="{Binding IsImporting}" Content="{l:NcwText Refresh}" />
               </StackPanel>
               <ui:NcwInput Text="{Binding ImportConfigFile, Mode=TwoWay}" Label="{l:NcwText EnvConfigFile}" Placeholder="~/.ssh/config" />
             </DockPanel>
@@ -308,7 +308,7 @@
                                    Text="{Binding Warnings, Converter={x:Static cv:JoinConverter.Instance}}" />
                       </StackPanel>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <ui:NcwButton Variant="Secondary" IsVisible="{Binding CanImport}" Command="{Binding ImportCommand}" Content="{l:NcwText EnvImportOne}" />
+                        <ui:NcwButton Variant="Secondary" Size="Small" IsVisible="{Binding CanImport}" Command="{Binding ImportCommand}" Content="{l:NcwText EnvImportOne}" />
                         <TextBlock Classes="hint" IsVisible="{Binding AlreadyImported}" Text="{l:NcwText EnvImported}" />
                         <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" IsVisible="{Binding !Importable}" Text="{l:NcwText EnvNotImportable}" />
                       </StackPanel>
@@ -331,7 +331,7 @@
                 <TextBlock Classes="hint" Text="{l:NcwText EnvKnownHostsHint}" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                <ui:NcwButton Variant="Ghost" Command="{Binding LoadKnownHostsCommand}" IsLoading="{Binding IsLoadingKnownHosts}" Content="{l:NcwText Refresh}" />
+                <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding LoadKnownHostsCommand}" IsLoading="{Binding IsLoadingKnownHosts}" Content="{l:NcwText Refresh}" />
                 <ui:NcwButton Classes="icon" Variant="Ghost" Command="{Binding ToggleKnownHostsCommand}" AutomationProperties.Name="{l:NcwText Close}">
                   <lucide:LucideIcon Kind="X" Size="14" />
                 </ui:NcwButton>
@@ -357,7 +357,7 @@
                         </WrapPanel>
                         <SelectableTextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" Text="{Binding DisplayFingerprint}" TextWrapping="Wrap" />
                       </StackPanel>
-                      <ui:NcwButton Grid.Column="1" Variant="Ghost" VerticalAlignment="Center" Command="{Binding ForgetCommand}" Content="{l:NcwText EnvForgetHostKey}" />
+                      <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" VerticalAlignment="Center" Command="{Binding ForgetCommand}" Content="{l:NcwText EnvForgetHostKey}" />
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -424,7 +424,7 @@
                       <TextBlock Classes="hint" Text="{l:NcwText EnvPinnedFingerprint}" />
                       <SelectableTextBlock Classes="mono" TextWrapping="Wrap" Text="{Binding PinnedFingerprints}" />
                     </StackPanel>
-                    <ui:NcwButton HorizontalAlignment="Left" Variant="Danger" Command="{Binding ForgetMismatchHostKeyCommand}"
+                    <ui:NcwButton HorizontalAlignment="Left" Variant="Danger" Size="Small" Command="{Binding ForgetMismatchHostKeyCommand}"
                                   IsEnabled="{Binding $parent[ItemsControl].((vm:EnvironmentsViewModel)DataContext).CanWrite}"
                                   Content="{l:NcwText EnvForgetHostKey}" />
                   </StackPanel>
@@ -432,18 +432,18 @@
 
                 <!-- 主操作 + 「⋯」菜单 -->
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <ui:NcwButton Variant="Secondary" Command="{Binding ConnectCommand}" IsVisible="{Binding PrimaryIsConnect}"
+                  <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding ConnectCommand}" IsVisible="{Binding PrimaryIsConnect}"
                                 IsEnabled="{Binding CanConnect}"
                                 Content="{l:NcwText EnvConnect}" />
-                  <ui:NcwButton Variant="Secondary" Command="{Binding DisconnectCommand}" IsVisible="{Binding PrimaryIsDisconnect}"
+                  <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding DisconnectCommand}" IsVisible="{Binding PrimaryIsDisconnect}"
                                 IsEnabled="{Binding CanDisconnect}"
                                 Content="{l:NcwText EnvDisconnect}" />
-                  <ui:NcwButton Variant="Ghost" Command="{Binding CancelConnectCommand}" IsVisible="{Binding PrimaryIsCancel}"
+                  <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelConnectCommand}" IsVisible="{Binding PrimaryIsCancel}"
                                 Content="{l:NcwText Cancel}" />
                   <ui:NcwDropdownMenu DataContextChanged="OnRowMenuDataContext" IsEnabled="{Binding $parent[ItemsControl].((vm:EnvironmentsViewModel)DataContext).CanWrite}">
                     <ui:NcwDropdownMenu.Trigger>
                       <ui:NcwButton Classes="icon" Variant="Ghost" AutomationProperties.Name="{l:NcwText More}" arc:Tooltip.Tip="{l:NcwText More}">
-                        <lucide:LucideIcon Kind="Ellipsis" Size="16" />
+                        <lucide:LucideIcon Kind="Ellipsis" Size="15" />
                       </ui:NcwButton>
                     </ui:NcwDropdownMenu.Trigger>
                   </ui:NcwDropdownMenu>
