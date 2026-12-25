@@ -3,8 +3,7 @@ using Ncw.Agent.Skills.Install;
 namespace Ncw.Agent.Skills.Tests;
 
 /// <summary>
-/// 内置 Skill 的铺设,移植自 2.x <c>kernel/skill/__tests__/bundled.test.ts</c>。<c>resources/skills</c> 在本分支还没有(随资源打包),所以用测试里造的源目录;
-/// 「随应用发布的 repo-init 单文件」「skills-creator 可被发现」那几条需要真资源,等资源进来后补(见 parity)。
+/// 内置 Skill 的铺设,移植自 2.x <c>kernel/skill/__tests__/bundled.test.ts</c>,并覆盖随应用内嵌的真实 <c>resources/skills</c>(<c>repo-init</c>、<c>skills-creator</c>、<c>plugin-builder</c>)。
 /// </summary>
 public sealed class BundledSkillsTests : IDisposable
 {
@@ -116,5 +115,38 @@ public sealed class BundledSkillsTests : IDisposable
         Assert.Empty(await InstallAsync());
 
         Assert.False(File.Exists(Path.Combine(Target, "repo-init", "leak.txt")));
+    }
+
+    [Fact]
+    public async Task Embedded_bundled_skills_install_repo_init_skills_creator_and_plugin_builder_cleanly()
+    {
+        Assert.Empty(await BundledSkills.InstallEmbeddedAsync(_fx.Env, _fx.P(Target)));
+        Assert.Empty(await BundledSkills.InstallEmbeddedAsync(_fx.Env, _fx.P(Target)));
+
+        var scan = await SkillLoader.ScanAsync(new SkillScanInput(_fx.Env, _fx.P(Target), new SshLikeEnvironment(_fx.Env), _fx.P(_fx.ProjectSkills)));
+        Assert.Empty(scan.Diagnostics);
+
+        var byName = scan.Skills.ToDictionary(s => s.Name, StringComparer.Ordinal);
+        Assert.Contains("repo-init", byName.Keys);
+        Assert.Contains("skills-creator", byName.Keys);
+        Assert.Contains("plugin-builder", byName.Keys);
+
+        // repo-init / skills-creator 都是单文件,SSH 远端会话照样可用;plugin-builder 带 references/,仅本机可用
+        Assert.False(byName["repo-init"].ClientAssetsOnly);
+        Assert.False(byName["skills-creator"].ClientAssetsOnly);
+        Assert.True(byName["plugin-builder"].ClientAssetsOnly);
+        Assert.True(File.Exists(Path.Combine(Target, "repo-init", SkillLoader.BundledMarker)));
+        Assert.True(File.Exists(Path.Combine(Target, "plugin-builder", "references", "runtime-api.md")));
+    }
+
+    [Fact]
+    public async Task Embedded_bundled_install_never_overwrites_a_users_same_named_skill_without_sentinel()
+    {
+        Fx.Put(Target, "repo-init", "---\ndescription: custom user repo-init\n---\nuser custom body\n");
+
+        Assert.Empty(await BundledSkills.InstallEmbeddedAsync(_fx.Env, _fx.P(Target)));
+
+        Assert.Contains("user custom body", File.ReadAllText(Path.Combine(Target, "repo-init", "SKILL.md")));
+        Assert.False(File.Exists(Path.Combine(Target, "repo-init", SkillLoader.BundledMarker)));
     }
 }

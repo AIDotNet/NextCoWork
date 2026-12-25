@@ -174,6 +174,25 @@ public sealed class ExtensionsTests : IAsyncLifetime
         Assert.Contains((await _owner.CallAsync(CommandsMethods.ListAll, new CommandsScopeParams(project.WorkspaceId))).Commands, c => c.Name == "ship" && !c.Enabled);
     }
 
+    [Fact]
+    public async Task Startup_installs_bundled_repo_init_skill_so_slash_init_can_load_it()
+    {
+        var project = await _rig.AddProjectAsync(_owner);
+        var listed = await _owner.CallAsync(SkillsMethods.List, new SkillsScopeParams(project.WorkspaceId));
+
+        Assert.Contains(listed.Skills, s => s.Name == "repo-init" && s.GlobalEnabled && s.ActiveInWorkspace);
+        Assert.Contains(listed.Skills, s => s.Name == "skills-creator" && s.GlobalEnabled && s.ActiveInWorkspace);
+        Assert.Contains(listed.Skills, s => s.Name == "plugin-builder" && s.GlobalEnabled && s.ActiveInWorkspace);
+
+        var session = await _rig.CreateSessionAsync(_owner, project);
+        _rig.Llm.Then(Up.Calls(("c-init", "Skill", """{"name":"repo-init"}"""))).Then(Up.Say("loaded repo-init"));
+        var start = await _rig.StartAsync(_owner, session.Id, "run repo-init");
+        await (await RunWatch.OpenAsync(_owner, start.RunId)).SettledAsync();
+
+        Assert.Contains("repo-init", _rig.Llm.Requests[0].System);
+        Assert.Contains("# Repo Init", TextOf(_rig.Llm.Requests[1].Messages));
+    }
+
     // ───────────────────────── 工具注册表 ─────────────────────────
 
     [Fact]
