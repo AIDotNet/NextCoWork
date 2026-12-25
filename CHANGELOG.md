@@ -2,6 +2,25 @@
 
 本文件记录 NextCoWork 3.x 的版本发布日志。版本号以 [Directory.Build.props](Directory.Build.props) 中的 `<Version>` 为准。
 
+## [3.0.15] - 2026-12-25
+
+### 新增与改进
+- **AI/ML API 供应商与 `web_search` 搜索后端（#208）**：新增 `aimlapi` 聚合平台供应商模版、环境变量/域名自动发现与端点型模型 `type` 分类及重复模型 ID 合并规则；新增 `aimlapi` 搜索适配器，支持受限 `wait_ms`、HTTP 202 `queued`/`running` 按 `next_poll_hint_ms` 轮询 `GET /v1/tools/runs/{id}`（含 URL 编码与取消传播），并在结果结构漂移时明确报错以便故障切换。
+- **长对话历史向上翻页**：客户端接入 `sessions.getPage` 分页拉取，会话存在更早消息时在转录顶部提供「加载更早的消息」入口，并在断线重连/重新订阅拿到重叠尾页时保留已翻出的更早历史前缀。
+- **开放网关来源标记界面展示（#180）**：侧边栏会话行与对话区用户消息气泡新增开放网关来源标识，直观区分由开放网关创建的会话与提交的提示词。
+- **界面深度精简与一致性收敛**：
+  - 将输入框上方的待办、目标与待处理条合并为统一的状态托盘 `StatusTray`（待办与目标默认折叠为单行摘要按需展开），且当当前会话所有待处理卡片均已在视野内时自动隐藏重复的待处理条提示；
+  - 引擎弹层的权限分段浮卡每档显式展示「图标 + 名称」防误选；工具审批卡片的拒绝理由输入框改为默认收起、点击「附拒绝理由」按需展开；
+  - 精简快捷键提示噪点（输入框页脚去除常驻快捷键文案、工具行内提示仅在空会话出现，侧边栏入口与命令面板标题统一为「搜索与命令」）；
+  - 统一设置与管理页按钮尺寸与等宽字体选择器（`SelectableTextBlock.mono`），定时任务运行记录与 MCP 资源/提示改为卡片内联展开；移动端收件箱仅对高风险审批保留红色描边，触控模式下消息工具条改为轻点按需展开。
+
+### 修复
+- **`/init` 命令不可用（#210）**：将 `resources/skills/`（`repo-init`、`skills-creator`、`plugin-builder`）内嵌至 `Ncw.Agent.Skills`，Agent 启动时自动原子铺设至全局技能目录（带 `.nextcowork-bundled` 哨兵且不覆盖用户同名技能），首次扫描前等待铺设就绪并刷新扩展修订号。
+- **压缩上下文后丢失/看不到更早对话记录（#209）**：修正 `MessageShape.IsTurnStart` 排除内部消息（`compact_boundary` 等），避免 `HistoryPage` 向前补齐轮次起点时在压缩边界处截断。
+- **Windows 中文输入法按 Shift 提交英文重复显示（#209）**：在 Windows 桌面端通过 `Win32Properties.AddWndProcHookCallback` 挂载 `WindowsImeDedup`，精准拦截 `WM_IME_COMPOSITION(GCS_RESULTSTR)` 提交后由 `DefWindowProc` 补发的重复 `WM_IME_CHAR` / `WM_CHAR`，避免 `WM_KEYUP(VK_SHIFT)` 清空状态后导致字符双写（如 `mqttmqtt`）。
+
+---
+
 ## [3.0.14] - 2026-12-21
 
 ### 新增与改进
