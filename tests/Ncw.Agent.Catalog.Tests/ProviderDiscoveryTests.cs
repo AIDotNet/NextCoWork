@@ -201,6 +201,15 @@ public sealed class ProviderDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_trustedrouter_key_in_the_environment_becomes_the_trustedrouter_candidate_on_its_own_host()
+    {
+        _host.Vars["TRUSTEDROUTER_API_KEY"] = "env-trusted-6666";
+
+        var c = Assert.Single(await Discovery.ScanAsync());
+        Assert.Equal(("trustedrouter", "TRUSTEDROUTER_API_KEY", "https://api.trustedrouter.com/v1", WireProtocol.OpenAiChat), (c.SuggestedId, c.Origin, c.BaseUrl, c.Protocol));
+    }
+
+    [Fact]
     public async Task Broken_or_missing_files_are_skipped_without_failing_the_scan()
     {
         File(".claude/settings.json", "{ not json");

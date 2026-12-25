@@ -81,4 +81,14 @@ public sealed class ProviderTemplatesTests
         Assert.True(aiml.NeedsKey);
         Assert.False(aiml.Featured);
     }
+
+    [Fact]
+    public void TrustedRouter_is_an_openai_chat_template_in_the_aggregator_group()
+    {
+        var router = Assert.Single(ProviderTemplates.All, t => t.Service == "trustedrouter");
+        Assert.Equal(("trustedrouter", "TrustedRouter", ProviderTemplateGroups.Aggregator, ProviderProtocol.OpenAiChat, "https://api.trustedrouter.com/v1", "https://trustedrouter.com/console/api-keys?utm_source=nextcowork"),
+            (router.Id, router.Name, router.Group, router.Protocol, router.BaseUrl, router.KeyUrl));
+        Assert.True(router.NeedsKey);
+        Assert.False(router.Featured);
+    }
 }
