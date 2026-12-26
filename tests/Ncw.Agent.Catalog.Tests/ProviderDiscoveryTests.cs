@@ -201,6 +201,15 @@ public sealed class ProviderDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_droprouter_key_in_the_environment_becomes_the_droprouter_candidate_on_its_own_host()
+    {
+        _host.Vars["DROPROUTER_API_KEY"] = "env-drop-7777";
+
+        var c = Assert.Single(await Discovery.ScanAsync());
+        Assert.Equal(("droprouter", "DROPROUTER_API_KEY", "https://droprouter.com/v1", WireProtocol.OpenAiChat), (c.SuggestedId, c.Origin, c.BaseUrl, c.Protocol));
+    }
+
+    [Fact]
     public async Task Broken_or_missing_files_are_skipped_without_failing_the_scan()
     {
         File(".claude/settings.json", "{ not json");

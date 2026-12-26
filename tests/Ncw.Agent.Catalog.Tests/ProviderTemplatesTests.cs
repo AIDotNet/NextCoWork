@@ -81,4 +81,14 @@ public sealed class ProviderTemplatesTests
         Assert.True(aiml.NeedsKey);
         Assert.False(aiml.Featured);
     }
+
+    [Fact]
+    public void DropRouter_is_an_openai_chat_template_in_the_aggregator_group()
+    {
+        var router = Assert.Single(ProviderTemplates.All, t => t.Service == "droprouter");
+        Assert.Equal(("droprouter", "DropRouter", ProviderTemplateGroups.Aggregator, ProviderProtocol.OpenAiChat, "https://droprouter.com/v1", "https://droprouter.com/#api-keys"),
+            (router.Id, router.Name, router.Group, router.Protocol, router.BaseUrl, router.KeyUrl));
+        Assert.True(router.NeedsKey);
+        Assert.False(router.Featured);
+    }
 }
