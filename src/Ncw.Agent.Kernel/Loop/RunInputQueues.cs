@@ -6,7 +6,7 @@ namespace Ncw.Agent.Kernel.Loop;
 /// 排队的输入。<see cref="Id"/> 就是最终那条用户消息的 id(2.x ★):相等之后「这条排队消息被消费了没有」不需要任何新事件回答——
 /// 看见同 id 的 <see cref="MessageEndEvent"/> 才算送达,不是「放进邮箱」就算。重放安全、幂等、恰好一次。
 /// </summary>
-public sealed record QueuedInput(MessageId Id, IReadOnlyList<Part> Parts, bool Internal = false);
+public sealed record QueuedInput(MessageId Id, IReadOnlyList<Part> Parts, bool Internal = false, string? InputOrigin = null);
 
 public enum QueueState
 {
@@ -150,7 +150,7 @@ public sealed class RunInputQueues(TimeProvider clock)
             _internal.Clear();
             _rev++;
             var now = clock.GetUtcNow();
-            return taken.Where(t => t.Parts.Count > 0).Select(t => new Message(t.Id, Role.User, t.Parts, now, t.Internal)).ToList();
+            return taken.Where(t => t.Parts.Count > 0).Select(t => new Message(t.Id, Role.User, t.Parts, now, t.Internal, InputOrigin: t.InputOrigin)).ToList();
         }
     }
 

@@ -10,6 +10,7 @@ using Ncw.Core.Domain;
 using Ncw.Protocol.Methods;
 using Ncw.Protocol.Session;
 using Ncw.UI.Chrome;
+using Ncw.UI.Localization;
 using Ncw.UI.Views.Desktop;
 
 namespace Ncw.UI.Tests;
@@ -100,6 +101,32 @@ public class DataGateTests
         Assert.Equal(DataGateMode.Blocked, vm.DataGate.Mode);
         Assert.True(vm.DataGate.CanRetry);
         Snapshot(window, "data-gate-blocked");
+    }
+
+    [AvaloniaFact]
+    public void Backup_and_database_failures_show_their_own_actionable_reasons()
+    {
+        var (window, vm, stores) = Render();
+        (string Reason, NcwTextKind Text)[] cases =
+        [
+            (DataReasons.BackupInvalid, NcwTextKind.DataReasonBackupInvalid),
+            (DataReasons.DatabaseLocked, NcwTextKind.DataReasonDatabaseLocked),
+            (DataReasons.DatabaseAccess, NcwTextKind.DataReasonDatabaseAccess),
+            (DataReasons.DatabaseCorrupt, NcwTextKind.DataReasonDatabaseCorrupt),
+            (DataReasons.DatabaseIo, NcwTextKind.DataReasonDatabaseIo),
+            (DataReasons.DatabaseFull, NcwTextKind.DataReasonDatabaseFull),
+        ];
+
+        foreach (var (reason, text) in cases)
+        {
+            SetData(stores, new DataStatus(DataStates.Failed, null, reason, null));
+            Dispatch();
+
+            Assert.Equal(DataGateMode.Failed, vm.DataGate.Mode);
+            Assert.True(vm.DataGate.CanRetry);
+            var visible = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToArray();
+            Assert.Contains(NcwTexts.Get(text), visible);
+        }
     }
 
     [AvaloniaFact]

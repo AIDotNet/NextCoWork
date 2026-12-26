@@ -11,4 +11,9 @@
     <ProjectReference Include="../Ncw.Agent.Environments/Ncw.Agent.Environments.csproj" />
     <InternalsVisibleTo Include="Ncw.Agent.Skills.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 随 Agent 二进制内嵌的内置 Skill(resources/skills):开发构建、NativeAOT 发布、桌面打包与云端模式共用同一份,不依赖外部资源目录。 -->
+    <EmbeddedResource Include="../../resources/skills/**/*"
+                      LogicalName="Ncw.Agent.Skills.Bundled/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

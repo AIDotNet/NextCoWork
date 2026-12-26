@@ -29,6 +29,18 @@
     <Style Selector="ui|PlainButton.paletteRow.active">
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
     </Style>
+    <Style Selector="ui|PlainButton.paletteRow.unavailable">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="TextBlock.paletteGroup">
+      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
+      <Setter Property="Margin" Value="10,10,10,3" />
+    </Style>
+    <Style Selector="TextBlock.paletteGroup.first">
+      <Setter Property="Margin" Value="10,3,10,3" />
+    </Style>
     <Style Selector="Border.kbd">
       <Setter Property="Padding" Value="5,1" />
       <Setter Property="CornerRadius" Value="4" />
@@ -50,34 +62,39 @@
                              Foreground="{arc:ArcDesignTokenResource TextMuted}" IsVisible="{Binding IsSearchingFiles}" />
         </Grid>
         <Border Grid.Row="1" Height="1" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
-        <Grid Grid.Row="2" RowDefinitions="*,Auto">
-          <ScrollViewer x:Name="Scroller" MaxHeight="420">
+        <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto">
+          <ScrollViewer x:Name="Scroller" MaxHeight="400">
             <StackPanel Margin="6">
               <TextBlock Classes="hint" Margin="10,10" IsVisible="{Binding ShowsNoMatch}" Text="{l:NcwText PaletteNoMatch}" />
               <ItemsControl x:Name="Results" ItemsSource="{Binding Items}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:PaletteItemViewModel">
-                    <ui:PlainButton Classes="paletteRow" Classes.active="{Binding IsActive}" Click="OnRowClick">
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                        <lucide:LucideIcon Kind="{Binding Kind, Converter={x:Static cv:PaletteKindConverter.Icon}}" Size="14"
-                                           VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,8,0" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Converter={x:Static cv:PaletteTitleConverter.Instance}}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Classes="hint" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <Border Grid.Column="2" Classes="kbd" Margin="0,0,8,0" IsVisible="{Binding HasGesture}" VerticalAlignment="Center">
-                          <TextBlock Classes="hint" Text="{Binding Gesture, Converter={x:Static cv:GestureTextConverter.Instance}}" />
-                        </Border>
-                        <TextBlock Grid.Column="3" Classes="hint" VerticalAlignment="Center" IsVisible="{Binding ShowsKind}"
-                                   Text="{Binding Kind, Converter={x:Static cv:PaletteKindConverter.Label}}" />
-                      </Grid>
-                    </ui:PlainButton>
+                    <StackPanel Spacing="0">
+                      <TextBlock Classes="paletteGroup" Classes.first="{Binding IsFirstGroup}" IsVisible="{Binding ShowsGroupHeader}"
+                                 Text="{Binding Kind, Converter={x:Static cv:PaletteKindConverter.GroupHeader}}" />
+                      <ui:PlainButton Classes="paletteRow" Classes.active="{Binding IsActive}" Classes.unavailable="{Binding !IsAvailable}" Click="OnRowClick">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                          <lucide:LucideIcon Kind="{Binding Converter={x:Static cv:PaletteItemIconConverter.Instance}}" Size="14"
+                                             VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="10,0,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Converter={x:Static cv:PaletteTitleConverter.Instance}}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="hint" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="kbd" Margin="0,0,8,0" IsVisible="{Binding HasGesture}" VerticalAlignment="Center">
+                            <TextBlock Classes="hint" Text="{Binding Gesture, Converter={x:Static cv:GestureTextConverter.Instance}}" />
+                          </Border>
+                          <TextBlock Grid.Column="3" Classes="hint" VerticalAlignment="Center" IsVisible="{Binding ShowsKindBadge}"
+                                     Text="{Binding Kind, Converter={x:Static cv:PaletteKindConverter.Label}}" />
+                        </Grid>
+                      </ui:PlainButton>
+                    </StackPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </StackPanel>
           </ScrollViewer>
-          <TextBlock Grid.Row="1" Classes="hint" Margin="14,6,14,8" Text="{l:NcwText PaletteHint}" />
+          <Border Grid.Row="1" Height="1" Background="{arc:ArcDesignTokenResource BorderSubtle}" />
+          <TextBlock Grid.Row="2" Classes="hint" Margin="14,7,14,8" Text="{l:NcwText PaletteHint}" />
         </Grid>
       </Grid>
     </Border>

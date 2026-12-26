@@ -184,7 +184,7 @@ public sealed class KmsMasterKeySource : IMasterKeySource, IDisposable
             return false;
         }
 
-        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds }.ToString());
         connection.Open();
         using var exists = connection.CreateCommand();
         exists.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credentials'";

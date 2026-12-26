@@ -125,6 +125,7 @@ public sealed class AgentHost : IDisposable
             Role.Owner);
         // 设备设置 / 定时任务:全量权威(首帧与事件同一个类型,带单调版本号);数据没就绪时是出厂 / 空状态(版本 0),就绪后发一次 changed。
         _topics.Register(SettingsMethods.Topic, () => Volatile.Read(ref _deviceServices)?.SettingsState() ?? new DeviceSettingsState(0, ServiceMapping.ToDto(Ncw.Agent.Services.Settings.DeviceSettings.Default, false)));
+        _topics.Register(SettingsMethods.ProjectsTopic, () => Volatile.Read(ref _deviceServices)?.ProjectSettingsState() ?? new ProjectSettingsTopicState(0, []));
         _topics.Register(SchedulesMethods.Topic, () => Volatile.Read(ref _deviceServices)?.SchedulesState() ?? new SchedulesTopicState(0, [], []));
         // 扩展域:extensions(Skills / 命令 / Hooks 的修订号,控制端据此重拉列表)、mcp(服务器连接状态,全量 + 单调 Rev);数据没就绪时是空状态,就绪后发一次 changed。
         _topics.Register(ExtensionsMethods.Topic, () => Volatile.Read(ref _conversation)?.Domain.Revisions.State() ?? new ExtensionsTopicState(0, 0, 0));
@@ -150,7 +151,10 @@ public sealed class AgentHost : IDisposable
         {
             var projects = new ProjectRegistry(new WorkspaceRepository(database, time));
             projects.Changed += list =>
+            {
                 _topics.Publish(DeviceMethods.DeviceTopic.Name, DeviceEvents.ProjectsChanged, list, PayloadShapes.GetShape<ProjectsListResult>());
+                Volatile.Read(ref _deviceServices)?.PublishProjectSettings();
+            };
             Volatile.Write(ref _projects, projects);
             // 模型目录与供应商先于对话链路装配:会话层经 IModelResolver 拿路由和绑定(测试可以注入假的)。
             // 设备设置先于一切装配:路由(空闲超时 / 故障转移 / 账号轮换 / 代理)、会话层(设置快照)、子代理、目标都读同一份,协议方法写的也是它。
@@ -179,6 +183,7 @@ public sealed class AgentHost : IDisposable
             // 定时任务:对账错过的、排好定时器;已经订阅 settings / schedules 的控制端从这里拿到真实状态。
             deviceServices.Start();
             _topics.Publish(SettingsMethods.Topic.Name, SettingsEvents.Changed, deviceServices.SettingsState(), PayloadShapes.GetShape<DeviceSettingsState>());
+            deviceServices.PublishProjectSettings();
             _topics.Publish(SchedulesMethods.Topic.Name, SchedulesEvents.Changed, deviceServices.SchedulesState(), PayloadShapes.GetShape<SchedulesTopicState>());
             // 插件的状态变化(安装 / 启停 / 激活结果 / 授权 / 提问)→ plugins 主题。先订阅再启动:启动时后台激活插件产生的变化一个都不丢。事件在插件管理器的发布锁里按 Rev 序触发,所以推送序 = 版本序。
             var pluginManager = Conversation().Domain.Plugins;

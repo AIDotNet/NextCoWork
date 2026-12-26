@@ -21,6 +21,9 @@ public sealed record CallContext(string ClientId, Role Role, Transports Transpor
     /// <summary>控制端在 hello 里声明的增量合并窗口(毫秒,手机会放大)。run 主题的事件泵据此按控制端各自合并(docs/design/09 §8.2)。</summary>
     public int CoalesceMs { get; init; } = 16;
 
+    /// <summary>这次调用是否由开放网关的服务器端入口产生。只能由服务端装配设置,不取调用方 hello / 请求体里的任何字段(来源标记据此不可伪造)。</summary>
+    public bool IsGateway { get; init; }
+
     /// <summary>会话级状态,随连接结束丢弃。</summary>
     public ConcurrentDictionary<string, object> Items { get; } = new(StringComparer.Ordinal);
 

@@ -18,6 +18,9 @@ public static class ConversationMethods
 
     public static readonly MethodDef<SessionsGetPageParams, SessionPageDto> SessionsGetPage = Query<SessionsGetPageParams, SessionPageDto>("sessions.getPage", Role.Viewer);
 
+    /// <summary>一个会话的直接子代理转录(按创建时间排序)。</summary>
+    public static readonly MethodDef<SessionRefParams, SessionsChildrenResult> SessionsChildren = Query<SessionRefParams, SessionsChildrenResult>("sessions.children", Role.Viewer);
+
     public static readonly MethodDef<SessionsCreateParams, SessionDto> SessionsCreate = Command<SessionsCreateParams, SessionDto>("sessions.create", Role.Member);
 
     public static readonly MethodDef<SessionsRenameParams, SessionDto> SessionsRename = Command<SessionsRenameParams, SessionDto>("sessions.rename", Role.Member);
@@ -110,7 +113,7 @@ public static class ConversationMethods
 
     public static readonly IReadOnlyList<MethodDef> All =
     [
-        SessionsList, SessionsGet, SessionsGetPage, SessionsCreate, SessionsRename, SessionsSetMode, SessionsSetModel, SessionsSetPermissionMode, SessionsArchive,
+        SessionsList, SessionsGet, SessionsGetPage, SessionsChildren, SessionsCreate, SessionsRename, SessionsSetMode, SessionsSetModel, SessionsSetPermissionMode, SessionsArchive,
         SessionsFavorite, SessionsDelete, SessionsDuplicate, SessionsBranch, SessionsEditMessage, SessionsDeleteTurn, SessionsDeleteReply,
         RunsStart, RunsAbort, RunsSteer, RunsBackground, RunsSetPermissionMode,
         InteractionsList, InteractionsRespond,
@@ -128,6 +131,7 @@ public static class ConversationMethods
 /// <summary>对话链路的载荷形状(源生成,与 <see cref="DeviceMethods"/> 里的同属一个 <c>PayloadShapes</c>)。新增 DTO 时在这里加一行。</summary>
 [GenerateShapeFor<SessionsListParams>]
 [GenerateShapeFor<SessionsListResult>]
+[GenerateShapeFor<SessionsChildrenResult>]
 [GenerateShapeFor<SessionRefParams>]
 [GenerateShapeFor<SessionsGetPageParams>]
 [GenerateShapeFor<SessionPageDto>]

@@ -111,6 +111,7 @@ public sealed partial class AgentDatabase : IDisposable
             DataSource = path,
             ForeignKeys = true,
             Pooling = false,
+            DefaultTimeout = DatabaseFailureClassifier.LockTimeoutSeconds,
         }.ToString());
         connection.Open();
         try

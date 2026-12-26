@@ -12,6 +12,15 @@
     设置页「模型与供应商」的列表栏(docs/design/07 §3,方案 D):第一项「模型目录」,下面是供应商(状态点 + 名字 + 一行摘要)。
     选中项是纯 UI 状态 SelectedProviderId(null = 模型目录);详情在内容区(ModelsDetail)。
   -->
+  <UserControl.Styles>
+    <!-- 200–240px 列表栏里的 4 项分段器:紧凑内边距 + 小字号,确保中英文下四项都不被裁切溢出 -->
+    <Style Selector="arc|SegmentedControl.compactKind arc|SegmentedItem">
+      <Setter Property="Padding" Value="5,3" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+    </Style>
+  </UserControl.Styles>
   <StackPanel Spacing="2">
     <ui:PlainButton x:Name="CatalogItem" Classes="listItem" Classes.active="{Binding ShowsCatalog}" Command="{Binding SelectCatalogCommand}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -42,7 +51,7 @@
         <lucide:LucideIcon Kind="Plus" Size="14" />
       </ui:NcwButton>
     </Grid>
-    <ui:NcwSegmented x:Name="KindFilter" Margin="4,2,4,6" HorizontalAlignment="Stretch" SelectedValue="{Binding SelectedKind, Mode=TwoWay}">
+    <ui:NcwSegmented x:Name="KindFilter" Classes="compactKind" Margin="2,2,2,6" HorizontalAlignment="Stretch" SelectedValue="{Binding SelectedKind, Mode=TwoWay}">
       <ui:NcwSegmentedOption Value="text" Label="{l:NcwText ProviderKindShortText}" />
       <ui:NcwSegmentedOption Value="image" Label="{l:NcwText ProviderKindShortImage}" />
       <ui:NcwSegmentedOption Value="video" Label="{l:NcwText ProviderKindShortVideo}" />

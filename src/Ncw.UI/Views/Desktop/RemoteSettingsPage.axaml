@@ -21,94 +21,105 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="6">
+  <StackPanel Spacing="8">
     <TextBlock Text="{l:NcwText SettingsRemote}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
-    <TextBlock Classes="muted" Text="{l:NcwText RemoteUnavailable}" IsVisible="{Binding !IsAvailable}" Margin="0,8,0,0" />
+    <TextBlock Classes="muted" Text="{l:NcwText RemoteUnavailable}" IsVisible="{Binding !IsAvailable}" Margin="0,4,0,0" />
 
-    <StackPanel IsVisible="{Binding IsAvailable}" Spacing="6">
-      <!-- 开关 -->
-      <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-        <StackPanel Spacing="2">
-          <TextBlock Text="{l:NcwText RemoteToggle}" />
-          <TextBlock Classes="muted" Text="{l:NcwText RemoteToggleHint}" />
+    <StackPanel IsVisible="{Binding IsAvailable}" Spacing="10">
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <!-- 开关 -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{l:NcwText RemoteToggle}" />
+              <TextBlock Classes="hint" Text="{l:NcwText RemoteToggleHint}" />
+            </StackPanel>
+            <ui:NcwSwitch x:Name="RemoteSwitch" Grid.Column="1" VerticalAlignment="Center"
+                          IsChecked="{Binding Enabled}" IsEnabled="{Binding !IsBusy}"
+                          AutomationProperties.Name="{l:NcwText RemoteToggle}" />
+          </Grid>
+          <!-- 端口 + 仅允许局域网地址 -->
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{l:NcwText RemotePort}" />
+              <TextBlock Classes="hint" Text="{l:NcwText RemotePortHint}" />
+            </StackPanel>
+            <ui:NcwNumberField x:Name="PortField" Grid.Column="1" Width="150" VerticalAlignment="Center"
+                               Minimum="1024" Maximum="65535" Step="1" UseGrouping="False"
+                               Value="{Binding Port}" AutomationProperties.Name="{l:NcwText RemotePort}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{l:NcwText RemoteLanOnly}" />
+              <TextBlock Classes="hint" Text="{l:NcwText RemoteLanOnlyHint}" />
+            </StackPanel>
+            <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center"
+                          IsChecked="{Binding LanOnly}" AutomationProperties.Name="{l:NcwText RemoteLanOnly}" />
+          </Grid>
+          <!-- 中继地址(默认空 = 关闭):局域网外的控制端经中继连到这台设备;中继只转发端到端加密的数据(docs/design/09 §9) -->
+          <StackPanel Spacing="4">
+            <TextBlock Text="{l:NcwText RemoteRelay}" />
+            <TextBlock Classes="hint" Text="{l:NcwText RemoteRelayHint}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,2,0,0">
+              <ui:NcwInput x:Name="RelayInput" Text="{Binding RelayDraft, Mode=TwoWay}" PlaceholderText="{l:NcwText RemoteRelayPlaceholder}"
+                           AutomationProperties.Name="{l:NcwText RemoteRelay}" />
+              <ui:NcwButton x:Name="RelayApply" Grid.Column="1" Variant="Secondary" Size="Small" VerticalAlignment="Center"
+                            Content="{l:NcwText RemoteRelayApply}" Command="{Binding ApplyRelayCommand}" IsEnabled="{Binding CanApplyRelay}" />
+            </Grid>
+            <TextBlock x:Name="RelayStateText" Classes="hint" Text="{Binding RelayState, Converter={x:Static cv:RelayStateConverter.Instance}}"
+                       IsVisible="{Binding RelayState, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" Text="{l:NcwText RemoteRelayInvalid}" IsVisible="{Binding RelayInvalid}" />
+          </StackPanel>
+          <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Text="{Binding Error, Converter={x:Static cv:RemoteErrorConverter.Instance}}" />
         </StackPanel>
-        <ui:NcwSwitch x:Name="RemoteSwitch" Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
-                      IsChecked="{Binding Enabled}" IsEnabled="{Binding !IsBusy}"
-                      AutomationProperties.Name="{l:NcwText RemoteToggle}" />
-      </Grid>
-      <!-- 端口 + 仅允许局域网地址 -->
-      <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-        <StackPanel Spacing="2" VerticalAlignment="Center">
-          <TextBlock Text="{l:NcwText RemotePort}" />
-          <TextBlock Classes="muted" Text="{l:NcwText RemotePortHint}" />
-        </StackPanel>
-        <ui:NcwNumberField x:Name="PortField" Grid.Column="1" Width="150" Margin="16,0,0,0" VerticalAlignment="Center"
-                           Minimum="1024" Maximum="65535" Step="1" UseGrouping="False"
-                           Value="{Binding Port}" AutomationProperties.Name="{l:NcwText RemotePort}" />
-      </Grid>
-      <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
-        <StackPanel Spacing="2">
-          <TextBlock Text="{l:NcwText RemoteLanOnly}" />
-          <TextBlock Classes="muted" Text="{l:NcwText RemoteLanOnlyHint}" />
-        </StackPanel>
-        <ui:NcwSwitch Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
-                      IsChecked="{Binding LanOnly}" AutomationProperties.Name="{l:NcwText RemoteLanOnly}" />
-      </Grid>
-      <!-- 中继地址(默认空 = 关闭):局域网外的控制端经中继连到这台设备;中继只转发端到端加密的数据(docs/design/09 §9) -->
-      <StackPanel Spacing="2" Margin="0,10,0,0">
-        <TextBlock Text="{l:NcwText RemoteRelay}" />
-        <TextBlock Classes="muted" Text="{l:NcwText RemoteRelayHint}" />
-        <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-          <ui:NcwInput x:Name="RelayInput" Text="{Binding RelayDraft, Mode=TwoWay}" PlaceholderText="{l:NcwText RemoteRelayPlaceholder}"
-                       AutomationProperties.Name="{l:NcwText RemoteRelay}" />
-          <ui:NcwButton x:Name="RelayApply" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Bottom"
-                        Content="{l:NcwText RemoteRelayApply}" Command="{Binding ApplyRelayCommand}" IsEnabled="{Binding CanApplyRelay}" />
-        </Grid>
-        <TextBlock x:Name="RelayStateText" Classes="muted" Text="{Binding RelayState, Converter={x:Static cv:RelayStateConverter.Instance}}"
-                   IsVisible="{Binding RelayState, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" Text="{l:NcwText RemoteRelayInvalid}" IsVisible="{Binding RelayInvalid}" />
-      </StackPanel>
-      <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap"
-                 IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Text="{Binding Error, Converter={x:Static cv:RemoteErrorConverter.Instance}}" />
+      </Border>
 
       <!-- 地址 + 配对码 -->
-      <Grid ColumnDefinitions="*,24,*" IsVisible="{Binding PairingCode, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel>
-          <TextBlock Classes="section" Text="{l:NcwText RemoteAddresses}" />
-          <TextBlock Classes="muted" Text="{l:NcwText RemoteNoAddress}" IsVisible="{Binding !HasAddresses}" />
-          <ItemsControl ItemsSource="{Binding Addresses}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <SelectableTextBlock Text="{Binding}" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" Margin="0,2" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-        <StackPanel Grid.Column="2">
-          <TextBlock Classes="section" Text="{l:NcwText PairingCodeLabel}" />
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <SelectableTextBlock x:Name="CodeText" Text="{Binding PairingCode}" FontSize="26" FontWeight="SemiBold"
-                                 FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" VerticalAlignment="Center" />
-            <ui:NcwButton Variant="Ghost" VerticalAlignment="Center" Command="{Binding RotateCodeCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <lucide:LucideIcon Kind="RefreshCw" Size="14" />
-                <TextBlock Text="{l:NcwText RotateCode}" />
-              </StackPanel>
-            </ui:NcwButton>
+      <Border Classes="card" IsVisible="{Binding PairingCode, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="*,24,*">
+          <StackPanel Spacing="4">
+            <TextBlock FontWeight="SemiBold" Text="{l:NcwText RemoteAddresses}" />
+            <TextBlock Classes="hint" Text="{l:NcwText RemoteNoAddress}" IsVisible="{Binding !HasAddresses}" />
+            <ItemsControl ItemsSource="{Binding Addresses}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+                    <SelectableTextBlock Text="{Binding}" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" VerticalAlignment="Center" />
+                    <ui:NcwCopyButton Value="{Binding}" IconSize="12" Width="22" Height="22" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{l:NcwText CodeCopy}" arc:Tooltip.Tip="{l:NcwText CodeCopy}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
-          <TextBlock Classes="muted" Text="{l:NcwText RemoteCodeHint}" Margin="0,4,0,0" />
-        </StackPanel>
-      </Grid>
+          <StackPanel Grid.Column="2" Spacing="4">
+            <TextBlock FontWeight="SemiBold" Text="{l:NcwText PairingCodeLabel}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <SelectableTextBlock x:Name="CodeText" Text="{Binding PairingCode}" FontSize="24" FontWeight="SemiBold"
+                                   FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" VerticalAlignment="Center" />
+              <ui:NcwCopyButton Value="{Binding PairingCode}" IconSize="13" Width="26" Height="26" VerticalAlignment="Center"
+                                AutomationProperties.Name="{l:NcwText CodeCopy}" arc:Tooltip.Tip="{l:NcwText CodeCopy}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" VerticalAlignment="Center" Command="{Binding RotateCodeCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <lucide:LucideIcon Kind="RefreshCw" Size="13" />
+                  <TextBlock Text="{l:NcwText RotateCode}" />
+                </StackPanel>
+              </ui:NcwButton>
+            </StackPanel>
+            <TextBlock Classes="hint" Text="{l:NcwText RemoteCodeHint}" />
+          </StackPanel>
+        </Grid>
+      </Border>
 
       <!-- 已配对的控制端 -->
-      <TextBlock Classes="section" Text="{l:NcwText PairedControllers}" />
-      <TextBlock Classes="muted" Text="{l:NcwText NoControllers}" IsVisible="{Binding !HasControllers}" />
+      <TextBlock Classes="sectionTitle" Margin="0,8,0,0" Text="{l:NcwText PairedControllers}" />
+      <TextBlock Classes="hint" Text="{l:NcwText NoControllers}" IsVisible="{Binding !HasControllers}" />
       <ItemsControl x:Name="ControllerList" ItemsSource="{Binding Controllers}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="vm:ControllerItem">
-            <Border Padding="12,10" Margin="0,0,0,6" CornerRadius="10"
-                    BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+            <Border Classes="card" Padding="12,10" Margin="0,0,0,6">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <lucide:LucideIcon Kind="Smartphone" Size="18" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
                 <StackPanel Grid.Column="1" Margin="12,0" Spacing="2">
@@ -116,13 +127,13 @@
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                     <ui:NcwBadge IsVisible="{Binding Connected}" Content="{l:NcwText ControllerOnline}" />
                   </StackPanel>
-                  <TextBlock Classes="muted" Text="{Binding ShortFingerprint}" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
+                  <TextBlock Classes="hint" Text="{Binding ShortFingerprint}" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                   <!-- 角色:条目在 code-behind 里按行生成(RoleChange) -->
                   <ui:NcwDropdownMenu x:Name="RoleMenu" Tag="{Binding Fingerprint}">
                     <ui:NcwDropdownMenu.Trigger>
-                      <ui:NcwButton Variant="Ghost" AutomationProperties.Name="{l:NcwText ChangeRole}" arc:Tooltip.Tip="{l:NcwText ChangeRole}">
+                      <ui:NcwButton Variant="Ghost" Size="Small" AutomationProperties.Name="{l:NcwText ChangeRole}" arc:Tooltip.Tip="{l:NcwText ChangeRole}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                           <TextBlock Text="{Binding Role, Converter={x:Static cv:RoleTextConverter.Instance}}" />
                           <lucide:LucideIcon Kind="ChevronDown" Size="13" VerticalAlignment="Center" />
@@ -130,7 +141,7 @@
                       </ui:NcwButton>
                     </ui:NcwDropdownMenu.Trigger>
                   </ui:NcwDropdownMenu>
-                  <ui:NcwButton Variant="Ghost" Content="{l:NcwText Revoke}"
+                  <ui:NcwButton Variant="Ghost" Size="Small" Content="{l:NcwText Revoke}"
                                 Command="{Binding $parent[ItemsControl].((vm:RemoteSettingsViewModel)DataContext).RevokeCommand}"
                                 CommandParameter="{Binding Fingerprint}" />
                 </StackPanel>

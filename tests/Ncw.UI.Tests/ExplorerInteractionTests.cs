@@ -28,9 +28,11 @@ public class ExplorerInteractionTests
         var file = panel.Tree.Find("chain/one/two/leaf.cs")!;
         var row = Assert.Single(pane.GetVisualDescendants().OfType<FileRow>(), r => r.DataContext == file);
         var button = row.FindControl<NcwButton>("ReferenceButton")!;
+        Assert.Equal(0, button.Opacity);
         string? referenced = null;
         panel.ReferenceRequested = (_, path) => referenced = path;
         Click(window, button);
+        Assert.Equal(1, button.Opacity);
         Assert.Equal(file.Path, referenced);
         panel.IsReferenceAvailable = false;
         Dispatch();

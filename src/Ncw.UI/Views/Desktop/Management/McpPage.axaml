@@ -21,10 +21,10 @@
     <StackPanel Spacing="8" IsVisible="{Binding ShowsContent}" ui:NcwMotion.ShowMotion="Fade">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText McpRunNote}" />
-        <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
+        <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
                       arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <lucide:LucideIcon Kind="Plus" Size="14" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <lucide:LucideIcon Kind="Plus" Size="13" VerticalAlignment="Center" />
             <TextBlock Text="{l:NcwText McpNew}" />
           </StackPanel>
         </ui:NcwButton>
@@ -36,8 +36,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingRemove.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=McpRemoveTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText McpRemoveHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmRemoveCommand}" Content="{l:NcwText DeleteLabel}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelRemoveCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmRemoveCommand}" Content="{l:NcwText DeleteLabel}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelRemoveCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -77,7 +77,7 @@
                   <TextBlock FontWeight="SemiBold" IsVisible="{Binding !IsStdio}" Text="{l:NcwText McpHeadersTitle}" />
                   <TextBlock Classes="hint" Text="{l:NcwText McpSecretsHint}" />
                 </StackPanel>
-                <ui:NcwButton Grid.Column="1" Variant="Ghost" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).AddSecretCommand}" Content="{l:NcwText McpSecretAdd}" />
+                <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).AddSecretCommand}" Content="{l:NcwText McpSecretAdd}" />
               </Grid>
               <ItemsControl ItemsSource="{Binding Secrets}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -103,9 +103,9 @@
             <TextBlock Foreground="{arc:ArcDesignTokenResource Danger}" TextWrapping="Wrap" IsVisible="{Binding SaveFailure, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Fade"
                        Text="{Binding SaveFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
-              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).TestDraftCommand}" Content="{l:NcwText McpTest}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Size="Small" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).TestDraftCommand}" Content="{l:NcwText McpTest}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:McpViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -164,62 +164,71 @@
                   <ui:NcwSwitch Grid.Column="2" VerticalAlignment="Top" IsChecked="{Binding IsEnabled, Mode=OneWay}" Command="{Binding ToggleCommand}"
                                 IsEnabled="{Binding $parent[ItemsControl].((vm:McpViewModel)DataContext).CanWrite}" AutomationProperties.Name="{l:NcwText McpEnabled}" arc:Tooltip.Tip="{l:NcwText McpEnabled}" />
                 </Grid>
-                <!-- 一个和状态有关的主操作 + 「⋯」菜单(资源与提示 / 重连 / 测试连接 / 编辑 / 删除,删除标红放最后;03 §11.6) -->
+                <!-- 一个和状态有关的主操作 + 「⋯」菜单(资源与提示 / 重连 / 测试连接 / 编辑 / 删除,删除标红放最后;03 §11.6、§14.6) -->
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <ui:NcwButton Variant="Secondary" Command="{Binding ReconnectCommand}" IsVisible="{Binding PrimaryIsReconnect}"
+                  <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding ReconnectCommand}" IsVisible="{Binding PrimaryIsReconnect}"
                                 IsEnabled="{Binding $parent[ItemsControl].((vm:McpViewModel)DataContext).CanWrite}" Content="{l:NcwText McpReconnect}" />
-                  <ui:NcwButton Variant="Secondary" Command="{Binding BrowseCommand}" IsVisible="{Binding PrimaryIsBrowse}" Content="{l:NcwText McpBrowse}" />
+                  <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding BrowseCommand}" IsVisible="{Binding PrimaryIsBrowse}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <TextBlock Text="{l:NcwText McpBrowse}" VerticalAlignment="Center" />
+                      <lucide:LucideIcon Classes="chevronDown" Classes.open="{Binding IsBrowsing}" Kind="ChevronDown" Size="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </ui:NcwButton>
                   <ui:NcwDropdownMenu DataContextChanged="OnRowMenuDataContext" IsEnabled="{Binding $parent[ItemsControl].((vm:McpViewModel)DataContext).CanWrite}">
                     <ui:NcwDropdownMenu.Trigger>
                       <ui:NcwButton Classes="icon" Variant="Ghost" AutomationProperties.Name="{l:NcwText More}" arc:Tooltip.Tip="{l:NcwText More}">
-                        <lucide:LucideIcon Kind="Ellipsis" Size="16" />
+                        <lucide:LucideIcon Kind="Ellipsis" Size="15" />
                       </ui:NcwButton>
                     </ui:NcwDropdownMenu.Trigger>
                   </ui:NcwDropdownMenu>
                 </StackPanel>
+
+                <!-- 资源与提示就地展开在当前服务器卡片内(03 §14.6) -->
+                <ui:NcwCollapsible IsOpen="{Binding IsBrowsing}">
+                  <Border BorderThickness="0,1,0,0" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" Padding="0,10,0,0" Margin="0,2,0,0">
+                    <StackPanel Spacing="8" DataContext="{Binding $parent[UserControl].((vm:McpViewModel)DataContext)}" x:DataType="vm:McpViewModel">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="section" VerticalAlignment="Center" Text="{l:NcwText McpBrowse}" />
+                        <ui:NcwButton Grid.Column="1" Classes="icon" Variant="Ghost" Command="{Binding CloseBrowseCommand}" AutomationProperties.Name="{l:NcwText Close}">
+                          <lucide:LucideIcon Kind="X" Size="14" />
+                        </ui:NcwButton>
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding BrowseLoading}" ui:NcwMotion.ShowMotion="Fade">
+                        <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" />
+                        <TextBlock Classes="hint" Text="{l:NcwText PageLoading}" />
+                      </StackPanel>
+                      <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" IsVisible="{Binding BrowseFailure, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Fade"
+                                 Text="{Binding BrowseFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
+                      <TextBlock Classes="section" Text="{l:NcwText McpResources}" />
+                      <ItemsControl ItemsSource="{Binding Resources}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="p:McpResourceDto">
+                            <StackPanel Spacing="1" Margin="0,2">
+                              <TextBlock Text="{Binding Name}" />
+                              <TextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" Text="{Binding Uri}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Classes="section" Text="{l:NcwText McpPrompts}" />
+                      <ItemsControl ItemsSource="{Binding Prompts}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="p:McpPromptDto">
+                            <StackPanel Spacing="1" Margin="0,2">
+                              <TextBlock Classes="mono" Text="{Binding Name}" />
+                              <TextBlock Classes="hint" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Description}" />
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+                </ui:NcwCollapsible>
               </StackPanel>
             </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-
-      <!-- 资源与提示 -->
-      <Border Classes="card" IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Rise">
-        <StackPanel Spacing="8">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock FontWeight="SemiBold" Text="{Binding Selected.Name, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=McpBrowseTitle}" />
-            <ui:NcwButton Grid.Column="1" Classes="icon" Variant="Ghost" Command="{Binding CloseBrowseCommand}" AutomationProperties.Name="{l:NcwText Close}"><lucide:LucideIcon Kind="X" Size="14" /></ui:NcwButton>
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding BrowseLoading}" ui:NcwMotion.ShowMotion="Fade">
-            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" />
-            <TextBlock Classes="hint" Text="{l:NcwText PageLoading}" />
-          </StackPanel>
-          <TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" IsVisible="{Binding BrowseFailure, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Fade"
-                     Text="{Binding BrowseFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-          <TextBlock Classes="section" Text="{l:NcwText McpResources}" />
-          <ItemsControl ItemsSource="{Binding Resources}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="p:McpResourceDto">
-                <StackPanel Spacing="1" Margin="0,2">
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Classes="mono" Foreground="{arc:ArcDesignTokenResource TextMuted}" Text="{Binding Uri}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock Classes="section" Text="{l:NcwText McpPrompts}" />
-          <ItemsControl ItemsSource="{Binding Prompts}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="p:McpPromptDto">
-                <StackPanel Spacing="1" Margin="0,2">
-                  <TextBlock Classes="mono" Text="{Binding Name}" />
-                  <TextBlock Classes="hint" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding Description}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
     </StackPanel>
   </StackPanel>
 </UserControl>

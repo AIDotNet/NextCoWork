@@ -132,11 +132,18 @@ public static class SearchAdapters
         return Map(SearchProviders.Metaso, [.. Harvest.All(Harvest.FindResultArray(doc.RootElement)).Take(input.Count)]);
     }
 
-    // AI/ML API —— POST https://tools.aimlapi.com/v1/tools/run;Authorization: Bearer;{ tool: "web/search", input: { query, max_results } };
-    // { status, is_error, output: { results: [{ title, url, snippet, published_at? }] } }。max_results 上限 20。
-    // ★ 网关在 HTTP 200 里也可能给出失败的运行(is_error = true 或 status 为 failed / stopped / timed_out),这种要抛,不能当成「没搜到」。
-    // ★ 运行也可能还没跑完:HTTP 202 + status queued / running。这不是失败——按响应里的 id 轮询 GET /v1/tools/runs/{id}(间隔听 next_poll_hint_ms),
-    //   直到终态。请求里带 wait_ms 让网关先同步等一会儿,多数情况一次往返就拿到终态;wait_ms 留在单家超时(15 秒)之内,轮询本身也受同一个 ct 管。
+    /// <summary>AI/ML API 同步等待上限(毫秒):留在单家 15 秒超时内,仍给后续 202 轮询留足余量。</summary>
+    private const int AimlApiWaitMs = 10_000;
+
+    /// <summary>AI/ML API 202 轮询默认间隔与上限(毫秒)。</summary>
+    private const int AimlApiDefaultPollMs = 250;
+    private const int AimlApiMaxPollMs = 2_000;
+    private const int AimlApiMaxPolls = 30;
+
+    // AI/ML API —— POST https://tools.aimlapi.com/v1/tools/run;Authorization: Bearer;{ tool: "web/search", input: { query, max_results }, wait_ms };
+    // 同步完成返回 200 + { status: "completed", output: { results: [...] } };排队中返回 202 + { id, status: "queued"|"running", next_poll_hint_ms? },
+    // 需按 next_poll_hint_ms 轮询 GET https://tools.aimlapi.com/v1/tools/runs/{id} 直到 completed / failed / stopped / timed_out。max_results 上限 20。
+    // ★ 网关在 HTTP 200 里也可能给出失败的运行(status ≠ completed 或 is_error = true),这种要抛,不能当成「没搜到」。
     private static async Task<IReadOnlyList<SearchResult>> AimlApi(AdapterInput input, string apiKey, IWebHttp http, CancellationToken ct)
     {
         var body = Json(w =>
@@ -148,39 +155,72 @@ public static class SearchAdapters
             w.WriteEndObject();
             w.WriteNumber("wait_ms", AimlApiWaitMs);
         });
-        using var request = Post("https://tools.aimlapi.com/v1/tools/run", body);
-        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
-        var doc = await SendAsync(http, request, "AI/ML API", ct).ConfigureAwait(false);
+        using var initial = Post("https://tools.aimlapi.com/v1/tools/run", body);
+        initial.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+        var doc = await SendAsync(http, initial, "AI/ML API", ct).ConfigureAwait(false);
         try
         {
-            while (AimlApiStatus(doc.RootElement) is "queued" or "running")
+            for (var poll = 0; ; poll++)
             {
                 var root = doc.RootElement;
-                var id = root.TryGetProperty("id", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() : null;
-                if (string.IsNullOrEmpty(id))
+                var status = StringProp(root, "status");
+                var isError = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
+                if (isError)
                 {
-                    throw new SearchProviderException("AI/ML API queued the run but did not return a run id to poll.");
+                    throw new SearchProviderException($"AI/ML API run ended with status \"{status ?? "unknown"}\".");
                 }
 
-                var hint = root.TryGetProperty("next_poll_hint_ms", out var h) && h.TryGetInt32(out var ms) ? ms : AimlApiPollDefaultMs;
-                await Task.Delay(Math.Clamp(hint, AimlApiPollMinMs, AimlApiPollMaxMs), ct).ConfigureAwait(false);
-                using var poll = new HttpRequestMessage(HttpMethod.Get, $"https://tools.aimlapi.com/v1/tools/runs/{Uri.EscapeDataString(id)}");
-                poll.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
-                var next = await SendAsync(http, poll, "AI/ML API", ct).ConfigureAwait(false);
-                doc.Dispose();
-                doc = next;
-            }
+                if (status is "queued" or "running")
+                {
+                    if (poll >= AimlApiMaxPolls)
+                    {
+                        throw new SearchProviderException("AI/ML API run did not complete within the polling limit.");
+                    }
 
-            var final = doc.RootElement;
-            var status = AimlApiStatus(final);
-            var isError = final.ValueKind == JsonValueKind.Object && final.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
-            if (isError || (status is not null && status != "completed"))
-            {
-                throw new SearchProviderException($"AI/ML API run ended with status \"{status ?? "unknown"}\".");
-            }
+                    var runId = StringProp(root, "id");
+                    if (string.IsNullOrWhiteSpace(runId))
+                    {
+                        throw new SearchProviderException("AI/ML API returned a queued run without an id.");
+                    }
 
-            var rows = Harvest.ArrayAt(final, "output", "results");
-            return Map(SearchProviders.AimlApi, Harvest.All(rows.Count > 0 ? rows : Harvest.FindResultArray(final)));
+                    var delayMs = PollDelayMs(root);
+                    if (delayMs > 0)
+                    {
+                        await Task.Delay(delayMs, ct).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        ct.ThrowIfCancellationRequested();
+                    }
+
+                    var pollUrl = $"https://tools.aimlapi.com/v1/tools/runs/{Uri.EscapeDataString(runId)}";
+                    using var pollRequest = new HttpRequestMessage(HttpMethod.Get, pollUrl);
+                    pollRequest.Headers.TryAddWithoutValidation("Accept", "application/json");
+                    pollRequest.Headers.TryAddWithoutValidation("Authorization", $"Bearer {apiKey}");
+                    var next = await SendAsync(http, pollRequest, "AI/ML API", ct).ConfigureAwait(false);
+                    doc.Dispose();
+                    doc = next;
+                    continue;
+                }
+
+                if (status is not null && status != "completed")
+                {
+                    throw new SearchProviderException($"AI/ML API run ended with status \"{status}\".");
+                }
+
+                if (HasArrayAt(root, "output", "results"))
+                {
+                    return Map(SearchProviders.AimlApi, Harvest.All(Harvest.ArrayAt(root, "output", "results")));
+                }
+
+                var fallback = Harvest.FindResultArray(root);
+                if (fallback.Count > 0)
+                {
+                    return Map(SearchProviders.AimlApi, Harvest.All(fallback));
+                }
+
+                throw new SearchProviderException("AI/ML API returned a completed run without a recognizable results array.");
+            }
         }
         finally
         {
@@ -188,15 +228,32 @@ public static class SearchAdapters
         }
     }
 
-    /// <summary>让网关同步等多久(毫秒)。必须明显小于单家超时 15 秒,给轮询和网络往返留余地。</summary>
-    private const int AimlApiWaitMs = 8000;
+    private static string? StringProp(JsonElement root, string name) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private const int AimlApiPollDefaultMs = 500;
-    private const int AimlApiPollMinMs = 50;
-    private const int AimlApiPollMaxMs = 2000;
+    private static int PollDelayMs(JsonElement root)
+    {
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("next_poll_hint_ms", out var hint) && hint.ValueKind == JsonValueKind.Number && hint.TryGetInt32(out var ms))
+        {
+            return Math.Clamp(ms, 0, AimlApiMaxPollMs);
+        }
 
-    private static string? AimlApiStatus(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+        return AimlApiDefaultPollMs;
+    }
+
+    private static bool HasArrayAt(JsonElement root, params string[] path)
+    {
+        var current = root;
+        foreach (var key in path)
+        {
+            if (current.ValueKind != JsonValueKind.Object || !current.TryGetProperty(key, out current))
+            {
+                return false;
+            }
+        }
+
+        return current.ValueKind == JsonValueKind.Array;
+    }
 
     // ───────────────────────── 共用 ─────────────────────────
 

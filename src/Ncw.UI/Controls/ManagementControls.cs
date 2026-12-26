@@ -56,12 +56,39 @@ public static class ChoiceSets
     private static IReadOnlyList<ChoiceItem> Make(string prefix, params string[] values) =>
         [.. values.Select(v => new ChoiceItem(v, KeyText.Get(prefix, v)))];
 
+    private static IReadOnlyList<ChoiceItem> MakeThinking(bool includeInherit, bool includeFollowDefault)
+    {
+        var items = new List<ChoiceItem>();
+        if (includeFollowDefault)
+        {
+            items.Add(new ChoiceItem("", null));
+        }
+
+        if (includeInherit)
+        {
+            items.Add(new ChoiceItem("inherit", NcwTexts.Get(NcwTextKind.ThinkingInherit)));
+        }
+
+        items.AddRange(
+        [
+            new ChoiceItem("auto", NcwTexts.Get(NcwTextKind.ThinkingShortAuto)),
+            new ChoiceItem("off", NcwTexts.Get(NcwTextKind.ThinkingShortOff)),
+            new ChoiceItem("minimal", NcwTexts.Get(NcwTextKind.ThinkingShortMinimal)),
+            new ChoiceItem("low", NcwTexts.Get(NcwTextKind.ThinkingShortLow)),
+            new ChoiceItem("medium", NcwTexts.Get(NcwTextKind.ThinkingShortMedium)),
+            new ChoiceItem("high", NcwTexts.Get(NcwTextKind.ThinkingShortHigh)),
+            new ChoiceItem("xhigh", NcwTexts.Get(NcwTextKind.ThinkingShortXHigh)),
+            new ChoiceItem("max", NcwTexts.Get(NcwTextKind.ThinkingShortMax)),
+        ]);
+        return items;
+    }
+
     public static IReadOnlyList<ChoiceItem> Get(string? name) => name switch
     {
         "PermissionMode" => Make("Permission", "ask", "auto", "full"),
-        "Thinking" => Make("Thinking", "auto", "off", "minimal", "low", "medium", "high", "xhigh", "max"),
-        "ThinkingInherit" => Make("Thinking", "inherit", "auto", "off", "minimal", "low", "medium", "high", "xhigh", "max"),
-        "ThinkingFollow" => [new ChoiceItem("", null), .. Make("Thinking", "inherit", "auto", "off", "minimal", "low", "medium", "high", "xhigh", "max")],
+        "Thinking" => MakeThinking(includeInherit: false, includeFollowDefault: false),
+        "ThinkingInherit" => MakeThinking(includeInherit: true, includeFollowDefault: false),
+        "ThinkingFollow" => MakeThinking(includeInherit: true, includeFollowDefault: true),
         "ModelProposedGoals" => Make("GoalMode", "auto", "alwaysAsk", "disabled"),
         "Shell" => Make("Shell", "system", "cmd", "powershell", "pwsh", "zsh", "bash", "fish", "sh"),
         "ProxyMode" => Make("ProxyMode", "system", "manual"),
@@ -118,6 +145,10 @@ public class NcwSelect : TKCode.Arc.Select
         if (change.Property == ChoiceSetProperty)
         {
             ItemsSource = ChoiceSets.Get(change.NewValue as string);
+        }
+        else if (change.Property == NullTextProperty)
+        {
+            TextSelector = item => ChoiceTexts.Text(item, NullText);
         }
     }
 }

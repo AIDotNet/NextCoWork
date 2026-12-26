@@ -154,7 +154,11 @@ public class MotionScreenshotTests : IDisposable
         var (window, _, vm) = Render(ConversationScreenshotTests.SubagentsAndTodo(), width, dark);
         var todo = vm.Conversation.Todo!;
         var todoList = window.GetVisualDescendants().OfType<NcwCollapsible>().First(c => c.Child is ItemsControl && c.FindAncestorOfType<Ncw.UI.Views.Desktop.Sidebar>() is null); // 侧边栏里的收件箱 / 项目组也是折叠区,跳过
-        Assert.True(todoList.IsVisible);                           // 待办默认展开
+        Assert.False(todo.IsExpanded);                             // 待办默认一行(03 §14.2),点开才是完整列表
+        Assert.False(todoList.IsVisible);
+        todo.IsExpanded = true;
+        Pump();
+        Assert.True(todoList.IsVisible);
         Assert.Equal(1, todoList.Progress);
         var openHeight = todoList.Bounds.Height;
         Assert.True(openHeight > 20);

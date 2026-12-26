@@ -1,4 +1,5 @@
 using Ncw.Client.Stores;
+using Ncw.Core.Domain;
 using Ncw.Protocol.Methods;
 
 namespace Ncw.Client.Tests;
@@ -54,6 +55,40 @@ public sealed class ServicesMirrorTests
         var restarted = ServicesReducer.ApplySettings(unknown, Device, new DeviceSettingsState(1, Settings(4096)));
         Assert.Equal((true, 1L, 4096), (restarted.Of(Device).Known, restarted.Of(Device).Rev, restarted.Of(Device).Settings!.MaxOutputTokens));
         Assert.Equal(DeviceSettingsMirror.Unknown, SettingsMirror.Empty.Of("other"));
+    }
+
+    private static ProjectSettingsDto Project(string workspace, bool maxContext) =>
+        new(workspace, "ask", ModelPickDto.None, "code", "auto", true, maxContext, null, null);
+
+    [Fact]
+    public void Project_settings_are_a_full_replacement_keyed_by_device_and_workspace()
+    {
+        var mirror = ServicesReducer.ApplyProjectSettings(ProjectSettingsMirror.Empty, Device, new ProjectSettingsTopicState(2, [Project("ws-a", true), Project("ws-b", false)]));
+
+        Assert.True(mirror.Of(new ProjectRef(Device, "ws-a"))!.MaxContext);
+        Assert.False(mirror.Of(new ProjectRef(Device, "ws-b"))!.MaxContext);
+        Assert.Equal((true, 2L), (mirror.Of(Device).Known, mirror.Of(Device).Rev));
+
+        var removed = ServicesReducer.ApplyProjectSettings(mirror, Device, new ProjectSettingsTopicState(3, [Project("ws-a", false)]));
+        Assert.Null(removed.Of(new ProjectRef(Device, "ws-b"))); // 全量替换:项目删除后旧设置不残留
+
+        var stale = ServicesReducer.ApplyProjectSettings(removed, Device, new ProjectSettingsTopicState(2, [Project("ws-a", true)]));
+        Assert.Same(removed, stale); // 重放的旧广播不能把 maxContext 改回 true
+    }
+
+    [Fact]
+    public void A_disconnect_marks_project_settings_unknown_without_erasing_the_last_snapshot()
+    {
+        var mirror = ServicesReducer.ApplyProjectSettings(ProjectSettingsMirror.Empty, Device, new ProjectSettingsTopicState(4, [Project("ws-a", true)]));
+        var unknown = ServicesReducer.MarkProjectSettingsUnknown(mirror, Device);
+
+        Assert.False(unknown.Of(Device).Known);
+        Assert.True(unknown.Of(Device).Of("ws-a")!.MaxContext); // 内容留给重连比对;调用方必须看 Known,不把旧值当现状
+        Assert.Same(unknown, ServicesReducer.MarkProjectSettingsUnknown(unknown, Device));
+
+        var restarted = ServicesReducer.ApplyProjectSettings(unknown, Device, new ProjectSettingsTopicState(1, [Project("ws-a", false)]));
+        Assert.True(restarted.Of(Device).Known);
+        Assert.False(restarted.Of(Device).Of("ws-a")!.MaxContext); // 设备重启后 Rev 从头计:未知状态下快照无条件替换
     }
 
     [Fact]

@@ -18,7 +18,7 @@
     <StackPanel Spacing="4">
       <TextBlock Text="{l:NcwText SettingsAbout}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" TextWrapping="Wrap" />
       <TextBlock Classes="hint" Text="{l:NcwText SettingsAboutHint}" />
-      <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+      <WrapPanel Classes="appScopeRow" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
         <Border Classes="chip"><TextBlock Classes="hint" Text="{l:NcwText ScopeApp}" /></Border>
       </WrapPanel>
     </StackPanel>
@@ -145,21 +145,21 @@
         </Border>
 
         <WrapPanel ItemSpacing="8" LineSpacing="8">
-          <ui:NcwButton x:Name="CheckButton" Variant="Secondary" Command="{Binding CheckCommand}" arc:Tooltip.Tip="{l:NcwText UpdateCheckHint}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="RefreshCw" Size="14" VerticalAlignment="Center" />
+          <ui:NcwButton x:Name="CheckButton" Variant="Secondary" Size="Small" Command="{Binding CheckCommand}" arc:Tooltip.Tip="{l:NcwText UpdateCheckHint}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="RefreshCw" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText UpdateCheck}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton x:Name="DownloadButton" Variant="Primary" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Download" Size="14" VerticalAlignment="Center" />
+          <ui:NcwButton x:Name="DownloadButton" Variant="Primary" Size="Small" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Download" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText UpdateDownload}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton x:Name="RestartButton" Variant="Primary" Command="{Binding RestartCommand}" IsVisible="{Binding IsReady}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="RotateCw" Size="14" VerticalAlignment="Center" />
+          <ui:NcwButton x:Name="RestartButton" Variant="Primary" Size="Small" Command="{Binding RestartCommand}" IsVisible="{Binding IsReady}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="RotateCw" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText UpdateRestart}" />
             </StackPanel>
           </ui:NcwButton>

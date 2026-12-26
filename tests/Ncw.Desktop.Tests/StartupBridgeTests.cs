@@ -42,7 +42,9 @@ public class StartupBridgeTests
     [Theory]
     [InlineData(SidecarIssue.MasterKeyMissing, "master-key-missing")]
     [InlineData(SidecarIssue.MasterKeyUnreadable, "master-key-unreadable")]
-    public void Master_key_refusals_map_to_their_own_stable_keys_and_become_retryable_failures(SidecarIssue issue, string key)
+    [InlineData(SidecarIssue.DatabaseUnavailable, "database-unavailable")]
+    [InlineData(SidecarIssue.DatabaseCorrupt, "database-corrupt")]
+    public void Structured_startup_refusals_map_to_their_own_stable_keys_and_become_retryable_failures(SidecarIssue issue, string key)
     {
         Assert.Equal(key, StartupBridge.IssueKey(issue));
         var mapped = StartupBridge.Map(new SidecarStatus(SidecarPhase.Failed, issue, Detail: "agent refused to start (exit code 65): agent.masterKey.missing credential.key; data root: /d"));

@@ -32,6 +32,9 @@ public sealed class LocalAgentSidecar : IAsyncDisposable
     /// <summary>ncw-agent 的启动配置不合法(EX_CONFIG)。重启也不会好。</summary>
     public const int StartupConfigExitCode = 78;
 
+    /// <summary>启动依赖不可用(EX_UNAVAILABLE)。首次身份生成前的数据库检查失败时,用户先处理锁定 / 权限 / 磁盘,重启本身不会解决。</summary>
+    public const int StartupDependencyExitCode = 69;
+
     /// <summary>Agent 在退出前打印的结构化失败行的前缀(stderr 行带 <c>[stderr] </c>,所以按「包含」找)。</summary>
     private const string StartupFailedMarker = "ncw-agent startup-failed ";
 
@@ -249,7 +252,7 @@ public sealed class LocalAgentSidecar : IAsyncDisposable
                         ClearProcess();
                         continue;
 
-                    case Exited { Code: var code } when spawned && code is StartupRefusedExitCode or StartupConfigExitCode:
+                    case Exited { Code: var code } when spawned && code is StartupRefusedExitCode or StartupDependencyExitCode or StartupConfigExitCode:
                         // 「重启没用」的终态:不退避、不重启,停在失败等用户处理(把 credential.key 放回去……)再点重试。先等输出读完(退出和最后一行输出是两个事件)。
                         await WaitExitAsync(process, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
                         ClearProcess();
@@ -368,6 +371,8 @@ public sealed class LocalAgentSidecar : IAsyncDisposable
         {
             "agent.masterKey.missing" => SidecarIssue.MasterKeyMissing,
             "agent.masterKey.unreadable" => SidecarIssue.MasterKeyUnreadable,
+            "agent.database.corrupt" => SidecarIssue.DatabaseCorrupt,
+            var key when key.StartsWith("agent.database.", StringComparison.Ordinal) => SidecarIssue.DatabaseUnavailable,
             _ => SidecarIssue.LaunchFailed,
         };
 

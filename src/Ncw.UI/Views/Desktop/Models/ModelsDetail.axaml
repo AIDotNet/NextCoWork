@@ -8,22 +8,21 @@
              x:Class="Ncw.UI.Views.Desktop.Models.ModelsDetail"
              x:DataType="vm:ModelsSettingsViewModel">
   <!--
-    设置页「模型与供应商」的详情区(docs/design/07 §3,方案 D):顶部是和选中项无关的提示与表单(只读、失败、OAuth、新建 / 编辑、导入),
-    下面是选中的供应商(摘要 + 启停 + 操作 + 模型别名)、「从其他应用导入」,或者模型目录。设备切换器在设置导航的「设备」分组下,这里不再放。
+    设置页「模型与供应商」的详情区(docs/design/07 §3,方案 D):不重复中间栏的「模型与供应商」大标题,直接以选中对象(模型目录 / 从其他应用导入 / 所选供应商)为主标题。
+    顶部是和选中项无关的提示与表单(只读、失败、OAuth、新建 / 编辑、导入),设备切换器在设置导航的「设备」分组下。
   -->
+  <UserControl.Styles>
+    <!-- 桌面详情区已以「模型目录」为主标题,隐藏卡片内部重复的小节标题 -->
+    <Style Selector="models|ModelsCatalogCard TextBlock.sectionTitle"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
   <StackPanel Spacing="8">
-    <StackPanel Spacing="2">
-      <TextBlock Text="{l:NcwText SettingsModels}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
-      <TextBlock Classes="hint" Text="{l:NcwText SettingsModelsHint}" />
-    </StackPanel>
-
     <TextBlock Classes="hint" Margin="0,8,0,0" Text="{l:NcwText ModelsUnavailable}" IsVisible="{Binding !IsAvailable}" />
 
     <StackPanel IsVisible="{Binding IsAvailable}" Spacing="8">
       <models:ModelsNotices />
 
-      <!-- 选中的供应商 -->
-      <StackPanel x:Name="ProviderPane" IsVisible="{Binding !ShowsCatalog}" Spacing="8" Margin="0,8,0,0">
+      <!-- 选中的供应商:以供应商本身为主标题 -->
+      <StackPanel x:Name="ProviderPane" IsVisible="{Binding SelectedProvider, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="8">
         <Border Classes="card" DataContext="{Binding SelectedProvider}" x:DataType="vm:ProviderItemViewModel">
           <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -38,10 +37,16 @@
       </StackPanel>
 
       <!-- 从其他应用导入 -->
-      <models:ProviderDiscoveryPanel x:Name="DiscoveryPane" DataContext="{Binding Discovery}" IsVisible="{Binding $parent[models:ModelsDetail].((vm:ModelsSettingsViewModel)DataContext).ShowsDiscovery}" Margin="0,8,0,0" />
+      <models:ProviderDiscoveryPanel x:Name="DiscoveryPane" DataContext="{Binding Discovery}" IsVisible="{Binding $parent[models:ModelsDetail].((vm:ModelsSettingsViewModel)DataContext).ShowsDiscovery}" />
 
-      <!-- 没选供应商:模型目录 -->
-      <models:ModelsCatalogCard x:Name="CatalogPane" IsVisible="{Binding ShowsCatalog}" Margin="0,8,0,0" />
+      <!-- 没选供应商:模型目录为主标题 -->
+      <StackPanel x:Name="CatalogPane" IsVisible="{Binding ShowsCatalog}" Spacing="8">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{l:NcwText CatalogTitle}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
+          <TextBlock Classes="hint" Text="{l:NcwText SettingsProvidersCatalogHint}" />
+        </StackPanel>
+        <models:ModelsCatalogCard />
+      </StackPanel>
 
       <models:ProviderProblems />
     </StackPanel>

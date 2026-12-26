@@ -19,6 +19,30 @@ public static class TranscriptBuilder
 
     private const int MaxLineLength = 200;
 
+    /// <summary>从消息 <c>MetaJson</c> 识别是否由开放网关提交(<c>{"input":{"origin":"gateway"}}</c>,容错不抛)。</summary>
+    private static bool IsGatewayInput(string? metaJson)
+    {
+        if (string.IsNullOrEmpty(metaJson) || !metaJson.Contains("\"gateway\"", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(metaJson);
+            return doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("input", out var input)
+                && input.ValueKind == JsonValueKind.Object
+                && input.TryGetProperty("origin", out var origin)
+                && origin.ValueKind == JsonValueKind.String
+                && string.Equals(origin.GetString(), "gateway", StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <param name="fallbackEnv">落库的旧调用没带环境标识时,用项目所在的环境兜底(设备 + 环境)。</param>
     /// <param name="deviceUnknown">设备断开:转录末尾加「状态未知」,运行中的东西不再当成还在跑(规则 7)。</param>
     /// <param name="groupFinishedWork">已完成的一轮把最后一段文字以外的操作收成「工作区」分组(<see cref="WorkGroupRow"/>)。主对话打开;子代理转录不分组。</param>
@@ -130,7 +154,7 @@ public static class TranscriptBuilder
 
             if (user && !message.Internal && (userText.Count > 0 || files.Count > 0 || images > 0))
             {
-                rows.Add(new UserRow(message.Id, message.Id, string.Concat(userText), string.Join(", ", files), images, DateTimeOffset.FromUnixTimeMilliseconds(message.CreatedAt)));
+                rows.Add(new UserRow(message.Id, message.Id, string.Concat(userText), string.Join(", ", files), images, DateTimeOffset.FromUnixTimeMilliseconds(message.CreatedAt), IsGatewayInput(message.MetaJson)));
             }
         }
 
@@ -156,6 +180,9 @@ public static class TranscriptBuilder
                     : ToolOrWidgetRow(new ParsedPart("tool_call") { CallId = tool.CallId, Name = tool.Name, InputJson = tool.InputJson }, null, tool, fallbackEnv, approvals, anyRunActive, deviceUnknown, widgets));
             }
         }
+
+        // 处理完的交互:摘要紧跟在发起它的工具调用后面(在分组之前插:分组据此让审批过的工具单独成行)
+        rows = WithResolvedSummaries(rows, runs, pending);
 
         // 先分连续工具、再分工作区:工作区把内层表头连同它的成员一起算作自己的成员
         if (groupToolRuns)
@@ -310,14 +337,14 @@ public static class TranscriptBuilder
         var i = 0;
         while (i < rows.Count)
         {
-            if (!IsToolRunMember(rows[i]))
+            if (!IsMemberAt(rows, i))
             {
                 result.Add(rows[i++]);
                 continue;
             }
 
             var end = i;
-            while (end < rows.Count && IsToolRunMember(rows[end]))
+            while (end < rows.Count && IsMemberAt(rows, end))
             {
                 end++;
             }
@@ -340,6 +367,114 @@ public static class TranscriptBuilder
 
     private static bool IsToolRunMember(TranscriptRow row) =>
         row is ThinkingRow or ToolRow { MediaKind: null, Status: not ToolRowStatus.WaitingApproval };
+
+    /// <summary>
+    /// 审批过的工具(后面紧跟着它的「已处理」摘要)和等待审批时一样不进工作簇:处理前后它都单独成行,不会在卡片退场的同时被收进一个折叠的组里,
+    /// 摘要也就一直看得见(03 §13.12)。
+    /// </summary>
+    private static bool IsMemberAt(List<TranscriptRow> rows, int index) =>
+        IsToolRunMember(rows[index]) && !(index + 1 < rows.Count && rows[index + 1] is InteractionSummaryRow);
+
+    /// <summary>
+    /// 把处理完的交互摘要插到发起它的工具调用行(工具 / 工作流卡片)后面(docs/design/03 §13.12)。还挂着的不画摘要(卡片还在);
+    /// 认不出挂在哪个调用上、或那个调用不在当前转录里的,不画。
+    /// </summary>
+    private static List<TranscriptRow> WithResolvedSummaries(List<TranscriptRow> rows, List<RunView> runs, List<InteractionDto> pending)
+    {
+        Dictionary<string, List<InteractionSummaryRow>>? byCall = null;
+        foreach (var run in runs.OrderBy(static r => r.Ref.RunId, StringComparer.Ordinal))
+        {
+            foreach (var item in run.Interactions.Values.OrderBy(static i => i.Request.CreatedAt).ThenBy(static i => i.Request.Id, StringComparer.Ordinal))
+            {
+                if (item is { AnchorCallId: { } call, Resolution: { } resolution } && !pending.Any(p => p.Id == item.Request.Id)
+                    && Summarize(item.Request, resolution, item.Response) is { } summary)
+                {
+                    byCall ??= new Dictionary<string, List<InteractionSummaryRow>>(StringComparer.Ordinal);
+                    if (!byCall.TryGetValue(call, out var list))
+                    {
+                        byCall[call] = list = [];
+                    }
+
+                    list.Add(summary);
+                }
+            }
+        }
+
+        if (byCall is null)
+        {
+            return rows;
+        }
+
+        var result = new List<TranscriptRow>(rows.Count + byCall.Count);
+        foreach (var row in rows)
+        {
+            var call = row switch { ToolRow t => t.CallId, WorkflowRow w => w.CallId, _ => null };
+            if (call is not null && byCall.Remove(call, out var summaries))
+            {
+                if (row is ToolRow tool && summaries.Any(static s => s.Outcome is ResolvedOutcome.Denied or ResolvedOutcome.Rejected or ResolvedOutcome.Cancelled or ResolvedOutcome.Dismissed))
+                {
+                    result.Add(tool with { SuppressFailureLine = true });
+                }
+                else
+                {
+                    result.Add(row);
+                }
+
+                result.AddRange(summaries);
+            }
+            else
+            {
+                result.Add(row);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>结局 → 摘要(只带结构化的结果;回答没带回来——秘密被隐去——的不画)。</summary>
+    public static InteractionSummaryRow? Summarize(InteractionDto request, ResolutionDto resolution, InteractionResponseDto? response)
+    {
+        var key = $"i:{request.Id}:done";
+        if (resolution.Status == "aborted") // ResolutionDto.Status:answered / aborted
+        {
+            return request is ToolPermissionInteractionDto or AskUserInteractionDto or PlanApprovalInteractionDto or WorkflowApprovalInteractionDto
+                ? new InteractionSummaryRow(key, request.Id, ResolvedOutcome.Cancelled, null, null)
+                : null;
+        }
+
+        return (request, response) switch
+        {
+            (ToolPermissionInteractionDto, ToolPermissionResponseDto r) => r.Choice switch
+            {
+                PermissionChoices.AllowOnce => new(key, request.Id, ResolvedOutcome.Allowed, null, null),
+                PermissionChoices.AllowAlways => new(key, request.Id, ResolvedOutcome.AllowedAlways, r.Scope, null),
+                PermissionChoices.AllowEdited => new(key, request.Id, ResolvedOutcome.AllowedEdited, null, null),
+                PermissionChoices.Deny => new(key, request.Id, ResolvedOutcome.Denied, null, Blank(r.Reason)),
+                _ => null,
+            },
+            (AskUserInteractionDto, AskUserResponseDto { Answers: null }) => new(key, request.Id, ResolvedOutcome.Dismissed, null, null),
+            (AskUserInteractionDto, AskUserResponseDto { Answers: { } answers }) => new(key, request.Id, ResolvedOutcome.Answered, null,
+                Blank(string.Join(" · ", answers.Select(static a => string.Join(", ", a.Values.Where(static v => !string.IsNullOrWhiteSpace(v)).Select(static v => v.Trim()))).Where(static a => a.Length > 0)))),
+            (PlanApprovalInteractionDto, PlanApprovalResponseDto r) => r.Action switch
+            {
+                "approveCurrent" => new(key, request.Id, ResolvedOutcome.Approved, null, null),
+                "approveNewSession" => new(key, request.Id, ResolvedOutcome.ApprovedNewSession, null, null),
+                "requestRevision" => new(key, request.Id, ResolvedOutcome.RevisionRequested, null, Blank(r.Feedback)),
+                "reject" => new(key, request.Id, ResolvedOutcome.Rejected, null, Blank(r.Feedback)),
+                _ => null,
+            },
+            (WorkflowApprovalInteractionDto, WorkflowApprovalResponseDto r) => r.Action switch
+            {
+                "run" => new(key, request.Id, ResolvedOutcome.Approved, null, null),
+                "revise" => new(key, request.Id, ResolvedOutcome.RevisionRequested, null, Blank(r.Feedback)),
+                "cancel" => new(key, request.Id, ResolvedOutcome.Rejected, null, null),
+                _ => null,
+            },
+            _ => null,
+        };
+
+        static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : Clip(FirstLine(text));
+    }
 
     private static ToolRunGroupRow ToolRunHeader(List<TranscriptRow> members, List<ToolRow> tools, int thoughts, bool deviceUnknown, bool live)
     {

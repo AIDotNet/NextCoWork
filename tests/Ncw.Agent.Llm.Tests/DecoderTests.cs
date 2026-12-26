@@ -633,6 +633,35 @@ public sealed class DecoderTests
         Assert.Equal("slow", OpenAiCommon.ToAgentError(429, """{"error":{"message":"slow","type":"rate_limit","code":"x"}}""").Message);
     }
 
+    [Theory]
+    [InlineData(400)]
+    [InlineData(413)]
+    [InlineData(415)]
+    [InlineData(422)]
+    public void OpenAi_invalid_request_statuses_are_preserved_with_nested_gateway_details(int status)
+    {
+        var error = OpenAiCommon.ToAgentError(status,
+            """{"error":{"message":"Upstream rejected the request","type":"invalid_request_error","metadata":{"raw":"image format webp is not supported"}}}""");
+
+        Assert.Equal(status, error.Status);
+        Assert.Equal(AgentErrorCode.Provider, error.Code);
+        Assert.False(error.Retryable);
+        Assert.Contains("Upstream rejected the request", error.Message);
+        Assert.Contains("image format webp is not supported", error.Message);
+    }
+
+    [Fact]
+    public void An_in_stream_openai_invalid_request_keeps_nested_details_without_inventing_an_http_status()
+    {
+        var error = OpenAiCommon.ToAgentError(null,
+            """{"error":{"message":"Upstream rejected the request","type":"invalid_request_error","metadata":{"raw":"image input is not enabled"}}}""");
+
+        Assert.Null(error.Status);
+        Assert.Equal(AgentErrorCode.Provider, error.Code);
+        Assert.False(error.Retryable);
+        Assert.Contains("image input is not enabled", error.Message);
+    }
+
     [Fact]
     public void Connection_failures_carry_the_inner_exception_cause()
     {

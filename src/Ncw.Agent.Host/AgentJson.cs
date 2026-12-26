@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ncw.Agent.Cloud;
+using Ncw.Agent.Storage;
 using Ncw.Agent.Storage.Credentials;
 using Ncw.Protocol.Security;
 
@@ -83,9 +84,9 @@ public sealed record DeviceIdentity(string Name, PeerIdentity Keys)
     }
 
     /// <summary>
-    /// 打开数据根的主密钥(<c>credential.key</c>)。<paramref name="allowCreate"/> 时沿用 <see cref="CredentialStore.MasterKeyForDataRoot"/> 的保护:
+    /// 打开数据根的主密钥(<c>credential.key</c>)。<paramref name="allowCreate"/> 时先做只读检查:
     /// 全新的数据根生成密钥,库里已经有 NCK1 密文却没有密钥就拒绝。失败一律是结构化的启动失败(<see cref="CloudStartupException"/>:稳定 key + 字段名,
-    /// 退出码 <see cref="CloudExitCodes.Identity"/>,没有任何值、没有堆栈),只映射「主密钥缺失 / 读不了」这两种,别的异常保持原样。
+    /// 没有任何值、没有堆栈):主密钥缺失 / 读不了用 <see cref="CloudExitCodes.Identity"/>,首次生成前的数据库检查失败用 <see cref="CloudExitCodes.Dependency"/>;别的异常保持原样。
     /// </summary>
     private static byte[] OpenMasterKey(string dataRoot, bool allowCreate)
     {
@@ -100,15 +101,24 @@ public sealed record DeviceIdentity(string Name, PeerIdentity Keys)
                 throw MasterKeyFailure(LocalStartupCodes.MasterKeyMissing, e);
             }
 
+            // 先只读检查数据库:库里已经有 NCK1 密文时绝不能生成第二把密钥。只有这段检查的数据库失败映射成 agent.database.*;
+            // 后面的生成过程自己的失败(磁盘满、目录权限……)不是数据库故障,保持原样。
+            bool hasProgramRows;
             try
             {
-                // 全新的数据根:生成;库里已经有 NCK1 密文:它拒绝(再抛一次 FileNotFoundException)。生成过程自己的失败(磁盘满……)不在映射范围内,保持原样。
-                return CredentialStore.MasterKeyForDataRoot(dataRoot);
+                hasProgramRows = CredentialStore.HasProgramEncryptedCredentials(dataRoot);
             }
-            catch (FileNotFoundException again) when (IsMasterKeyFile(again))
+            catch (Exception probe) when (DatabaseFailureClassifier.Classify(probe) is not null)
             {
-                throw MasterKeyFailure(LocalStartupCodes.MasterKeyMissing, again);
+                throw DatabaseStartupFailure(probe);
             }
+
+            if (hasProgramRows)
+            {
+                throw MasterKeyFailure(LocalStartupCodes.MasterKeyMissing, e);
+            }
+
+            return CredentialCrypto.LoadOrCreateMasterKey(dataRoot);
         }
         catch (Exception e) when (e is CryptographicException or IOException or UnauthorizedAccessException)
         {
@@ -117,6 +127,20 @@ public sealed record DeviceIdentity(string Name, PeerIdentity Keys)
     }
 
     private static bool IsMasterKeyFile(FileNotFoundException e) => e.FileName is { } name && Path.GetFileName(name) == CredentialCrypto.MasterKeyFileName;
+
+    private static CloudStartupException DatabaseStartupFailure(Exception inner)
+    {
+        var code = DatabaseFailureClassifier.Classify(inner) switch
+        {
+            DatabaseFailureKind.Locked => LocalStartupCodes.DatabaseLocked,
+            DatabaseFailureKind.Access => LocalStartupCodes.DatabaseAccess,
+            DatabaseFailureKind.Corrupt => LocalStartupCodes.DatabaseCorrupt,
+            DatabaseFailureKind.Io => LocalStartupCodes.DatabaseIo,
+            DatabaseFailureKind.Full => LocalStartupCodes.DatabaseFull,
+            _ => LocalStartupCodes.DatabaseIo,
+        };
+        return new CloudStartupException(code, AgentDatabase.FileName, CloudExitCodes.Dependency, "The database cannot be opened safely.", inner);
+    }
 
     private static CloudStartupException MasterKeyFailure(string code, Exception inner) => new(
         code,

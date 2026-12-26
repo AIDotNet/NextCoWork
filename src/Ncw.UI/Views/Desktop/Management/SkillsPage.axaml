@@ -47,8 +47,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingUninstall.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=SkillsUninstallTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText SkillsUninstallHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmUninstallCommand}" Content="{l:NcwText SkillsUninstall}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelUninstallCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmUninstallCommand}" Content="{l:NcwText SkillsUninstall}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelUninstallCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -58,10 +58,10 @@
       <StackPanel Spacing="8" IsVisible="{Binding IsInstalledTab}" ui:NcwMotion.ShowMotion="Fade">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
           <ui:NcwSearchField Text="{Binding Filter, Mode=TwoWay}" PlaceholderText="{l:NcwText SkillsFilter}" />
-          <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding InstallZipCommand}" IsEnabled="{Binding GlobalGate.Allowed}"
+          <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding InstallZipCommand}" IsEnabled="{Binding GlobalGate.Allowed}"
                         arc:Tooltip.Tip="{Binding GlobalGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Upload" Size="14" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Upload" Size="13" VerticalAlignment="Center" />
               <TextBlock Text="{l:NcwText SkillsInstallZip}" />
             </StackPanel>
           </ui:NcwButton>
@@ -92,7 +92,7 @@
                       <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                         <Border Classes="chip"><TextBlock Classes="hint" Text="{Binding Scope, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=SkillScope}" /></Border>
-                        <Border Classes="chip"><TextBlock Classes="hint" Text="{Binding SourceKind, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=SkillSource}" /></Border>
+                        <Border Classes="chip" IsVisible="{Binding ShowsSourceBadge}"><TextBlock Classes="hint" Text="{Binding SourceKind, Converter={x:Static cv:KeyTextConverter.Instance}, ConverterParameter=SkillSource}" /></Border>
                         <Border Classes="chip" IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Classes="hint" Text="{Binding Version}" /></Border>
                         <Border Classes="chip" IsVisible="{Binding ClientAssetsOnly}"><TextBlock Classes="hint" Foreground="{arc:ArcDesignTokenResource Warning}" Text="{l:NcwText SkillsClientAssetsOnly}" /></Border>
                       </WrapPanel>
@@ -144,7 +144,7 @@
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
           <ui:NcwSearchField Text="{Binding MarketQuery, Mode=TwoWay}" PlaceholderText="{l:NcwText SkillsMarketSearch}" />
           <ui:NcwSelect Grid.Column="1" MinWidth="140" NullText="{l:NcwText SkillsMarketAllCategories}" Placeholder="{l:NcwText SkillsMarketAllCategories}" ItemsSource="{Binding Categories}" SelectedValue="{Binding MarketCategory, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText SkillsMarketCategory}" />
-          <ui:NcwButton Grid.Column="2" Variant="Secondary" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Search}" />
+          <ui:NcwButton Grid.Column="2" Variant="Secondary" Size="Small" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Search}" />
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding MarketLoading}" ui:NcwMotion.ShowMotion="Fade">
           <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" />
@@ -153,7 +153,7 @@
         <Border Classes="card danger" IsVisible="{Binding MarketFailed}" ui:NcwMotion.ShowMotion="Fade">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding MarketFailure, Converter={x:Static cv:FailureTextConverter.Instance}}" />
-            <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
+            <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding SearchMarketCommand}" Content="{l:NcwText Retry}" />
           </Grid>
         </Border>
         <TextBlock Classes="hint" IsVisible="{Binding MarketEmpty}" ui:NcwMotion.ShowMotion="Fade" Text="{l:NcwText SkillsMarketEmpty}" />
@@ -173,8 +173,8 @@
                     <TextBlock Classes="hint" Text="{Binding Description}" MaxLines="2" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                    <ui:NcwButton Variant="Ghost" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText SkillsMarketDetail}" />
-                    <ui:NcwButton Variant="Secondary" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
+                    <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).ShowDetailCommand}" CommandParameter="{Binding}" Content="{l:NcwText SkillsMarketDetail}" />
+                    <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).InstallMarketCommand}" CommandParameter="{Binding Slug}"
                                   IsEnabled="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).GlobalGate.Allowed}" Content="{l:NcwText SkillsMarketInstall}" />
                   </StackPanel>
                 </Grid>

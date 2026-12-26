@@ -15,9 +15,9 @@
     <Style Selector="TextBlock.deleted"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Danger}" /></Style>
     <Style Selector="TextBlock.modified"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Warning}" /></Style>
     <Style Selector="TextBlock.renamed"><Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Accent}" /></Style>
-    <Style Selector="ui|NcwButton.reference"><Setter Property="Opacity" Value="0" /></Style>
-    <Style Selector="UserControl:pointerover ui|NcwButton.reference"><Setter Property="Opacity" Value="1" /></Style>
-    <Style Selector="ui|NcwButton.reference:focus"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="arc|Button.reference"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="UserControl:pointerover arc|Button.reference"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="arc|Button.reference:focus"><Setter Property="Opacity" Value="1" /></Style>
   </UserControl.Styles>
   <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
     <!-- 真实的行 -->

@@ -12,8 +12,8 @@ namespace Ncw.Client.Transcript;
 /// </summary>
 public abstract record TranscriptRow(string Key);
 
-/// <summary>用户消息。<see cref="FilesText"/> 是引用的文件名(逗号分隔);图片只给个数。</summary>
-public sealed record UserRow(string Key, string MessageId, string Text, string FilesText, int ImageCount, DateTimeOffset At) : TranscriptRow(Key);
+/// <summary>用户消息。<see cref="FilesText"/> 是引用的文件名(逗号分隔);图片只给个数;<see cref="IsFromGateway"/> 标记是否经由开放网关提交(issue #180)。</summary>
+public sealed record UserRow(string Key, string MessageId, string Text, string FilesText, int ImageCount, DateTimeOffset At, bool IsFromGateway = false) : TranscriptRow(Key);
 
 /// <summary>助手的一段文字(Markdown)。<see cref="IsStreaming"/> = 还在流,文字是到目前为止的增量。</summary>
 public sealed record AssistantRow(string Key, string MessageId, string Text, bool IsStreaming) : TranscriptRow(Key);
@@ -61,7 +61,8 @@ public sealed record ToolRow(
     bool Truncated,
     int? QueuedAhead,
     GeneratedMediaKind? MediaKind = null,
-    GeneratedMedia? Media = null) : TranscriptRow(Key);
+    GeneratedMedia? Media = null,
+    bool SuppressFailureLine = false) : TranscriptRow(Key);
 
 /// <summary>子代理卡片(<c>Task</c> 调用)。状态文案、计时、能否停止都来自 Core 的 <see cref="SubagentView"/>,这里只带结果。</summary>
 public sealed record SubagentRow(string Key, SubagentRef Ref, SubagentViewState View, string? Summary, string? Color, bool Unknown) : TranscriptRow(Key);
@@ -78,6 +79,9 @@ public sealed record WorkflowRow(
 
 /// <summary>汇报行:后台子代理的结果回传到了主代理。</summary>
 public sealed record SubagentReportRow(string Key, string CallId, string ChildRunId, string? Summary) : TranscriptRow(Key);
+
+/// <summary>转录顶部的「加载更早的消息」分页行(仅在会话还有更早历史时出现)。</summary>
+public sealed record LoadEarlierRow(string Key, bool IsLoading) : TranscriptRow(Key);
 
 /// <summary>压缩边界。</summary>
 public sealed record CompactRow(string Key, string Trigger, int PreTokens, int PostTokens, string Summary) : TranscriptRow(Key);
@@ -102,6 +106,50 @@ public sealed record StatusRow(string Key, RunStatusKind Kind, int Attempt, int 
 
 /// <summary>一条挂起的交互(审批、提问、计划批准、目标提案……)。<see cref="Interaction"/> 是 Store 里的那一份,不拷贝。</summary>
 public sealed record InteractionRow(string Key, InteractionDto Interaction) : TranscriptRow(Key);
+
+/// <summary>交互是怎么结束的(界面据此选文字和图标;Client 不产出界面文字)。</summary>
+public enum ResolvedOutcome
+{
+    /// <summary>工具审批:允许本次。</summary>
+    Allowed,
+
+    /// <summary>工具审批:始终允许(<see cref="InteractionSummaryRow.Scope"/> 是记住的作用域)。</summary>
+    AllowedAlways,
+
+    /// <summary>工具审批:改了参数后允许。</summary>
+    AllowedEdited,
+
+    /// <summary>工具审批:拒绝(<see cref="InteractionSummaryRow.Detail"/> 是理由,可能没有)。</summary>
+    Denied,
+
+    /// <summary>提问:回答了(<see cref="InteractionSummaryRow.Detail"/> 是答案)。</summary>
+    Answered,
+
+    /// <summary>提问:关掉了,没回答。</summary>
+    Dismissed,
+
+    /// <summary>计划 / 工作流:批准(计划在当前会话执行、工作流开始运行)。</summary>
+    Approved,
+
+    /// <summary>计划:批准并在新会话里执行。</summary>
+    ApprovedNewSession,
+
+    /// <summary>计划 / 工作流:要求修改(<see cref="InteractionSummaryRow.Detail"/> 是反馈)。</summary>
+    RevisionRequested,
+
+    /// <summary>计划 / 工作流:拒绝 / 取消。</summary>
+    Rejected,
+
+    /// <summary>没人回答就结束了(中止、Run 结束)。</summary>
+    Cancelled,
+}
+
+/// <summary>
+/// 处理完的审批 / 提问 / 计划批准 / 工作流审批留下的一行摘要(docs/design/03 §13.12,对齐 Octopus 卡片解决后的摘要)。
+/// 紧跟在发起它的工具调用行后面;数据来自 Run 镜像里折好的 <c>interaction_resolved</c>(<see cref="Ncw.Client.Stores.RunInteraction"/>)。
+/// 只在 Run 镜像还在时有(本次运行的应用里见过这次交互);重启后历史里只剩工具结果本身。
+/// </summary>
+public sealed record InteractionSummaryRow(string Key, string InteractionId, ResolvedOutcome Outcome, string? Scope, string? Detail) : TranscriptRow(Key);
 
 /// <summary>
 /// 内联可视化卡片(<c>visualize_show_widget</c> / <c>visualize_edit_widget</c> 的一次调用)。<see cref="Phase"/> 由 Core 的 <see cref="WidgetView"/> 这一个函数从 <see cref="Facts"/> 派生

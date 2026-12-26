@@ -43,6 +43,7 @@
     <unit id="OpenASession"><segment><source>Open a session</source><target state="final">Open a session</target></segment></unit>
     <unit id="SessionContentPlaceholder"><segment><source>Session content appears once the device protocol is connected (M4).</source><target state="final">Session content appears once the device protocol is connected (M4).</target></segment></unit>
     <unit id="ContextUsage"><segment><source>Context usage</source><target state="final">Context usage</target></segment></unit>
+    <unit id="ContextUsageHint"><segment><source>The denominator is the effective context window. Unless Maximum context is enabled for the project, it is capped at 272K (the long-context billing threshold); the model picker shows the protocol window.</source><target state="final">The denominator is the effective context window. Unless Maximum context is enabled for the project, it is capped at 272K (the long-context billing threshold); the model picker shows the protocol window.</target></segment></unit>
     <unit id="ContextCardRegion"><segment><source>Context window</source><target state="final">Context window</target></segment></unit>
     <unit id="ContextCardOfTokens"><segment><source>of {0} tokens</source><target state="final">of {0} tokens</target></segment></unit>
     <unit id="ContextCardUsed"><segment><source>used</source><target state="final">used</target></segment></unit>
@@ -113,6 +114,12 @@
     <unit id="DataReasonOwnerUnknown"><segment><source>Couldn&#x27;t tell whether NextCoWork 2.x is running. Make sure it&#x27;s closed, then try again.</source><target state="final">Couldn&#x27;t tell whether NextCoWork 2.x is running. Make sure it&#x27;s closed, then try again.</target></segment></unit>
     <unit id="DataReasonUnsupportedLayout"><segment><source>Your 2.x data is stored the old way. Open the latest NextCoWork 2.x once, quit it, then try again.</source><target state="final">Your 2.x data is stored the old way. Open the latest NextCoWork 2.x once, quit it, then try again.</target></segment></unit>
     <unit id="DataReasonNewerSchema"><segment><source>This data was saved by a newer version of NextCoWork. Update NextCoWork to open it.</source><target state="final">This data was saved by a newer version of NextCoWork. Update NextCoWork to open it.</target></segment></unit>
+    <unit id="DataReasonBackupInvalid"><segment><source>NextCoWork could not create a trustworthy backup, so it did not start moving your data. Check free disk space and permissions, then try again.</source><target state="final">NextCoWork could not create a trustworthy backup, so it did not start moving your data. Check free disk space and permissions, then try again.</target></segment></unit>
+    <unit id="DataReasonDatabaseLocked"><segment><source>Your data file is locked by another process. Quit other copies of NextCoWork, wait for security software to finish scanning, then try again. Your data was left unchanged.</source><target state="final">Your data file is locked by another process. Quit other copies of NextCoWork, wait for security software to finish scanning, then try again. Your data was left unchanged.</target></segment></unit>
+    <unit id="DataReasonDatabaseAccess"><segment><source>NextCoWork cannot read and write its data file. Check whether another process is using it, the data folder permissions, and your security software, then try again. Your data was left unchanged.</source><target state="final">NextCoWork cannot read and write its data file. Check whether another process is using it, the data folder permissions, and your security software, then try again. Your data was left unchanged.</target></segment></unit>
+    <unit id="DataReasonDatabaseCorrupt"><segment><source>The database file appears damaged. NextCoWork left it unchanged and did not delete anything. Do not delete the data folder; restore a backup if you have one, or copy the diagnostics and contact us.</source><target state="final">The database file appears damaged. NextCoWork left it unchanged and did not delete anything. Do not delete the data folder; restore a backup if you have one, or copy the diagnostics and contact us.</target></segment></unit>
+    <unit id="DataReasonDatabaseIo"><segment><source>The system reported a disk error while opening your data. This is often caused by a transient file lock or a security scan. Quit other copies of NextCoWork, wait a moment, then try again. If it keeps happening, copy the diagnostics and contact us.</source><target state="final">The system reported a disk error while opening your data. This is often caused by a transient file lock or a security scan. Quit other copies of NextCoWork, wait a moment, then try again. If it keeps happening, copy the diagnostics and contact us.</target></segment></unit>
+    <unit id="DataReasonDatabaseFull"><segment><source>The disk is full, so NextCoWork cannot open or update its database. Free some disk space, then try again. Your data was left unchanged.</source><target state="final">The disk is full, so NextCoWork cannot open or update its database. Free some disk space, then try again. Your data was left unchanged.</target></segment></unit>
     <unit id="DataReasonGeneric"><segment><source>Your existing data was left as it was. Try again; if it keeps failing, contact us.</source><target state="final">Your existing data was left as it was. Try again; if it keeps failing, contact us.</target></segment></unit>
     <unit id="Retry"><segment><source>Try again</source><target state="final">Try again</target></segment></unit>
     <unit id="MsgCopy"><segment><source>Copy</source><target state="final">Copy</target></segment></unit>
@@ -150,7 +157,7 @@
     <unit id="SettingsDeviceGroup"><segment><source>Device · this computer</source><target state="final">Device · this computer</target></segment></unit>
     <unit id="SettingsDevices"><segment><source>Devices</source><target state="final">Devices</target></segment></unit>
     <unit id="SettingsRemote"><segment><source>Connections &amp; remote</source><target state="final">Connections &amp; remote</target></segment></unit>
-    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the rail.</source><target state="final">Other computers this app connects to over your local network. Their projects appear in the rail.</target></segment></unit>
+    <unit id="DevicesHint"><segment><source>Other computers this app connects to over your local network. Their projects appear in the sidebar.</source><target state="final">Other computers this app connects to over your local network. Their projects appear in the sidebar.</target></segment></unit>
     <unit id="NoDevices"><segment><source>No other devices yet.</source><target state="final">No other devices yet.</target></segment></unit>
     <unit id="AddDeviceTitle"><segment><source>Add a device</source><target state="final">Add a device</target></segment></unit>
     <unit id="AddDeviceHint"><segment><source>On the other computer, open Settings → Connections &amp; remote and turn on remote connections. Then enter the address and pairing code it shows.</source><target state="final">On the other computer, open Settings → Connections &amp; remote and turn on remote connections. Then enter the address and pairing code it shows.</target></segment></unit>
@@ -158,7 +165,7 @@
     <unit id="PairingCodeLabel"><segment><source>Pairing code</source><target state="final">Pairing code</target></segment></unit>
     <unit id="PairDevice"><segment><source>Pair</source><target state="final">Pair</target></segment></unit>
     <unit id="PairingInProgress"><segment><source>Pairing…</source><target state="final">Pairing…</target></segment></unit>
-    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the rail.</source><target state="final">Paired. Its projects will appear in the rail.</target></segment></unit>
+    <unit id="PairSucceeded"><segment><source>Paired. Its projects will appear in the sidebar.</source><target state="final">Paired. Its projects will appear in the sidebar.</target></segment></unit>
     <unit id="RemoveDevice"><segment><source>Remove</source><target state="final">Remove</target></segment></unit>
     <unit id="PairInvalidAddress"><segment><source>Enter an address like 192.168.1.23:7810.</source><target state="final">Enter an address like 192.168.1.23:7810.</target></segment></unit>
     <unit id="PairInvalidCode"><segment><source>The pairing code is 6 digits.</source><target state="final">The pairing code is 6 digits.</target></segment></unit>
@@ -234,6 +241,7 @@
     <unit id="CompactManual"><segment><source>Context compacted</source><target state="final">Context compacted</target></segment></unit>
     <unit id="ComposerDeviceUnavailable"><segment><source>Connecting to the device… You can type, but not send yet.</source><target state="final">Connecting to the device… You can type, but not send yet.</target></segment></unit>
     <unit id="ComposerNoModel"><segment><source>No model available. Add a provider in Settings.</source><target state="final">No model available. Add a provider in Settings.</target></segment></unit>
+    <unit id="ComposerModelNoVision"><segment><source>{0} does not accept image input. Remove the image or switch to a vision-capable model before sending.</source><target state="final">{0} does not accept image input. Remove the image or switch to a vision-capable model before sending.</target></segment></unit>
     <unit id="ComposerQueue"><segment><source>Queue message</source><target state="final">Queue message</target></segment></unit>
     <unit id="ComposerQueueHint"><segment><source>Queue — sent when the current run finishes (Enter)</source><target state="final">Queue — sent when the current run finishes (Enter)</target></segment></unit>
     <unit id="ComposerSteer"><segment><source>Steer now</source><target state="final">Steer now</target></segment></unit>
@@ -259,6 +267,17 @@
     <unit id="GoalBarTitle"><segment><source>Goal</source><target state="final">Goal</target></segment></unit>
     <unit id="GoalClear"><segment><source>Clear goal</source><target state="final">Clear goal</target></segment></unit>
     <unit id="GoalClearedRow"><segment><source>Goal cleared</source><target state="final">Goal cleared</target></segment></unit>
+    <unit id="ResolvedAllowed"><segment><source>Allowed</source><target state="final">Allowed</target></segment></unit>
+    <unit id="ResolvedAllowedAlways"><segment><source>Always allowed · {0}</source><target state="final">Always allowed · {0}</target></segment></unit>
+    <unit id="ResolvedAllowedEdited"><segment><source>Allowed with edits</source><target state="final">Allowed with edits</target></segment></unit>
+    <unit id="ResolvedDenied"><segment><source>Denied</source><target state="final">Denied</target></segment></unit>
+    <unit id="ResolvedAnswered"><segment><source>Answered</source><target state="final">Answered</target></segment></unit>
+    <unit id="ResolvedDismissed"><segment><source>Skipped</source><target state="final">Skipped</target></segment></unit>
+    <unit id="ResolvedApproved"><segment><source>Approved</source><target state="final">Approved</target></segment></unit>
+    <unit id="ResolvedApprovedNewSession"><segment><source>Approved · runs in a new session</source><target state="final">Approved · runs in a new session</target></segment></unit>
+    <unit id="ResolvedRevisionRequested"><segment><source>Changes requested</source><target state="final">Changes requested</target></segment></unit>
+    <unit id="ResolvedRejected"><segment><source>Rejected</source><target state="final">Rejected</target></segment></unit>
+    <unit id="ResolvedCancelled"><segment><source>Ended without an answer</source><target state="final">Ended without an answer</target></segment></unit>
     <unit id="GoalFailedRow"><segment><source>Goal could not be completed</source><target state="final">Goal could not be completed</target></segment></unit>
     <unit id="GoalIterations"><segment><source>Evaluated {0} time(s)</source><target state="final">Evaluated {0} time(s)</target></segment></unit>
     <unit id="GoalMet"><segment><source>Goal met</source><target state="final">Goal met</target></segment></unit>
@@ -1327,7 +1346,7 @@
     <unit id="AttachmentReadFailed"><segment><source>Couldn't read the file</source><target state="final">Couldn't read the file</target></segment></unit>
     <unit id="AttachmentUploadingWait"><segment><source>Wait for uploads to finish before sending</source><target state="final">Wait for uploads to finish before sending</target></segment></unit>
     <unit id="SettingsPlugins"><segment><source>Plugins</source><target state="final">Plugins</target></segment></unit>
-    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the device you pick above.</source><target state="final">Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the device you pick above.</target></segment></unit>
+    <unit id="SettingsPluginsHint"><segment><source>Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the selected device.</source><target state="final">Installed plugins, what each one is allowed to do, their settings, activity and the market. Plugins run on the selected device.</target></segment></unit>
     <unit id="SettingsAccount"><segment><source>Account</source><target state="final">Account</target></segment></unit>
     <unit id="SettingsAccountHint"><segment><source>The NextCoWork account this app is signed in with. Each app (desktop, phone) signs in on its own.</source><target state="final">The NextCoWork account this app is signed in with. Each app (desktop, phone) signs in on its own.</target></segment></unit>
     <unit id="ScopeApp"><segment><source>This app</source><target state="final">This app</target></segment></unit>
@@ -1432,7 +1451,7 @@
     <unit id="PluginTabInstalled"><segment><source>Installed</source><target state="final">Installed</target></segment></unit>
     <unit id="PluginTabMarket"><segment><source>Market</source><target state="final">Market</target></segment></unit>
     <unit id="PluginTabActivity"><segment><source>Activity and diagnostics</source><target state="final">Activity and diagnostics</target></segment></unit>
-    <unit id="PluginInstalledNote"><segment><source>Plugins run on the device selected above, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="final">Plugins run on the device selected above, never on this app. Everything a plugin may touch is listed under its permissions.</target></segment></unit>
+    <unit id="PluginInstalledNote"><segment><source>Plugins run on the selected device, never on this app. Everything a plugin may touch is listed under its permissions.</source><target state="final">Plugins run on the selected device, never on this app. Everything a plugin may touch is listed under its permissions.</target></segment></unit>
     <unit id="PluginApiVersion"><segment><source>Plugin API {0}</source><target state="final">Plugin API {0}</target></segment></unit>
     <unit id="PluginInstallZip"><segment><source>Install from ZIP</source><target state="final">Install from ZIP</target></segment></unit>
     <unit id="PluginZipLimit"><segment><source>ZIP packages up to 3 MB. Larger ones come from the market.</source><target state="final">ZIP packages up to 3 MB. Larger ones come from the market.</target></segment></unit>
@@ -1710,7 +1729,7 @@
     <unit id="NewProjectErrorFailed"><segment><source>Couldn&#x27;t add the project. Check the path and try again.</source><target state="final">Couldn&#x27;t add the project. Check the path and try again.</target></segment></unit>
     <unit id="ChangeProjectIcon"><segment><source>Change icon…</source><target state="final">Change icon…</target></segment></unit>
     <unit id="ProjectIconTitle"><segment><source>Project icon</source><target state="final">Project icon</target></segment></unit>
-    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the project rail. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="final">How “{0}” looks in the project rail. This only changes this app&#x27;s layout, not the folder on the device.</target></segment></unit>
+    <unit id="ProjectIconDescription"><segment><source>How “{0}” looks in the sidebar. This only changes this app&#x27;s layout, not the folder on the device.</source><target state="final">How “{0}” looks in the sidebar. This only changes this app&#x27;s layout, not the folder on the device.</target></segment></unit>
     <unit id="ProjectIconNone"><segment><source>None</source><target state="final">None</target></segment></unit>
     <unit id="ProjectIconText"><segment><source>Text</source><target state="final">Text</target></segment></unit>
     <unit id="ProjectIconImage"><segment><source>Image</source><target state="final">Image</target></segment></unit>
@@ -1763,6 +1782,10 @@
     <unit id="StartupFailHintMasterKeyMissing"><segment><source>NextCoWork could not find credential.key in your data folder. To avoid making your saved credentials impossible to decrypt, it did not create a new one. If you have the file, put it back into the data folder and try again. If it is really gone, the saved credentials cannot be recovered and would have to be entered again; there is no automatic way to do that yet. The data folder is shown in the diagnostics.</source><target state="final">NextCoWork could not find credential.key in your data folder. To avoid making your saved credentials impossible to decrypt, it did not create a new one. If you have the file, put it back into the data folder and try again. If it is really gone, the saved credentials cannot be recovered and would have to be entered again; there is no automatic way to do that yet. The data folder is shown in the diagnostics.</target></segment></unit>
     <unit id="StartupFailTitleMasterKeyUnreadable"><segment><source>The key to your saved credentials cannot be used</source><target state="final">The key to your saved credentials cannot be used</target></segment></unit>
     <unit id="StartupFailHintMasterKeyUnreadable"><segment><source>credential.key exists in your data folder, but it cannot be read, is damaged, or does not belong to this data. NextCoWork left it as it is and did not create a new one, so your saved credentials stay intact. Put the right file back into the data folder and try again. If it is lost, the saved credentials cannot be recovered and would have to be entered again; there is no automatic way to do that yet. The data folder is shown in the diagnostics.</source><target state="final">credential.key exists in your data folder, but it cannot be read, is damaged, or does not belong to this data. NextCoWork left it as it is and did not create a new one, so your saved credentials stay intact. Put the right file back into the data folder and try again. If it is lost, the saved credentials cannot be recovered and would have to be entered again; there is no automatic way to do that yet. The data folder is shown in the diagnostics.</target></segment></unit>
+    <unit id="StartupFailTitleDatabaseUnavailable"><segment><source>Your data could not be opened</source><target state="final">Your data could not be opened</target></segment></unit>
+    <unit id="StartupFailHintDatabaseUnavailable"><segment><source>The database may be locked, blocked by permissions or security software, or the disk may be full. NextCoWork did not change or delete it. Quit other copies of NextCoWork, check permissions and free disk space, then try again. The data folder is shown in the diagnostics.</source><target state="final">The database may be locked, blocked by permissions or security software, or the disk may be full. NextCoWork did not change or delete it. Quit other copies of NextCoWork, check permissions and free disk space, then try again. The data folder is shown in the diagnostics.</target></segment></unit>
+    <unit id="StartupFailTitleDatabaseCorrupt"><segment><source>Your database appears damaged</source><target state="final">Your database appears damaged</target></segment></unit>
+    <unit id="StartupFailHintDatabaseCorrupt"><segment><source>NextCoWork left the database unchanged and did not delete anything. Do not delete the data folder. Restore a backup if you have one, or copy the diagnostics and contact us. The data folder is shown in the diagnostics.</source><target state="final">NextCoWork left the database unchanged and did not delete anything. Do not delete the data folder. Restore a backup if you have one, or copy the diagnostics and contact us. The data folder is shown in the diagnostics.</target></segment></unit>
     <unit id="StartupFailTitleConnectionFailed"><segment><source>Could not connect to the local agent</source><target state="final">Could not connect to the local agent</target></segment></unit>
     <unit id="StartupFailHintConnectionFailed"><segment><source>The agent is running but did not accept the connection. Try again; if it keeps happening, copy the diagnostics.</source><target state="final">The agent is running but did not accept the connection. Try again; if it keeps happening, copy the diagnostics.</target></segment></unit>
     <unit id="StartupFailTitleTimeout"><segment><source>Starting is taking too long</source><target state="final">Starting is taking too long</target></segment></unit>
@@ -1771,7 +1794,7 @@
     <unit id="StartupHideDiagnostics"><segment><source>Hide diagnostics</source><target state="final">Hide diagnostics</target></segment></unit>
     <unit id="StartupCopyDiagnostics"><segment><source>Copy diagnostics</source><target state="final">Copy diagnostics</target></segment></unit>
     <unit id="StartupQuit"><segment><source>Quit</source><target state="final">Quit</target></segment></unit>
-    <unit id="CmdCommandPalette"><segment><source>Command palette</source><target state="final">Command palette</target></segment></unit>
+    <unit id="CmdCommandPalette"><segment><source>Search and commands</source><target state="final">Search and commands</target></segment></unit>
     <unit id="CmdNewSession"><segment><source>New session</source><target state="final">New session</target></segment></unit>
     <unit id="CmdSearchProject"><segment><source>Search sessions, files and commands</source><target state="final">Search sessions, files and commands</target></segment></unit>
     <unit id="CmdCloseTab"><segment><source>Close tab</source><target state="final">Close tab</target></segment></unit>
@@ -1859,6 +1882,8 @@
     <unit id="ErrorAuth"><segment><source>The provider rejected the credentials. Check the key or sign in again.</source><target state="final">The provider rejected the credentials. Check the key or sign in again.</target></segment></unit>
     <unit id="ErrorNetwork"><segment><source>Could not reach the provider. Check the network and try again.</source><target state="final">Could not reach the provider. Check the network and try again.</target></segment></unit>
     <unit id="ErrorProvider"><segment><source>The provider is unavailable or sent a response that could not be used. Try again shortly.</source><target state="final">The provider is unavailable or sent a response that could not be used. Try again shortly.</target></segment></unit>
+    <unit id="ErrorImageInput"><segment><source>The image attachment could not be read. Remove it and attach it again.</source><target state="final">The image attachment could not be read. Remove it and attach it again.</target></segment></unit>
+    <unit id="ErrorImageRejected"><segment><source>The provider rejected this image input. Open Details for the upstream reason.</source><target state="final">The provider rejected this image input. Open Details for the upstream reason.</target></segment></unit>
     <unit id="ErrorCacheUnsupported"><segment><source>This provider does not support prompt caching. Turn it off in the provider settings.</source><target state="final">This provider does not support prompt caching. Turn it off in the provider settings.</target></segment></unit>
     <unit id="ErrorNoHealthyProvider"><segment><source>No provider is available for this model right now.</source><target state="final">No provider is available for this model right now.</target></segment></unit>
     <unit id="ErrorConflict"><segment><source>Another operation is using this conversation. Try again in a moment.</source><target state="final">Another operation is using this conversation. Try again in a moment.</target></segment></unit>
@@ -2073,7 +2098,8 @@
     <unit id="TodosEmptyHint"><segment><source>No active to-do items for this session.</source><target state="final">No active to-do items for this session.</target></segment></unit>
     <unit id="HistoryEmptyHint"><segment><source>No file changes recorded in this session yet.</source><target state="final">No file changes recorded in this session yet.</target></segment></unit>
     <unit id="HistoryOpenInReview"><segment><source>Inspect in Review</source><target state="final">Inspect in Review</target></segment></unit>
-    <unit id="ApprovalFeedbackHint"><segment><source>Optional reason or note (sent on deny)</source><target state="final">Optional reason or note (sent on deny)</target></segment></unit>
+    <unit id="ApprovalFeedbackHint"><segment><source>Reason (sent when you deny)</source><target state="final">Reason (sent when you deny)</target></segment></unit>
+    <unit id="ApprovalAddReason"><segment><source>Add a reason</source><target state="final">Add a reason</target></segment></unit>
     <unit id="InteractionPlanApproveNewSession"><segment><source>Approve in new session</source><target state="final">Approve in new session</target></segment></unit>
     <unit id="SlashPlanDescription"><segment><source>Toggle Plan mode (design before editing)</source><target state="final">Toggle Plan mode (design before editing)</target></segment></unit>
     <unit id="SlashPlanHint"><segment><source>[on|off]</source><target state="final">[on|off]</target></segment></unit>
@@ -2282,21 +2308,22 @@
     <unit id="CopiedLabel"><segment><source>Copied</source><target state="final">Copied</target></segment></unit>
     <unit id="ComposerQuoteReply"><segment><source>Quote reply</source><target state="final">Quote reply</target></segment></unit>
     <unit id="ComposerQuoteRemove"><segment><source>Remove quote</source><target state="final">Remove quote</target></segment></unit>
-    <unit id="ComposerModelSearch"><segment><source>Search models…</source><target state="final">Search models…</target></segment></unit>
+    <unit id="ComposerModelSearch"><segment><source>Search models and providers…</source><target state="final">Search models and providers…</target></segment></unit>
     <unit id="ComposerModelNoMatch"><segment><source>No matching models</source><target state="final">No matching models</target></segment></unit>
-    <unit id="ComposerModelAllProviders"><segment><source>All</source><target state="final">All</target></segment></unit>
-    <unit id="ComposerModelPinned"><segment><source>Pinned</source><target state="final">Pinned</target></segment></unit>
+    <unit id="ComposerModelPinned"><segment><source>Favorites</source><target state="final">Favorites</target></segment></unit>
     <unit id="ComposerModelTogglePin"><segment><source>Pin or unpin model</source><target state="final">Pin or unpin model</target></segment></unit>
-    <unit id="ComposerModelShortcutHint"><segment><source>↑↓ select · ←→ thinking · ↵ apply</source><target state="final">↑↓ select · ←→ thinking · ↵ apply</target></segment></unit>
+    <unit id="ComposerModelFavoritesEmpty"><segment><source>No favorite models yet. Hover a model and click its star.</source><target state="final">No favorite models yet. Hover a model and click its star.</target></segment></unit>
+    <unit id="ComposerProviderTabTip"><segment><source>{0} · {1} models</source><target state="final">{0} · {1} models</target></segment></unit>
+    <unit id="ComposerInlineHint"><segment><source>Enter to send · ⇧Enter new line · ↑↓ history</source><target state="final">Enter to send · ⇧Enter new line · ↑↓ history</target></segment></unit>
+    <unit id="ComposerModeLabel"><segment><source>Mode</source><target state="final">Mode</target></segment></unit>
+    <unit id="ComposerModeCodeHint"><segment><source>Edit files and run commands directly</source><target state="final">Edit files and run commands directly</target></segment></unit>
+    <unit id="ComposerModePlanHint"><segment><source>Investigate and propose a plan first; nothing changes until you approve it</source><target state="final">Investigate and propose a plan first; nothing changes until you approve it</target></segment></unit>
     <unit id="ComposerEffortCycleTip"><segment><source>Thinking: {0} (click to cycle)</source><target state="final">Thinking: {0} (click to cycle)</target></segment></unit>
     <unit id="ComposerModeCode"><segment><source>Code</source><target state="final">Code</target></segment></unit>
     <unit id="ComposerModePlan"><segment><source>Plan</source><target state="final">Plan</target></segment></unit>
-    <unit id="ComposerModeTip"><segment><source>Mode: {0} (click to toggle)</source><target state="final">Mode: {0} (click to toggle)</target></segment></unit>
     <unit id="ComposerQueueHeader"><segment><source>{0} queued</source><target state="final">{0} queued</target></segment></unit>
     <unit id="ComposerQueueClear"><segment><source>Clear</source><target state="final">Clear</target></segment></unit>
     <unit id="ComposerQueueToggle"><segment><source>Toggle queued messages</source><target state="final">Toggle queued messages</target></segment></unit>
-    <unit id="ComposerFooterShortcuts"><segment><source>↵ Send · ⇧↵ New line · ⌘M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · ⌘M Model · / Commands</target></segment></unit>
-    <unit id="ComposerFooterShortcutsWin"><segment><source>↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</source><target state="final">↵ Send · ⇧↵ New line · Ctrl+M Model · / Commands</target></segment></unit>
     <unit id="ComposerDropHint"><segment><source>Drop files or images to attach</source><target state="final">Drop files or images to attach</target></segment></unit>
     <unit id="ToolRunThoughts"><segment><source>thought ({0})</source><target state="final">thought ({0})</target></segment></unit>
     <unit id="ToolCopyOutput"><segment><source>Copy output</source><target state="final">Copy output</target></segment></unit>
@@ -2313,5 +2340,26 @@
     <unit id="LivePhrase06"><segment><source>Drafting response…</source><target state="final">Drafting response…</target></segment></unit>
     <unit id="LivePhrase07"><segment><source>Checking changes…</source><target state="final">Checking changes…</target></segment></unit>
     <unit id="LivePhrase08"><segment><source>Almost ready…</source><target state="final">Almost ready…</target></segment></unit>
+    <unit id="DiffOpenInWorkspace"><segment><source>Open in workspace</source><target state="final">Open in workspace</target></segment></unit>
+    <unit id="DiffOriginWorkingTree"><segment><source>Working tree</source><target state="final">Working tree</target></segment></unit>
+    <unit id="DiffOriginStaged"><segment><source>Staged</source><target state="final">Staged</target></segment></unit>
+    <unit id="DiffOriginReview"><segment><source>Review</source><target state="final">Review</target></segment></unit>
+    <unit id="ToolNameAskUser"><segment><source>Ask user</source><target state="final">Ask user</target></segment></unit>
+    <unit id="ToolNameExitPlan"><segment><source>Submit plan</source><target state="final">Submit plan</target></segment></unit>
+    <unit id="ToolNameEnterPlan"><segment><source>Enter plan mode</source><target state="final">Enter plan mode</target></segment></unit>
+    <unit id="ToolNameTodoWrite"><segment><source>Update todos</source><target state="final">Update todos</target></segment></unit>
+    <unit id="ToolNameWebSearch"><segment><source>Web search</source><target state="final">Web search</target></segment></unit>
+    <unit id="ToolNameWebFetch"><segment><source>Fetch page</source><target state="final">Fetch page</target></segment></unit>
+    <unit id="PaletteGroupCommands"><segment><source>Commands</source><target state="final">Commands</target></segment></unit>
+    <unit id="PaletteGroupSessions"><segment><source>Recent sessions</source><target state="final">Recent sessions</target></segment></unit>
+    <unit id="PaletteGroupProjects"><segment><source>Projects</source><target state="final">Projects</target></segment></unit>
+    <unit id="PaletteGroupFiles"><segment><source>Files</source><target state="final">Files</target></segment></unit>
+    <unit id="PaletteGroupSettings"><segment><source>Settings</source><target state="final">Settings</target></segment></unit>
+    <unit id="GeneralImageGenerationHint"><segment><source>Exposes image generation to the agent when enabled; the image model below is inactive while off.</source><target state="final">Exposes image generation to the agent when enabled; the image model below is inactive while off.</target></segment></unit>
+    <unit id="GeneralVideoAudioHint"><segment><source>Video and audio tools are available automatically once a model is configured.</source><target state="final">Video and audio tools are available automatically once a model is configured.</target></segment></unit>
+    <unit id="LoadEarlierMessages"><segment><source>Load earlier messages</source><target state="final">Load earlier messages</target></segment></unit>
+    <unit id="LoadingEarlierMessages"><segment><source>Loading earlier messages…</source><target state="final">Loading earlier messages…</target></segment></unit>
+    <unit id="OriginGatewaySession"><segment><source>Created via API gateway</source><target state="final">Created via API gateway</target></segment></unit>
+    <unit id="OriginGatewayPrompt"><segment><source>Via API gateway</source><target state="final">Via API gateway</target></segment></unit>
   </file>
 </xliff>

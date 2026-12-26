@@ -187,6 +187,21 @@ public class SettingsTests
         Assert.True(models.IsAvailable);
         Assert.True(vm.Settings.ShowsProviderList);
         Assert.True(Overlay(window).GetVisualDescendants().OfType<Control>().Single(c => c.Name == "CatalogPane").IsEffectivelyVisible);
+        // 详情区不再重复中间栏的「模型与供应商」主标题
+        var modelsTitle = Ncw.UI.Localization.NcwTexts.Get(Ncw.UI.Localization.NcwTextKind.SettingsModels);
+        var detailHeadings = Overlay(window).FindControl<Grid>("SectionPages")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Text == modelsTitle).ToList();
+        Assert.Empty(detailHeadings);
+        // 4 项供应商类型分段器在 240px 列表栏下不被裁切
+        var kindFilter = Overlay(window).GetVisualDescendants().OfType<Ncw.UI.Controls.NcwSegmented>().Single(s => s.Name == "KindFilter");
+        var kindItems = kindFilter.GetVisualDescendants().OfType<TKCode.Arc.SegmentedItem>().ToList();
+        Assert.Equal(4, kindItems.Count);
+        Assert.All(kindItems, item =>
+        {
+            var pt = Avalonia.VisualExtensions.TranslatePoint(item, new Avalonia.Point(item.Bounds.Width, 0), kindFilter);
+            Assert.NotNull(pt);
+            Assert.True(pt.Value.X <= kindFilter.Bounds.Width + 1, $"SegmentedItem '{item.Content}' right edge {pt.Value.X} exceeds KindFilter width {kindFilter.Bounds.Width}");
+        });
         Snapshot(window, "settings-models-catalog");
 
         // 点列表栏里的供应商:详情区换成它(摘要 + 操作 + 模型别名),目录收起

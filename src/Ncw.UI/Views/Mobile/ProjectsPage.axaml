@@ -39,8 +39,8 @@
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="4,6,4,0">
                   <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding Color, Converter={x:Static cv:HexBrushConverter.Instance}}" />
                   <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <Border Grid.Column="2" MinWidth="18" Height="18" Padding="5,0" CornerRadius="9" VerticalAlignment="Center" Background="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding HasPending}">
-                    <TextBlock Text="{Binding PendingCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+                  <Border Grid.Column="2" Classes="capsule" MinWidth="18" Height="18" Padding="5,0" VerticalAlignment="Center" Background="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding HasPending}">
+                    <TextBlock Text="{Binding PendingCount}" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
                   </Border>
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Members}">

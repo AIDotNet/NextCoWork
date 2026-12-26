@@ -11,15 +11,20 @@
   <ui:PlainButton Padding="0" CornerRadius="12" AutomationProperties.Name="{Binding Name}">
     <Border Classes="card" Padding="12,10" MinHeight="64" Opacity="{Binding IsOffline, Converter={x:Static cv:ArchivedOpacityConverter.Instance}}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-        <!-- 图标:用户设过才画(文字 + 底色或图片);没设过只显示名字,不画默认首字母 -->
-        <Panel Width="40" Height="40" IsVisible="{Binding HasIcon}">
-          <Border CornerRadius="10" Background="{Binding Color, Converter={x:Static cv:HexBrushConverter.Instance}}" IsVisible="{Binding !HasImage}">
-            <TextBlock Text="{Binding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+        <!-- 图标:用户设过的文字/图片,没设过画默认文件夹图标,保持项目列表左缘对齐 -->
+        <Panel Width="40" Height="40">
+          <Border CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}" IsVisible="{Binding !HasIcon}">
+            <lucide:LucideIcon Kind="Folder" Size="18" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
           </Border>
-          <!-- 自定义图片:画刷铺满,跟着圆角裁切 -->
-          <Border CornerRadius="10" Background="{arc:ArcDesignTokenResource SurfaceRaised}" IsVisible="{Binding HasImage}">
-            <Border CornerRadius="10" Background="{Binding Image, Converter={x:Static cv:ProjectIconBrushConverter.Instance}}" />
-          </Border>
+          <Panel IsVisible="{Binding HasIcon}">
+            <Border CornerRadius="8" Background="{Binding Color, Converter={x:Static cv:HexBrushConverter.Instance}}" IsVisible="{Binding !HasImage}">
+              <TextBlock Text="{Binding Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+            </Border>
+            <!-- 自定义图片:画刷铺满,跟着圆角裁切 -->
+            <Border CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceRaised}" IsVisible="{Binding HasImage}">
+              <Border CornerRadius="8" Background="{Binding Image, Converter={x:Static cv:ProjectIconBrushConverter.Instance}}" />
+            </Border>
+          </Panel>
         </Panel>
         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -35,8 +40,8 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Border Width="8" Height="8" CornerRadius="4" Background="{arc:ArcDesignTokenResource Success}" IsVisible="{Binding IsRunning}" />
           <lucide:LucideIcon Kind="WifiOff" Size="13" IsVisible="{Binding IsOffline}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-          <Border MinWidth="18" Height="18" Padding="5,0" CornerRadius="9" Background="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding HasPending}">
-            <TextBlock Text="{Binding PendingCount}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
+          <Border Classes="capsule" MinWidth="18" Height="18" Padding="5,0" Background="{arc:ArcDesignTokenResource Danger}" IsVisible="{Binding HasPending}">
+            <TextBlock Text="{Binding PendingCount}" FontSize="{arc:ArcDesignTokenResource TypeXS}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource AccentForeground}" />
           </Border>
           <lucide:LucideIcon Kind="ChevronRight" Size="16" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
         </StackPanel>

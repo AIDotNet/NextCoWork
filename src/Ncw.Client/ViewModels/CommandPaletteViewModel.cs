@@ -48,6 +48,18 @@ public sealed partial class PaletteItemViewModel : ObservableObject
 
     public required string SearchText { get; init; }
 
+    /// <summary>当前上下文下是否可用;不可用的命令在面板中弱化并下沉。</summary>
+    public bool IsAvailable { get; init; } = true;
+
+    /// <summary>是否在这一行上方显示分类分组头(空查询浏览态按种类分段)。</summary>
+    public bool ShowsGroupHeader { get; set; }
+
+    /// <summary>是否是第一个分组头(上方间距更紧凑)。</summary>
+    public bool IsFirstGroup { get; set; }
+
+    /// <summary>当前是否处于分组展示(分组时行尾不再重复显示种类名)。</summary>
+    public bool IsGrouped { get; set; }
+
     /// <summary>键盘高亮(纯 UI 状态)。</summary>
     [ObservableProperty] public partial bool IsActive { get; set; }
 
@@ -57,6 +69,9 @@ public sealed partial class PaletteItemViewModel : ObservableObject
 
     /// <summary>右侧显示种类名(命令行不显示:命令占大多数,每行都写「命令」只是噪音)。</summary>
     public bool ShowsKind => Kind != PaletteItemKind.Command;
+
+    /// <summary>行尾是否展示种类标签:有分组头时不重复画种类名,搜索混排时才显示。</summary>
+    public bool ShowsKindBadge => !IsGrouped && ShowsKind;
 }
 
 /// <summary>
@@ -94,6 +109,9 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
 
     /// <summary>设置分区在面板里的前缀(「设置:」)。</summary>
     public Func<string> SettingsPrefix { get; set; } = static () => "Settings: ";
+
+    /// <summary>命令在当前上下文下是否可执行(外壳注入;默认全部可用)。</summary>
+    public Func<AppCommand, bool>? IsCommandAvailable { get; set; }
 
     /// <summary>选中了一行:外壳执行它。</summary>
     public event Action<PaletteItemViewModel>? Invoked;
@@ -161,7 +179,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
     public void Accept(PaletteItemViewModel? item = null)
     {
         item ??= Active;
-        if (item is null)
+        if (item is null || !item.IsAvailable)
         {
             return;
         }
@@ -234,11 +252,14 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         var query = Query.Trim();
         var candidates = Candidates().Concat(_fileItems);
         List<PaletteItemViewModel> ranked;
-        if (query.Length == 0)
+        var grouped = query.Length == 0;
+        if (grouped)
         {
-            // 没有查询:命令在前,然后是当前项目最近的会话,项目;设置和文件要搜才出现
+            // 没有查询:命令在前(当前可用的排前面,不可用的弱化下沉),然后是当前项目最近的会话,项目;设置和文件要搜才出现
             ranked = [.. candidates.Where(c => c.Kind is PaletteItemKind.Command or PaletteItemKind.Session or PaletteItemKind.Project)
-                .OrderBy(c => c.Kind).Take(MaxResults)];
+                .OrderBy(c => c.Kind)
+                .ThenByDescending(c => c.IsAvailable)
+                .Take(MaxResults)];
         }
         else
         {
@@ -246,18 +267,23 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                 .Select(c => (Item: c, Score: Score(c, query)))
                 .Where(x => x.Score is not null)
                 .OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.Item.IsAvailable)
                 .ThenBy(x => x.Item.Kind)
                 .Select(x => x.Item)
                 .Take(MaxResults)];
         }
 
         Items.Clear();
-        foreach (var item in ranked)
+        for (var i = 0; i < ranked.Count; i++)
         {
+            var item = ranked[i];
+            item.IsGrouped = grouped;
+            item.ShowsGroupHeader = grouped && (i == 0 || ranked[i - 1].Kind != item.Kind);
+            item.IsFirstGroup = grouped && i == 0;
             Items.Add(item);
         }
 
-        SetActive(Items.FirstOrDefault());
+        SetActive(Items.FirstOrDefault(static i => i.IsAvailable) ?? Items.FirstOrDefault());
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(ShowsNoMatch));
     }
@@ -287,6 +313,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                 Command = command,
                 Gesture = bindings.GetValueOrDefault(command),
                 SearchText = CommandTitle(command),
+                IsAvailable = IsCommandAvailable?.Invoke(command) ?? true,
             };
         }
 

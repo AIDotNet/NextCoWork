@@ -28,6 +28,8 @@ public partial class InteractionCard : UserControl
             }
 
             PopulateAlwaysMenu();
+            // 列表是虚拟化的,同一张卡片会换数据:理由框跟着这一行走——已经填过的保持展开,没填的收起
+            FeedbackBox.IsOpen = Row is { Feedback.Length: > 0 };
         };
 
         // 触控模式(手机壳设置的继承属性):危险 / 普通审批都改成「长按允许」。手势的状态机在 Client 的 HoldGesture,这里只转发指针事件
@@ -48,6 +50,16 @@ public partial class InteractionCard : UserControl
     }
 
     private InteractionRowViewModel? Row => DataContext as InteractionRowViewModel;
+
+    /// <summary>「附拒绝理由」:展开理由输入框并把焦点放进去;再点一次收起(填过的内容不丢,仍随「拒绝」发出)。纯 UI 状态。</summary>
+    private void OnToggleFeedback(object? sender, RoutedEventArgs e)
+    {
+        FeedbackBox.IsOpen = !FeedbackBox.IsOpen;
+        if (FeedbackBox.IsOpen)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => FeedbackInput.Focus(), Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+    }
 
     private System.Collections.ObjectModel.ObservableCollection<string>? _scopes;
 

@@ -13,13 +13,13 @@
   <StackPanel Spacing="8">
     <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:NcwText ProviderManagedHint}" IsVisible="{Binding IsManaged}" />
     <WrapPanel Orientation="Horizontal">
-      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Command="{Binding TestCommand}" Content="{l:NcwText ProviderTest}" />
-      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Command="{Binding SignInCommand}" IsVisible="{Binding IsOAuth}" Content="{l:NcwText ProviderSignIn}" />
-      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Command="{Binding ImportModelsCommand}" IsVisible="{Binding CanManage}" Content="{l:NcwText ProviderImportModels}" />
+      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Size="Small" Command="{Binding TestCommand}" Content="{l:NcwText ProviderTest}" />
+      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Size="Small" Command="{Binding SignInCommand}" IsVisible="{Binding IsOAuth}" Content="{l:NcwText ProviderSignIn}" />
+      <ui:NcwButton Margin="0,0,6,6" Variant="Secondary" Size="Small" Command="{Binding ImportModelsCommand}" IsVisible="{Binding CanManage}" Content="{l:NcwText ProviderImportModels}" />
       <ui:NcwDropdownMenu Margin="0,0,6,6" IsVisible="{Binding CanManage}" DataContextChanged="OnProviderMenuDataContext">
         <ui:NcwDropdownMenu.Trigger>
           <ui:NcwButton Classes="icon" Variant="Ghost" AutomationProperties.Name="{l:NcwText More}" arc:Tooltip.Tip="{l:NcwText More}">
-            <lucide:LucideIcon Kind="Ellipsis" Size="16" />
+            <lucide:LucideIcon Kind="Ellipsis" Size="15" />
           </ui:NcwButton>
         </ui:NcwDropdownMenu.Trigger>
       </ui:NcwDropdownMenu>

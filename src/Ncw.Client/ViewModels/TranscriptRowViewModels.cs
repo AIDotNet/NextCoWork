@@ -39,6 +39,12 @@ public abstract class RowViewModel(string key) : ObservableObject
     /// <summary>这一行是某个展开着的分组的成员。</summary>
     public bool InWorkGroup => GroupDepth > 0;
 
+    /// <summary>
+    /// 这一行被移出转录时要不要播放退场(淡出 + 高度收拢,docs/design/03 §13.11)。纯 UI 状态,由 <see cref="ConversationViewModel"/> 在对齐行、
+    /// 删掉这一行之前标记:审批 / 提问处理完、用户确认删除的那一轮 → true;切换会话、流式里行被替换或收进分组 → false(直接消失,不抖)。
+    /// </summary>
+    public bool LeavesWithMotion { get; internal set; }
+
     /// <summary>用新派生出来的行更新自己;没有变化返回 false。</summary>
     public abstract bool Update(TranscriptRow row);
 }
@@ -92,6 +98,9 @@ public sealed partial class UserRowViewModel(UserRow row, IReadOnlyList<ImageThu
     public string MessageId => Row.MessageId;
 
     public string Text => Row.Text;
+
+    /// <summary>该条提示词经由开放网关提交(issue #180)。</summary>
+    public bool IsFromGateway => Row.IsFromGateway;
 
     public string FilesText => Row.FilesText;
 
@@ -413,7 +422,7 @@ public sealed partial class ToolRowViewModel(ToolRow row, Func<string, string> d
 
     private bool IsAudioMedia => Row.MediaKind == GeneratedMediaKind.Audio;
 
-    public bool HasGenericFailureLine => !IsMedia && HasFailureLine;
+    public bool HasGenericFailureLine => !IsMedia && HasFailureLine && !Row.SuppressFailureLine;
 
     public bool ShowsNonImageMediaStatus => (IsVideoMedia || IsAudioMedia) && !IsDone;
 
@@ -618,6 +627,13 @@ public sealed class ReportRowViewModel(SubagentReportRow row) : RowViewModel<Sub
     public bool HasSummary => !string.IsNullOrWhiteSpace(Row.Summary);
 }
 
+public sealed class LoadEarlierRowViewModel(LoadEarlierRow row, IAsyncRelayCommand load) : RowViewModel<LoadEarlierRow>(row)
+{
+    public bool IsLoading => Row.IsLoading;
+
+    public IAsyncRelayCommand LoadCommand { get; } = load;
+}
+
 public sealed partial class CompactRowViewModel(CompactRow row) : RowViewModel<CompactRow>(row)
 {
     [ObservableProperty] public partial bool IsExpanded { get; set; }
@@ -693,6 +709,29 @@ public sealed class GoalStatusRowViewModel(GoalStatusRow row) : RowViewModel<Goa
     public bool IsNotMet => !Row.Met && !Row.Failed && !Row.Cleared && !Row.Set;
 }
 
+/// <summary>处理完的交互留下的摘要行(docs/design/03 §13.12)。文字由界面按 <see cref="Outcome"/> 选;<see cref="Detail"/> 是答案 / 理由 / 反馈(用户自己的内容)。</summary>
+public sealed class InteractionSummaryRowViewModel(InteractionSummaryRow row) : RowViewModel<InteractionSummaryRow>(row)
+{
+    public ResolvedOutcome Outcome => Row.Outcome;
+
+    /// <summary>「始终允许」记住的作用域(<c>session</c> / <c>project</c> / <c>global</c>)。</summary>
+    public string? Scope => Row.Scope;
+
+    public string? Detail => Row.Detail;
+
+    public bool HasDetail => Row.Detail is not null;
+
+    /// <summary>放行类结局(允许 / 回答 / 批准):绿色勾。</summary>
+    public bool IsPositive => Row.Outcome is ResolvedOutcome.Allowed or ResolvedOutcome.AllowedAlways or ResolvedOutcome.AllowedEdited
+        or ResolvedOutcome.Answered or ResolvedOutcome.Approved or ResolvedOutcome.ApprovedNewSession;
+
+    /// <summary>拒绝类结局:红色叉。</summary>
+    public bool IsNegative => Row.Outcome is ResolvedOutcome.Denied or ResolvedOutcome.Rejected;
+
+    /// <summary>其余(关掉、要求修改、没人回答就结束):中性图标。</summary>
+    public bool IsNeutral => !IsPositive && !IsNegative;
+}
+
 public sealed class StatusRowViewModel(StatusRow row) : RowViewModel<StatusRow>(row)
 {
     public RunStatusKind Kind => Row.Kind;
@@ -719,7 +758,8 @@ public sealed partial class TodoPanelViewModel(TodoView view) : ObservableObject
 {
     public TodoView View { get; } = view;
 
-    [ObservableProperty] public partial bool IsExpanded { get; set; } = true;
+    /// <summary>展开成完整列表。默认收起:托盘里一行(正在做的那一项 + 进度)就够看,要看全部再点开(03 §14.2)。</summary>
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
 
     public IReadOnlyList<TodoRowView> Items { get; } = [.. view.Items.Select(i => new TodoRowView(i.Content, i.ActiveForm, i.Status))];
 
@@ -747,6 +787,9 @@ public sealed record TodoRowView(string Content, string ActiveForm, TodoStatus S
 /// <summary>输入框上方的目标条。</summary>
 public sealed partial class GoalBarViewModel(ActiveGoal goal, bool unknown, IAsyncRelayCommand clear) : ObservableObject
 {
+    /// <summary>展开成完整条件、上一次的理由和「清除目标」;默认一行(03 §14.2)。</summary>
+    [ObservableProperty] public partial bool IsExpanded { get; set; }
+
     public string Condition => goal.Condition;
 
     public int Iterations => goal.Iterations;

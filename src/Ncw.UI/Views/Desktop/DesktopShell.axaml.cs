@@ -34,6 +34,7 @@ public partial class DesktopShell : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => AttachViewModel();
+        CollapsedLead.SizeChanged += (_, _) => UpdateTopRowInsets();
         ApplyChrome();
         WatchOverlays();
     }
@@ -197,6 +198,7 @@ public partial class DesktopShell : UserControl
         if (_vm is not null)
         {
             _vm.PropertyChanged -= OnViewModelChanged;
+            _vm.Panel.PropertyChanged -= OnPanelContextChanged;
             _vm.ViewRequested -= OnViewRequested;
         }
 
@@ -204,6 +206,7 @@ public partial class DesktopShell : UserControl
         if (_vm is not null)
         {
             _vm.PropertyChanged += OnViewModelChanged;
+            _vm.Panel.PropertyChanged += OnPanelContextChanged;
             _vm.ViewRequested += OnViewRequested;
             _vm.Palette.CommandTitle = ShortcutText.Title;
             _vm.Palette.SectionTitle = s => Localization.KeyText.Get("Settings", s.ToString());
@@ -220,6 +223,24 @@ public partial class DesktopShell : UserControl
         {
             AttachShortcuts();
         }
+    }
+
+    private void OnPanelContextChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (CollapsedLead.IsVisible && e.PropertyName is nameof(ProjectPanelViewModel.Name) or nameof(ProjectPanelViewModel.HasProject))
+        {
+            UpdateTopRowInsets();
+        }
+    }
+
+    private void UpdateTopRowInsets()
+    {
+        var rightDocked = _rightShown && Breakpoint == ShellBreakpoint.Wide && !(_vm?.IsInspectorDrawerOpen ?? false) && !_rightExiting;
+        CollapsedLead.Measure(Size.Infinity);
+        var lead = CollapsedLead.IsVisible ? CollapsedLead.DesiredSize.Width : 0;
+        TopRight.Measure(Size.Infinity);
+        var trailing = rightDocked ? 0 : TopRight.DesiredSize.Width + TopRight.Margin.Right;
+        Workspace.SetTopRowInsets(lead, trailing);
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -337,6 +358,7 @@ public partial class DesktopShell : UserControl
         }
 
         _leftShown = showLeft;
+        Classes.Set("sidebarHidden", !showLeft);
         var leftOverlay = drawer || _leftExiting;
         Grid.SetColumnSpan(LeftArea, leftOverlay ? 3 : 1);
         LeftArea.ZIndex = leftOverlay ? 10 : 0;

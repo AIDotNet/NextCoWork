@@ -80,14 +80,14 @@ public class DevicesAndComposerTests
         public Task<SessionRef?> CreateSessionAsync(ProjectRef project, string? model = null, CancellationToken ct = default) => Task.FromResult<SessionRef?>(null);
     }
 
-    private static (ComposerViewModel Composer, Commands Commands, FakeUploader Uploader) MakeComposer()
+    private static (ComposerViewModel Composer, Commands Commands, FakeUploader Uploader) MakeComposer(bool vision = true)
     {
         var commands = new Commands();
         var uploader = new FakeUploader();
         var composer = new ComposerViewModel(commands, attachments: new AttachmentTrayViewModel(uploader, () => null));
         var session = new SessionRef("local", "s1");
         var meta = new SessionDto("s1", "ws", null, "user", "t", "auto", "claude", null, "code", "auto", false, false, 0, 0);
-        var options = new[] { new ModelOptionDto("p", "P", "claude", "Claude", "claude", 200_000, 8_000, true, true, true, true, null, null, "anthropic") };
+        var options = new[] { new ModelOptionDto("p", "P", "claude", "Claude", "claude", 200_000, 8_000, true, true, vision, true, null, null, "anthropic") };
         composer.Update(session, meta, null, null, SessionActivity.Idle, DeviceConnection.Connected, "owner", options);
         return (composer, commands, uploader);
     }
@@ -108,6 +108,48 @@ public class DevicesAndComposerTests
         Assert.Equal("ncw://attachments/sessions/s1/a1", file.Path);
         Assert.Equal("image/jpeg", file.Mime);
         Assert.Empty(composer.Attachments.Items);
+    }
+
+    [Fact]
+    public async Task An_image_attachment_for_a_model_that_declares_no_vision_is_blocked_visibly_and_kept()
+    {
+        var (composer, commands, uploader) = MakeComposer(vision: false);
+        var upload = composer.Attachments.AddAsync(new PickedAttachment("cat.jpg", "image/jpeg", 100, _ => Task.FromResult(new byte[4])));
+        uploader.Uploads[0].Done.SetResult(FakeUploader.Ok("a1", "cat.jpg", "image/jpeg", 100));
+        await upload;
+        composer.Draft = "这是什么?";
+
+        Assert.True(composer.HasUnsupportedImageInput);
+        Assert.Equal("Claude", composer.UnsupportedImageModelName);
+        Assert.False(composer.State.CanSend);
+        Assert.False(composer.State.CanQueue);
+        Assert.False(composer.State.CanSteer);
+
+        await composer.SubmitCommand.ExecuteAsync(null);
+
+        Assert.Empty(commands.Sent);
+        Assert.Equal("这是什么?", composer.Draft);
+        var item = Assert.Single(composer.Attachments.Items);
+        Assert.True(item.IsDone);
+
+        await composer.Attachments.RemoveCommand.ExecuteAsync(item);
+        Assert.False(composer.HasUnsupportedImageInput);
+        Assert.True(composer.State.CanSend);
+    }
+
+    [Fact]
+    public async Task A_non_image_attachment_does_not_trigger_the_no_vision_block()
+    {
+        var (composer, commands, uploader) = MakeComposer(vision: false);
+        var upload = composer.Attachments.AddAsync(new PickedAttachment("notes.pdf", "application/pdf", 100, _ => Task.FromResult(new byte[4])));
+        uploader.Uploads[0].Done.SetResult(FakeUploader.Ok("a2", "notes.pdf", "application/pdf", 100));
+        await upload;
+        composer.Draft = "总结";
+
+        Assert.False(composer.HasUnsupportedImageInput);
+        Assert.True(composer.State.CanSend);
+        await composer.SubmitCommand.ExecuteAsync(null);
+        Assert.Single(commands.Sent);
     }
 
     [Fact]

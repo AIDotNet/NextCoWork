@@ -65,7 +65,7 @@
         <StackPanel Orientation="Horizontal" Spacing="8">
           <lucide:LucideIcon Kind="ShieldAlert" Size="18" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Warning}" />
           <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"
-                     Text="{Binding ToolName, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=InteractionToolTitle}" />
+                     Text="{Binding ToolName, Converter={x:Static cv:ToolDisplayNameConverter.ApprovalTitle}}" />
         </StackPanel>
         <WrapPanel Orientation="Horizontal">
           <Border Classes="chip" Margin="0,0,6,4">
@@ -138,11 +138,11 @@
           </Grid>
           <TextBlock Classes="hint" Text="{l:NcwText ApprovalHoldHint}" />
         </StackPanel>
-        <!-- 桌面:可选拒绝原因 + 允许一次(⌘↵ 允许当前会话里的第一张审批)/ 总是允许 ▾(菜单里选记住的范围,一步完成)/ 拒绝 -->
+        <!-- 桌面:允许一次(⌘↵ 允许当前会话里的第一张审批)/ 总是允许 ▾(菜单里选记住的范围,一步完成)/ 拒绝 /「附拒绝理由」。
+             理由输入框默认收起(03 §14.5):绝大多数时候用不到,常驻反而比按钮还重;点「附拒绝理由」才展开并聚焦,填了的内容随「拒绝」一起发出 -->
         <StackPanel Classes="pointerOnly" Spacing="6">
-          <ui:NcwInput Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText ApprovalFeedbackHint}" />
           <WrapPanel Orientation="Horizontal">
-            <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Command="{Binding AllowOnceCommand}" IsEnabled="{Binding !IsBusy}">
+            <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding AllowOnceCommand}" IsEnabled="{Binding !IsBusy}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="{l:NcwText ApprovalAllowOnce}" />
                 <TextBlock x:Name="AllowGesture" Opacity="0.7" FontSize="{arc:ArcDesignTokenResource TypeXS}" VerticalAlignment="Center" />
@@ -150,7 +150,7 @@
             </ui:NcwButton>
             <ui:NcwDropdownMenu x:Name="AlwaysMenu" Margin="0,0,8,6" IsVisible="{Binding CanAlwaysAllow}" IsEnabled="{Binding !IsBusy}">
               <ui:NcwDropdownMenu.Trigger>
-                <ui:NcwButton Variant="Secondary" AutomationProperties.Name="{l:NcwText ApprovalAlwaysAllow}">
+                <ui:NcwButton Variant="Secondary" Size="Small" AutomationProperties.Name="{l:NcwText ApprovalAlwaysAllow}">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="{l:NcwText ApprovalAlwaysAllow}" />
                     <lucide:LucideIcon Kind="ChevronDown" Size="13" VerticalAlignment="Center" />
@@ -158,12 +158,22 @@
                 </ui:NcwButton>
               </ui:NcwDropdownMenu.Trigger>
             </ui:NcwDropdownMenu>
-            <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Command="{Binding DenyCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText ApprovalDeny}" />
+            <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Size="Small" Command="{Binding DenyCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText ApprovalDeny}" />
+            <ui:NcwButton x:Name="FeedbackToggle" Margin="0,0,8,6" Variant="Ghost" Size="Small" Click="OnToggleFeedback" IsEnabled="{Binding !IsBusy}"
+                          AutomationProperties.Name="{l:NcwText ApprovalAddReason}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <lucide:LucideIcon Kind="MessageSquarePlus" Size="13" VerticalAlignment="Center" />
+                <TextBlock Text="{l:NcwText ApprovalAddReason}" />
+              </StackPanel>
+            </ui:NcwButton>
           </WrapPanel>
+          <ui:NcwCollapsible x:Name="FeedbackBox" IsOpen="False">
+            <ui:NcwInput x:Name="FeedbackInput" Margin="0,0,0,2" Size="Small" Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText ApprovalFeedbackHint}" />
+          </ui:NcwCollapsible>
+          <!-- 「总是允许」会记下的规则(设备算好的):仅桌面端提供「总是允许」时显示 -->
+          <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding HasSuggestedRule}"
+                     Text="{Binding SuggestedRule, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ApprovalRuleHint}" />
         </StackPanel>
-        <!-- 「总是允许」会记下的规则(设备算好的):让人知道记住的是什么,而不是一个笼统的「总是」 -->
-        <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding HasSuggestedRule}"
-                   Text="{Binding SuggestedRule, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ApprovalRuleHint}" />
       </StackPanel>
 
       <!-- 提问 -->
@@ -205,14 +215,14 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <ui:NcwInput IsVisible="{Binding AllowFreeform}" Text="{Binding Freeform, Mode=TwoWay}" PlaceholderText="{l:NcwText InteractionFreeform}" />
+                <ui:NcwInput Size="Small" CornerRadius="8" IsVisible="{Binding AllowFreeform}" Text="{Binding Freeform, Mode=TwoWay}" PlaceholderText="{l:NcwText InteractionFreeform}" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <WrapPanel Orientation="Horizontal">
-          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Command="{Binding SubmitAnswersCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSubmit}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Command="{Binding DismissAskCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSkip}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding SubmitAnswersCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSubmit}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Size="Small" Command="{Binding DismissAskCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSkip}" />
         </WrapPanel>
       </StackPanel>
 
@@ -240,12 +250,12 @@
         <Border Padding="12,8" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" MaxHeight="260">
           <ScrollViewer><ui:NcwMarkdown Text="{Binding Plan}" /></ScrollViewer>
         </Border>
-        <ui:NcwInput Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText InteractionPlanFeedback}" />
+        <ui:NcwInput Size="Small" CornerRadius="8" Text="{Binding Feedback, Mode=TwoWay}" PlaceholderText="{l:NcwText InteractionPlanFeedback}" />
         <WrapPanel Orientation="Horizontal">
-          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Command="{Binding ApprovePlanCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanApprove}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Command="{Binding ApprovePlanNewSessionCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanApproveNewSession}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Command="{Binding RequestRevisionCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanRevise}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Command="{Binding RejectPlanCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanReject}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding ApprovePlanCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanApprove}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Size="Small" Command="{Binding ApprovePlanNewSessionCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanApproveNewSession}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Secondary" Size="Small" Command="{Binding RequestRevisionCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanRevise}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Danger" Size="Small" Command="{Binding RejectPlanCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionPlanReject}" />
         </WrapPanel>
       </StackPanel>
 
@@ -259,8 +269,8 @@
           <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" />
         </Border>
         <WrapPanel Orientation="Horizontal">
-          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Command="{Binding ApproveGoalCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionGoalApprove}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Command="{Binding RejectGoalCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionGoalReject}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding ApproveGoalCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionGoalApprove}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Size="Small" Command="{Binding RejectGoalCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionGoalReject}" />
         </WrapPanel>
       </StackPanel>
 
@@ -268,14 +278,14 @@
       <StackPanel Spacing="10" IsVisible="{Binding IsWorkflow}">
         <TextBlock FontWeight="SemiBold" Text="{l:NcwText InteractionWorkflowTitle}" />
         <WrapPanel Orientation="Horizontal">
-          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Command="{Binding RunWorkflowCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionWorkflowRun}" />
-          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Command="{Binding CancelWorkflowCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText Cancel}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Primary" Size="Small" Command="{Binding RunWorkflowCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionWorkflowRun}" />
+          <ui:NcwButton Margin="0,0,8,6" Variant="Ghost" Size="Small" Command="{Binding CancelWorkflowCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText Cancel}" />
         </WrapPanel>
       </StackPanel>
       <StackPanel Spacing="10" IsVisible="{Binding IsWidget}">
         <TextBlock FontWeight="SemiBold" Text="{Binding WidgetTitle}" TextWrapping="Wrap" />
         <TextBlock Classes="hint" Text="{l:NcwText InteractionWidgetHint}" />
-        <ui:NcwButton HorizontalAlignment="Left" Variant="Ghost" Command="{Binding DismissWidgetCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSkip}" />
+        <ui:NcwButton HorizontalAlignment="Left" Variant="Ghost" Size="Small" Command="{Binding DismissWidgetCommand}" IsEnabled="{Binding !IsBusy}" Content="{l:NcwText InteractionSkip}" />
       </StackPanel>
 
       <!-- 回答没成功 -->

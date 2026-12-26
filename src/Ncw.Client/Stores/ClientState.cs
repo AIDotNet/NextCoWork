@@ -51,7 +51,7 @@ public sealed record DeviceInfo(
 public sealed record SavedDevice(string DeviceId, string Name, string Fingerprint, string Host, int Port, string Role, string RouteToken, long PairedAt, string? Relay = null);
 
 /// <summary>会话列表里的一行(<c>sessions.list</c> 的镜像;完整会话由 session/&lt;id&gt; 主题提供)。运行状态不在这里,只由 activeRuns 回答。</summary>
-public sealed record SessionSummary(string Id, ProjectRef Project, string Title, DateTimeOffset UpdatedAt, bool Archived = false, bool Favorited = false, bool IsEmpty = false);
+public sealed record SessionSummary(string Id, ProjectRef Project, string Title, DateTimeOffset UpdatedAt, bool Archived = false, bool Favorited = false, bool IsEmpty = false, string? Origin = null);
 
 /// <summary>「终端和智能体」分区里的一项。</summary>
 public sealed record TerminalSummary(string Id, ProjectRef Project, string Title, TerminalKind Kind);
@@ -152,6 +152,9 @@ public sealed class ClientStores
 
     /// <summary>各设备的设备设置镜像(<c>settings</c> 主题,member 起)。本应用作用域的设置是 <see cref="Prefs"/>,不在这里。</summary>
     public Store<SettingsMirror> Settings { get; } = new(SettingsMirror.Empty);
+
+    /// <summary>各设备全部项目设置的镜像(<c>settings.projects</c> 主题,全量权威,member 起)。输入框的项目默认档位也读这里。</summary>
+    public Store<ProjectSettingsMirror> ProjectSettings { get; } = new(ProjectSettingsMirror.Empty);
 
     /// <summary>各设备的定时任务与运行镜像(<c>schedules</c> 主题,全量权威)。</summary>
     public Store<SchedulesMirror> Schedules { get; } = new(SchedulesMirror.Empty);

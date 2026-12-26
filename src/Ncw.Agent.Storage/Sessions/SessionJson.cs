@@ -75,6 +75,9 @@ public sealed class QueuedInput
 
     public long? PromotedAt { get; set; }
 
+    /// <summary>服务端派生的输入来源(目前 <c>gateway</c>);null = 普通用户输入 / 旧存档。</summary>
+    public string? InputOrigin { get; set; }
+
     public string? ConsumedByRunId { get; set; }
 
     [JsonExtensionData]

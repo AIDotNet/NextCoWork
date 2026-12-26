@@ -30,6 +30,10 @@
       <Setter Property="BorderThickness" Value="1,0,0,0" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
     </Style>
+    <!-- 左侧栏收起(或窄屏未展开抽屉)时露出输入框页脚设置齿轮,避免与侧边栏底部齿轮重复 -->
+    <Style Selector="desktop|DesktopShell.sidebarHidden ui|PlainButton#FooterSettingsButton">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
   </UserControl.Styles>
   <!-- 快捷键不在这里声明:按偏好里生效的手势表由 NcwShortcutRouter 挂在窗口上(docs/design/03 §11,可在设置里改) -->
 
@@ -73,11 +77,20 @@
               BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
         <Panel>
           <desktop:WorkspaceArea x:Name="Workspace" />
-          <!-- 左侧区域收起时:红绿灯留白、名称和展开按钮并入标签栏的最左边 -->
+          <!-- 左侧区域收起时:红绿灯留白、品牌图标、名称、当前项目上下文和展开按钮并入标签栏的最左边 -->
           <StackPanel x:Name="CollapsedLead" Orientation="Horizontal" Height="40" ui:NcwMotion.ShowMotion="Fade"
                       HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False">
             <Border x:Name="CollapsedInset" Width="0" />
-            <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,6,0" />
+            <StackPanel Orientation="Horizontal" Spacing="7" Margin="12,0,6,0" VerticalAlignment="Center">
+              <Panel Width="20" Height="20">
+                <Image Source="avares://Ncw.UI/Assets/nextcowork-mark.png" Width="25" Height="25" Margin="-2.5"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Panel>
+              <TextBlock Text="NextCoWork" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding !Panel.HasProject}" />
+              <TextBlock x:Name="CollapsedProjectContext" Text="{Binding Panel.Name}" FontWeight="SemiBold" VerticalAlignment="Center"
+                         MaxWidth="148" TextTrimming="CharacterEllipsis" IsVisible="{Binding Panel.HasProject}"
+                         arc:Tooltip.Tip="{Binding Panel.Name}" />
+            </StackPanel>
             <ui:NcwButton Classes="icon" Variant="Ghost" Margin="0,0,6,0"
                           Command="{Binding ToggleSidebarCommand}"
                           AutomationProperties.Name="{l:NcwText ExpandSidebar}"

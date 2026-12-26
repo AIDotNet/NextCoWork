@@ -4,7 +4,7 @@
 
 1. **3.0 整个技术栈都用 C#(.NET 11;2026-11 从 .NET 10 升级)**:客户端、Agent、中继服务、插件运行时、构建和发布工具全部用 C# 实现,
    仓库里不再有 Node / TypeScript 运行时依赖。需要执行 JS 的地方(插件)一律用 [Jaunt](https://github.com/AIDotNet/Jaunt)。
-   - 客户端:Avalonia 12(≥ 12.2.1,< 13)+ TKCode.Arc(锁定 `1.3.3-preview.10`,Avalonia 锁定 `12.2.1`),一套代码覆盖
+   - 客户端:Avalonia 12(≥ 12.2.1,< 13)+ TKCode.Arc(锁定 `1.3.5-preview.2`,Avalonia 锁定 `12.2.1`),一套代码覆盖
      macOS / Windows / Linux / iOS / Android。浏览器(WASM)先不做,但架构上不堵死。
    - Agent:用 C# 重写,NativeAOT 发布为原生可执行文件 `ncw-agent`(旁边只带一个 e_sqlite3 原生库),不再内置 Node。
 2. **Agent 运行时单独设计**:Agent 是一个独立的服务进程,对客户端类型无感知。
@@ -53,7 +53,7 @@
 | D11 | 云端 Agent 和本机、自有设备用**同一个 ncw-agent 运行时、同一套协议**,nextco.work 只额外提供托管编排 | 客户端不需要为云端写第二套逻辑;云端和本机的行为一致 | 云端单独做一套多租户服务:等于维护两个 Agent |
 | D12 | 3.0 起各平台正式签名:macOS 用 Developer ID 签名并公证,Windows 用 Authenticode(证书已具备) | Gatekeeper 和 SmartScreen 不再拦截;Velopack 在 macOS 上依赖签名 | 继续 ad-hoc 签名:3.x 自更新和首次打开都有问题 |
 | D13 | C# Agent **直接读写 2.x 的 SQLite schema 和 `NCK1` 凭据格式**,在其上做增量迁移 | 升级时数据原地接管,不用导出导入 | 新库再导入:慢,还容易丢数据 |
-| D14 | **JS 执行统一用 Jaunt**(纯托管、兼容 NativeAOT 的 JS 引擎;**M4 已评估并落地**:NuGet 1.0.3,NativeAOT 零警告且原生二进制实跑通过,见 [02 A7.1](02-agent.md#a71-jaunt-评估与实现m4))。2.x 插件的非 UI 部分(命令、Agent 工具、Skills)继续可用:插件 JS 在 Agent 进程内的 Jaunt 隔离 realm 里运行,有执行预算,宿主 API 按权限显式绑定(见 [02 A7](02-agent.md#a7-插件与-js-执行jaunt)) | 2.x 插件本来就跑在没有 Node API 的沙箱 iframe 里,只通过 RPC 调宿主,和 Jaunt 的模型一致;不引入 Node,AOT 下也能运行 | 插件全改成 MCP 服务器:破坏现有插件生态;ClearScript(V8):原生依赖重,iOS 不可用;Jint:不兼容 AOT,性能也不如 Jaunt |
+| D14 | **JS 执行统一用 Jaunt**(纯托管、兼容 NativeAOT 的 JS 引擎;**M4 已评估并落地**:NuGet 1.0.5,NativeAOT 零警告且原生二进制实跑通过,见 [02 A7.1](02-agent.md#a71-jaunt-评估与实现m4))。2.x 插件的非 UI 部分(命令、Agent 工具、Skills)继续可用:插件 JS 在 Agent 进程内的 Jaunt 隔离 realm 里运行,有执行预算,宿主 API 按权限显式绑定(见 [02 A7](02-agent.md#a7-插件与-js-执行jaunt)) | 2.x 插件本来就跑在没有 Node API 的沙箱 iframe 里,只通过 RPC 调宿主,和 Jaunt 的模型一致;不引入 Node,AOT 下也能运行 | 插件全改成 MCP 服务器:破坏现有插件生态;ClearScript(V8):原生依赖重,iOS 不可用;Jint:不兼容 AOT,性能也不如 Jaunt |
 | D15 | 浏览器工具**自己实现最小 CDP 客户端**(`Ncw.Agent.Browser`:ClientWebSocket + CDP JSON-RPC,Utf8JsonWriter / JsonDocument 手写),驱动设备上已有的 Chrome / Edge / Chromium;**不用 PuppeteerSharp,不用 Playwright**。原决定是 PuppeteerSharp,M4 实测不成立(见 [08.03 §14](08-agent-runtime/03-tools-permissions.md#14-实现注srcncwagentbrowser浏览器工具)):PuppeteerSharp 25.17.1 在 NativeAOT 下有 IL2026 / IL2075 / IL2090 / IL2091 / IL3000 / IL3050 共 11 类警告(CDP 连接的收发本身走反射 JSON),且自己 `Process.Start` 浏览器、绕过 `IExecutionEnvironment`、还要自己下载 Chromium | Playwright 自带 Node 驱动,和「全栈 C#」冲突;PuppeteerSharp 违反「AOT 零裁剪警告」和「进程只经执行环境」 | Playwright:要带一个 Node 进程;PuppeteerSharp:AOT 不可行,见左;自动下载 Chromium:引入网络与签名问题 |
 | D16 | 中继服务、构建发布脚本也用 C# 重写:中继用 ASP.NET Core,构建发布脚本用 C# 控制台项目(`tools/Ncw.Build`;原计划的单文件程序装不下十几个文件、协议引用和单测,见 04 §7.1),只给开发和 CI 用,不对用户发布 | 一种语言、一套工具链,CI 只需要 .NET SDK | 保留 2.x 的 Node 脚本:仓库里会长期存在两套工具链 |
 | D17 | 区分「控制端 / 设备 / 执行环境」三层。SSH 连接从设备发起;所有工具只通过 `IExecutionEnvironment` 访问文件和进程 | 同一个工具在本机、SSH、云端行为一致;手机控制时也清楚命令在哪执行 | 工具直接操作本地文件系统,SSH 另写一套:两套逻辑必然分歧 |

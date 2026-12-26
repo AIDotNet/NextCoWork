@@ -11,7 +11,7 @@
     <PackageReference Include="TKCode.Arc.Highlighting" />
     <PackageReference Include="TKCode.Arc.Icons.Lucide" />
     <PackageReference Include="TKCode.Arc.Mobile" />
-    <PackageReference Include="TKCode.Arc.Special" />
+    <PackageReference Include="TKCode.Arc.Special.Ai" />
     <PackageReference Include="TKCode.Arc.Terminal" />
     <PackageReference Include="TKCode.Arc.Workflow" />
     <PackageReference Include="TKCode.Arc.Video" />
@@ -30,7 +30,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- 运行时才确定的 Lucide 图标必须在这里声明,否则画不出来(ARCL002)。 -->
-    <LucideIcon Include="Cloud;Link;Monitor;Bot;SquareTerminal;MessageSquare;FolderPlus;Folder;FolderOpen;File;GitCompare;Gauge;History;Pin;PinOff;FilePlus;CalendarClock;Copy;Check;Star;Zap;TextQuote;Maximize2;Layers;Map;ShieldQuestion;ShieldCheck;ShieldAlert;Clock;ChevronDown;ChevronUp;ChevronRight;Brain;Paperclip;X;ArrowUp;ArrowDown;Square;ListPlus;Send;FileCode2;Trash2" />
+    <LucideIcon Include="Cloud;Link;Monitor;Bot;SquareTerminal;MessageSquare;FolderPlus;Folder;FolderOpen;File;FileText;FileDiff;GitCompare;GitBranch;Gauge;History;Pin;PinOff;FilePlus;CalendarClock;Copy;Check;Star;Zap;TextQuote;Maximize2;Layers;Map;ShieldQuestion;ShieldCheck;ShieldAlert;Clock;ChevronDown;ChevronUp;ChevronRight;Brain;Paperclip;X;ArrowUp;ArrowDown;Square;SquarePen;ListPlus;Send;FileCode2;Trash2;BellRing;PanelLeft;PanelRight;Settings;LogOut" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Ncw.UI.Tests" />

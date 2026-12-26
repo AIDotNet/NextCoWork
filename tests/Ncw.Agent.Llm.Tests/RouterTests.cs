@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Ncw.Agent.Llm.Auth;
+using Ncw.Agent.Llm.History;
 using Ncw.Agent.Llm.Json;
 using Ncw.Agent.Llm.Pricing;
 using Ncw.Agent.Llm.Routing;
@@ -1327,6 +1328,93 @@ public sealed class RouterTests
         var secondContent = input[2].Arr("content");
         Assert.Equal("input_image", secondContent[1].Str("type"));
         Assert.Equal("data:image/jpeg;base64,UkVTT0xWRUQ=", secondContent[1].Str("image_url"));
+    }
+
+    [Fact]
+    public async Task An_invalid_request_rejection_of_a_request_that_actually_sent_an_image_is_marked_and_keeps_upstream_details()
+    {
+        var h = new Harness();
+        h.Config.Add("relay", WireProtocol.OpenAiChat, 1, "grok-4.6", baseUrl: "https://relay.example.com/v1");
+        h.Store.Put("provider:relay", "sk-relay");
+        h.Build();
+        h.Upstream.Enqueue(() => Reply.Json((HttpStatusCode)422,
+            """{"error":{"message":"Upstream rejected the request","code":422,"metadata":{"raw":"image input is not enabled for this model"}}}"""));
+        var prompt = Msg.User(new TextPart("look"), new ImagePart("image/png", "data:image/png;base64,QQ=="));
+
+        var error = LastError(await h.RunAsync(Msg.Request([prompt]))).Error;
+
+        Assert.Equal(LlmErrorKeys.ImageRejected, error.MessageKey);
+        Assert.Equal(422, error.Status);
+        Assert.False(error.Retryable);
+        Assert.Contains("Upstream rejected the request", error.Message);
+        Assert.Contains("image input is not enabled for this model", error.Message);
+    }
+
+    [Fact]
+    public async Task The_same_invalid_request_rejection_without_an_actual_image_is_not_mislabelled_as_an_image_rejection()
+    {
+        var h = new Harness();
+        h.Config.Add("relay", WireProtocol.OpenAiChat, 1, "grok-4.6", baseUrl: "https://relay.example.com/v1", images: false);
+        h.Store.Put("provider:relay", "sk-relay");
+        h.Build();
+        h.Upstream.Enqueue(() => Reply.Json(HttpStatusCode.BadRequest,
+            """{"error":{"message":"Upstream rejected the request","code":400,"metadata":{"raw":"bad field"}}}"""));
+        var prompt = Msg.User(new TextPart("look"), new ImagePart("image/png", "data:image/png;base64,QQ=="));
+
+        var error = LastError(await h.RunAsync(Msg.Request([prompt]))).Error;
+
+        Assert.Null(error.MessageKey);
+        var body = Assert.Single(h.Upstream.Requests).Body;
+        Assert.DoesNotContain("image_url", body, StringComparison.Ordinal);
+        Assert.Contains(HistoryTransform.ImagePlaceholder, body);
+    }
+
+    [Fact]
+    public async Task Quota_billing_and_retryable_upstream_failures_with_images_are_not_mislabelled_as_image_rejections()
+    {
+        static Harness ImageHarness()
+        {
+            var h = new Harness();
+            h.Config.Add("relay", WireProtocol.OpenAiChat, 1, "grok-4.6", baseUrl: "https://relay.example.com/v1");
+            h.Store.Put("provider:relay", "sk-relay");
+            return h.Build();
+        }
+
+        var quota = ImageHarness();
+        quota.Upstream.Enqueue(() => Reply.Json((HttpStatusCode)402,
+            """{"error":{"message":"insufficient_quota: billing balance exhausted","code":"insufficient_quota"}}"""));
+        var prompt = Msg.User(new TextPart("look"), new ImagePart("image/png", "data:image/png;base64,QQ=="));
+        var quotaError = LastError(await quota.RunAsync(Msg.Request([prompt]))).Error;
+        Assert.Null(quotaError.MessageKey);
+
+        var server = ImageHarness();
+        for (var i = 0; i < 3; i++)
+        {
+            server.Upstream.Enqueue(() => Reply.Json(HttpStatusCode.InternalServerError,
+                """{"error":{"message":"server_error: upstream temporarily failed","type":"server_error"}}"""));
+        }
+
+        var serverError = LastError(await server.RunAsync(Msg.Request([prompt]))).Error;
+        Assert.Null(serverError.MessageKey);
+        Assert.True(serverError.Retryable);
+    }
+
+    [Fact]
+    public async Task An_in_stream_invalid_request_rejection_after_an_image_is_also_marked_without_an_http_status()
+    {
+        var h = new Harness();
+        h.Config.Add("relay", WireProtocol.OpenAiChat, 1, "grok-4.6", baseUrl: "https://relay.example.com/v1");
+        h.Store.Put("provider:relay", "sk-relay");
+        h.Build();
+        h.Upstream.Enqueue(() => Reply.Sse(Frames(
+            """{"error":{"message":"Upstream rejected the request","type":"invalid_request_error","metadata":{"raw":"image payload was rejected upstream"}}}""")));
+        var prompt = Msg.User(new TextPart("look"), new ImagePart("image/png", "data:image/png;base64,QQ=="));
+
+        var error = LastError(await h.RunAsync(Msg.Request([prompt]))).Error;
+
+        Assert.Equal(LlmErrorKeys.ImageRejected, error.MessageKey);
+        Assert.Null(error.Status);
+        Assert.Contains("image payload was rejected upstream", error.Message);
     }
 
     // ───────────────────────── 跨模型切换(端到端) ─────────────────────────

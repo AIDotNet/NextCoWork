@@ -250,4 +250,29 @@ public class ConversationReducerTests
         Assert.Empty(ConversationReducer.ApplyMessage(ConversationState.Empty, Session, Msg("x")).Sessions);
         Assert.Empty(ConversationReducer.RemoveSession(state, Session).Sessions);
     }
+
+    [Fact]
+    public void Prepend_page_merges_earlier_messages_checks_anchor_and_survives_overlapping_session_resync()
+    {
+        var initial = ConversationReducer.ApplySession(ConversationState.Empty, Device,
+            new SessionTopicState(new SessionPageDto(Meta(2), [Msg("m3"), Msg("m4")], true, [], [], []), new QueueDto("s1", 1, []), null));
+
+        // 锚点不匹配(等待期间历史已变):忽略旧页
+        var ignored = ConversationReducer.PrependPage(initial, Device, "s1", "m-other",
+            new SessionPageDto(Meta(2), [Msg("m1"), Msg("m2")], false, [], [], []));
+        Assert.Equal(["m3", "m4"], ignored.Sessions[Session].Messages.Select(m => m.Id));
+        Assert.True(ignored.Sessions[Session].HasMore);
+
+        // 锚点一致:去重拼接到前面并更新 HasMore
+        var merged = ConversationReducer.PrependPage(initial, Device, "s1", "m3",
+            new SessionPageDto(Meta(2), [Msg("m1"), Msg("m2"), Msg("m3")], false, [], [], []));
+        Assert.Equal(["m1", "m2", "m3", "m4"], merged.Sessions[Session].Messages.Select(m => m.Id));
+        Assert.False(merged.Sessions[Session].HasMore);
+
+        // 断线重连重新订阅拿到尾部快照(m3..m5, HasMore = true):保留已翻出的前缀 m1..m2 和 HasMore = false
+        var resynced = ConversationReducer.ApplySession(merged, Device,
+            new SessionTopicState(new SessionPageDto(Meta(3), [Msg("m3"), Msg("m4"), Msg("m5")], true, [], [], []), new QueueDto("s1", 1, []), null));
+        Assert.Equal(["m1", "m2", "m3", "m4", "m5"], resynced.Sessions[Session].Messages.Select(m => m.Id));
+        Assert.False(resynced.Sessions[Session].HasMore);
+    }
 }

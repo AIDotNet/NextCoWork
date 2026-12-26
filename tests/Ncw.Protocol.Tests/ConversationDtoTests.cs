@@ -127,6 +127,11 @@ public class ConversationDtoTests
         Assert.Equal("r1", stateBack.ActiveRunId);
         Assert.Equal(9, stateBack.Queue.Rev);
         Assert.Equal("r1", stateBack.Page.MessageRuns["u1"]);
+
+        var children = RoundTrip(new SessionsChildrenResult([session]));
+        Assert.Equal("chat", Assert.Single(children.Children).Origin);
+        var listed = RoundTrip(new SessionsListResult([new SessionListItemDto("s1", "t", 2, false, false, false, false, "gateway")]));
+        Assert.Equal("gateway", Assert.Single(listed.Sessions).Origin);
     }
 
     [Fact]
@@ -154,7 +159,7 @@ public class ConversationDtoTests
     [Fact]
     public void Every_conversation_method_declares_kind_role_capability_and_transport()
     {
-        Assert.Equal(30, ConversationMethods.All.Count);
+        Assert.Equal(31, ConversationMethods.All.Count);
         Assert.Equal(ConversationMethods.All.Count, ConversationMethods.All.Select(m => m.Name).Distinct().Count());
         foreach (var method in ConversationMethods.All)
         {
@@ -191,6 +196,18 @@ public class ConversationDtoTests
     }
 
     [Fact]
+    public void A_session_list_item_from_before_the_origin_key_still_decodes()
+    {
+        const string old = "81a853657373696f6e739187a24964a27331a55469746c65a174a955706461746564417402a84172636869766564c2a94661766f7269746564c3af536b696c6c45787472616374696f6ec2a74973456d707479c3";
+
+        var back = FrameCodec.DecodePayload(Convert.FromHexString(old), PayloadShapes.GetShape<SessionsListResult>());
+
+        var item = Assert.Single(back.Sessions);
+        Assert.Equal("s1", item.Id);
+        Assert.Null(item.Origin);
+    }
+
+    [Fact]
     public void Golden_vectors_v1_conversation()
     {
         static string Hex<T>(T value) => Convert.ToHexStringLower(FrameCodec.EncodePayload(value, PayloadShapes.GetShape<T>()));
@@ -223,5 +240,9 @@ public class ConversationDtoTests
         [
             new AskUserInteractionDto { Id = "i2", RunId = "r1", Version = 9, Questions = [new AskUserQuestionDto("h", "q?", [new AskUserOptionDto("a")], false, true)] },
         ])));
+        Assert.Equal(GoldenV1Conversation.SessionsListOrigin, Hex(new SessionsListResult([new SessionListItemDto("s1", "t", 2, false, true, false, true)])));
+        Assert.Equal(GoldenV1Conversation.SessionsListGatewayOrigin, Hex(new SessionsListResult([new SessionListItemDto("s1", "t", 2, false, true, false, true, "gateway")])));
+        Assert.Equal(GoldenV1Conversation.SessionsChildren, Hex(new SessionsChildrenResult(
+            [new SessionDto("c1", "w1", "p1", "chat", "child", null, "sonnet", null, "code", "auto", false, false, 1, 2)])));
     }
 }

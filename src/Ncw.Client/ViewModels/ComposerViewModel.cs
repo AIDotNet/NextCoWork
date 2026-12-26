@@ -130,6 +130,7 @@ public sealed partial class ComposerViewModel : ObservableObject
     private (string Device, string Workspace)? _commandsFor;
     private IReadOnlyList<CommandDto> _projectCommands = [];
     private bool _restoring;
+    private bool _projectMaxContext;
     private string _preferredThinking = "auto";
 
     public ComposerViewModel(IConversationCommands commands, IComposerLookups? lookups = null, TimeSpan? suggestDelay = null, AttachmentTrayViewModel? attachments = null,
@@ -138,13 +139,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         _commands = commands;
         _goals = goals;
         Attachments = attachments ?? new AttachmentTrayViewModel();
-        Attachments.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(AttachmentTrayViewModel.IsUploading) or nameof(AttachmentTrayViewModel.HasItems))
-            {
-                RefreshState();
-            }
-        };
+        Attachments.PropertyChanged += (_, _) => RefreshState();
         _lookups = lookups;
         _suggestDelay = suggestDelay ?? TimeSpan.FromMilliseconds(120);
     }
@@ -266,6 +261,14 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     public bool HasFailure => LastFailure is not null;
 
+    /// <summary>当前模型声明不收图、托盘里却有就绪图片时,这个模型的显示名;null = 没有这种冲突。结构化事实,界面翻译提示。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnsupportedImageInput))]
+    public partial string? UnsupportedImageModelName { get; private set; }
+
+    /// <summary>就绪图片附件会被静默剥掉的冲突:输入框显示原因,并在移除图片 / 换模型前阻止发送、排队和插话。</summary>
+    public bool HasUnsupportedImageInput => UnsupportedImageModelName is not null;
+
     partial void OnStateChanged(ComposerState value)
     {
         OnPropertyChanged(nameof(PrimaryIsStop));
@@ -349,7 +352,7 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     /// <summary>把 Store 里的事实推进来(会话换了、模型候选变了、设备断开……)。</summary>
     public void Update(SessionRef? session, SessionDto? meta, QueueDto? queue, string? activeRunId, SessionActivity activity,
-        DeviceConnection connection, string? role, IEnumerable<ModelOptionDto> options)
+        DeviceConnection connection, string? role, IEnumerable<ModelOptionDto> options, bool projectMaxContext = false)
     {
         var changedSession = session != _session;
         var canUseFullBefore = CanUseFull;
@@ -358,6 +361,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         _activity = activity;
         _connection = connection;
         _role = role;
+        _projectMaxContext = projectMaxContext;
         var rememberedChanged = changedSession || (meta?.Model ?? "") != _rememberedModel || meta?.ModelProviderId != _rememberedProvider;
         _rememberedModel = meta?.Model ?? "";
         _rememberedProvider = meta?.ModelProviderId;
@@ -456,6 +460,9 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     private void RefreshState()
     {
+        UnsupportedImageModelName = SelectedModel is { SupportsImages: false } model && Attachments.Ready().Any(static f => IsImage(f))
+            ? model.DisplayName
+            : null;
         State = ComposerLogic.Of(Draft, _session is not null, _activity, _connection, _role,
             hasModel: SelectedModel is not null || _rememberedModel.Length > 0,
             hasAttachments: Attachments.Ready().Count > 0 || Quotes.Count > 0);
@@ -470,7 +477,15 @@ public sealed partial class ComposerViewModel : ObservableObject
             // 附件还在上传:现在发出去会丢掉它,等传完(停止不受影响)
             State = State with { CanSend = false, CanQueue = false, CanSteer = false };
         }
+
+        if (HasUnsupportedImageInput)
+        {
+            // 不能靠「剥掉图片继续发」糊弄过去:用户以为模型看到了图,实际上一个字节都没上去(issue #203)。
+            State = State with { CanSend = false, CanQueue = false, CanSteer = false };
+        }
     }
+
+    private static bool IsImage(InputFile file) => file.Mime?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
 
     private void UpdateTriggers(string draft)
     {
@@ -841,7 +856,7 @@ public sealed partial class ComposerViewModel : ObservableObject
         Model: SelectedModel?.Alias ?? _rememberedModel,
         ModelProviderId: SelectedModel is { } m && (m.Alias != _rememberedModel || m.ProviderId != _rememberedProvider) ? m.ProviderId : _rememberedProvider,
         Thinking: Thinking,
-        MaxContext: false,
+        MaxContext: _projectMaxContext,
         Mode: IsPlanMode ? "plan" : "",
         PermissionMode: Permission);
 
@@ -1219,6 +1234,12 @@ public sealed partial class ComposerViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenProviderSettings() => ProviderSettingsRequested?.Invoke();
+
+    /// <summary>输入框页脚的齿轮:打开设置(由外壳走 <c>AppCommand.OpenSettings</c> 那一个入口)。</summary>
+    public event Action? SettingsRequested;
+
+    [RelayCommand]
+    private void OpenSettings() => SettingsRequested?.Invoke();
 
     [RelayCommand]
     private async Task StopAsync()

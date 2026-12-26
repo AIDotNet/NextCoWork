@@ -39,15 +39,66 @@ public sealed class PaletteTitleConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>命令面板一行的种类 → 图标 / 右侧的种类名。</summary>
+/// <summary>命令面板一行的语义图标:命令按具体意图给图标,会话 / 项目 / 文件 / 设置按种类给图标。</summary>
+public sealed class PaletteItemIconConverter : IValueConverter
+{
+    public static readonly PaletteItemIconConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not PaletteItemViewModel item)
+        {
+            return LucideIconKind.ChevronRight;
+        }
+
+        if (item.Kind == PaletteItemKind.Command && item.Command is { } command)
+        {
+            return command switch
+            {
+                Ncw.Client.Shortcuts.AppCommand.NewSession => LucideIconKind.SquarePen,
+                Ncw.Client.Shortcuts.AppCommand.CloseTab => LucideIconKind.X,
+                Ncw.Client.Shortcuts.AppCommand.StopRun => LucideIconKind.Square,
+                Ncw.Client.Shortcuts.AppCommand.ApproveFirst => LucideIconKind.ShieldCheck,
+                Ncw.Client.Shortcuts.AppCommand.NextAttention => LucideIconKind.BellRing,
+                Ncw.Client.Shortcuts.AppCommand.FocusComposer => LucideIconKind.MessageSquare,
+                Ncw.Client.Shortcuts.AppCommand.ToggleSidebar => LucideIconKind.PanelLeft,
+                Ncw.Client.Shortcuts.AppCommand.ToggleInspector => LucideIconKind.PanelRight,
+                Ncw.Client.Shortcuts.AppCommand.OpenSettings => LucideIconKind.Settings,
+                Ncw.Client.Shortcuts.AppCommand.AddProject => LucideIconKind.FolderPlus,
+                Ncw.Client.Shortcuts.AppCommand.RecentProject => LucideIconKind.History,
+                Ncw.Client.Shortcuts.AppCommand.OpenReview => LucideIconKind.FileDiff,
+                Ncw.Client.Shortcuts.AppCommand.OpenGit => LucideIconKind.GitBranch,
+                Ncw.Client.Shortcuts.AppCommand.OpenTerminal => LucideIconKind.SquareTerminal,
+                Ncw.Client.Shortcuts.AppCommand.Quit => LucideIconKind.LogOut,
+                _ => LucideIconKind.ChevronRight,
+            };
+        }
+
+        return item.Kind switch
+        {
+            PaletteItemKind.Session => LucideIconKind.MessageSquare,
+            PaletteItemKind.Project => LucideIconKind.Folder,
+            PaletteItemKind.File => LucideIconKind.FileText,
+            PaletteItemKind.Settings => LucideIconKind.Settings,
+            _ => LucideIconKind.ChevronRight,
+        };
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>命令面板一行的种类 → 图标 / 右侧的种类名 / 分类分组标题。</summary>
 public sealed class PaletteKindConverter : IValueConverter
 {
-    public static readonly PaletteKindConverter Icon = new(true);
-    public static readonly PaletteKindConverter Label = new(false);
+    public static readonly PaletteKindConverter Icon = new(Mode.Icon);
+    public static readonly PaletteKindConverter Label = new(Mode.Label);
+    public static readonly PaletteKindConverter GroupHeader = new(Mode.Group);
 
-    private readonly bool _icon;
+    private enum Mode { Icon, Label, Group }
 
-    private PaletteKindConverter(bool icon) => _icon = icon;
+    private readonly Mode _mode;
+
+    private PaletteKindConverter(Mode mode) => _mode = mode;
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -56,7 +107,7 @@ public sealed class PaletteKindConverter : IValueConverter
             return null;
         }
 
-        if (_icon)
+        if (_mode == Mode.Icon)
         {
             return kind switch
             {
@@ -66,6 +117,18 @@ public sealed class PaletteKindConverter : IValueConverter
                 PaletteItemKind.Settings => LucideIconKind.Settings,
                 _ => LucideIconKind.ChevronRight,
             };
+        }
+
+        if (_mode == Mode.Group)
+        {
+            return NcwTexts.Get(kind switch
+            {
+                PaletteItemKind.Session => NcwTextKind.PaletteGroupSessions,
+                PaletteItemKind.Project => NcwTextKind.PaletteGroupProjects,
+                PaletteItemKind.File => NcwTextKind.PaletteGroupFiles,
+                PaletteItemKind.Settings => NcwTextKind.PaletteGroupSettings,
+                _ => NcwTextKind.PaletteGroupCommands,
+            });
         }
 
         return NcwTexts.Get(kind switch

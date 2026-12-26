@@ -18,10 +18,11 @@ internal static class SkillsHost
     /// <param name="market">市场目录的 HTTP 抓取。缺省(null)= 真实的 <see cref="HttpSkillMarketClient"/>(默认 origin)。账户访问令牌来自 <paramref name="accessToken"/>:
     /// 令牌缺省取自 <c>account.attachDelegatedToken</c> 交付的委托账户(<see cref="DelegatedAccount"/>);还没交付(或已过期)= 没有令牌 → 市场安装返回 <c>skills.authRequired</c>,浏览照常;交付之后不用重启就恢复。</param>
     /// <param name="plugins">插件贡献的 Skill(插件宿主以后实现 <see cref="ISkillPluginSource"/>;现在没有)。</param>
-    public static SkillsService CreateSkills(ExtensionHostContext context, ISkillMarketClient? market = null, ISkillPluginSource? plugins = null, Func<string?>? accessToken = null)
+    public static SkillsService CreateSkills(
+        ExtensionHostContext context, ISkillMarketClient? market = null, ISkillPluginSource? plugins = null, Func<string?>? accessToken = null, Func<CancellationToken, Task>? ensureBundledReady = null)
     {
         var skills = new SkillsService(
-            new HostSkillLocations(context, plugins),
+            new HostSkillLocations(context, plugins, ensureBundledReady),
             new HostSkillState(context),
             new HostSkillUsage(context.Kv, context.Clock),
             market ?? new HttpSkillMarketClient(context.Services.MarketHttpClient ?? MarketHttp.Instance, accessToken ?? (() => context.Services.ResolveAccount(context.Clock).AccessToken)),
@@ -46,6 +47,17 @@ internal static class SkillsHost
             context.Log.Warn($"[skill] bundled: {diagnostic.Path}: {diagnostic.Message}");
         }
     }
+
+    /// <summary>启动时把编译进 <c>Ncw.Agent.Skills</c> 的内置 Skill 铺到全局 Skill 目录。失败只记日志,启动继续。</summary>
+    public static async Task InstallEmbeddedBundledAsync(ExtensionHostContext context, CancellationToken ct = default)
+    {
+        var diagnostics = await BundledSkills.InstallEmbeddedAsync(
+            context.LocalEnvironment, SkillScanInput.GlobalSkillsRoot(context.GlobalPath()), ct).ConfigureAwait(false);
+        foreach (var diagnostic in diagnostics)
+        {
+            context.Log.Warn($"[skill] bundled: {diagnostic.Path}: {diagnostic.Message}");
+        }
+    }
 }
 
 /// <summary>市场请求用的 HttpClient(进程内一份):跟随少量重定向(下载常重定向到 CDN),自动解压,有总超时。</summary>
@@ -64,21 +76,26 @@ internal static class MarketHttp
 }
 
 /// <summary>全局层在设备本机(<c>&lt;数据根&gt;/skills</c>),项目层在项目的执行环境里(<c>&lt;项目&gt;/.next-cowork/skills</c>)。</summary>
-internal sealed class HostSkillLocations(ExtensionHostContext context, ISkillPluginSource? plugins) : ISkillLocations
+internal sealed class HostSkillLocations(ExtensionHostContext context, ISkillPluginSource? plugins, Func<CancellationToken, Task>? ensureBundledReady = null) : ISkillLocations
 {
-    public ValueTask<SkillScanInput> ScanInputAsync(string? workspaceId, CancellationToken ct)
+    public async ValueTask<SkillScanInput> ScanInputAsync(string? workspaceId, CancellationToken ct)
     {
+        if (ensureBundledReady is not null)
+        {
+            await ensureBundledReady(ct).ConfigureAwait(false);
+        }
+
         var local = context.LocalEnvironment;
         var global = SkillScanInput.GlobalSkillsRoot(context.GlobalPath());
         var pluginRoots = plugins.CurrentOrEmpty();
         if (workspaceId is null)
         {
-            return ValueTask.FromResult(new SkillScanInput(local, global, null, null, pluginRoots));
+            return new SkillScanInput(local, global, null, null, pluginRoots);
         }
 
         // 项目环境暂时不可用(SSH 没连上):协议错误原样往上——那不是「没有 Skill」。
         var target = context.Project(workspaceId);
-        return ValueTask.FromResult(new SkillScanInput(local, global, target.Environment, SkillScanInput.ProjectSkillsRoot(target.Root), pluginRoots));
+        return new SkillScanInput(local, global, target.Environment, SkillScanInput.ProjectSkillsRoot(target.Root), pluginRoots);
     }
 
     public ValueTask<SkillInstallRoot> InstallRootAsync(SkillInstallScope scope, string? workspaceId, CancellationToken ct)

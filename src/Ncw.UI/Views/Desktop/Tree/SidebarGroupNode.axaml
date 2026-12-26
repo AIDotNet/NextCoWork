@@ -9,13 +9,13 @@
              x:Class="Ncw.UI.Views.Desktop.Tree.SidebarGroupNode"
              x:DataType="vm:SidebarGroupViewModel">
   <!-- 侧边栏里的一个项目组:一行可折叠的标题(组色的小方块 + 名字;折叠时右侧是组内待处理数之和),展开后是组内项目。右键:重命名 / 展开收起 / 改色 / 解散。 -->
-  <StackPanel Margin="0,6,0,0">
-    <ui:PlainButton x:Name="Header" Height="28" Padding="4,0,8,0" CornerRadius="7" Command="{Binding Group.ToggleCommand}"
+  <StackPanel Margin="0,8,0,2">
+    <ui:PlainButton x:Name="Header" Height="28" Padding="4,0,6,0" CornerRadius="8" Command="{Binding Group.ToggleCommand}"
                     AutomationProperties.Name="{Binding Group.Name}">
       <Grid ColumnDefinitions="18,Auto,*,Auto" ColumnSpacing="6">
-        <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsOpen}" Kind="ChevronRight" Size="12"
+        <lucide:LucideIcon Classes="chevron" Classes.open="{Binding IsOpen}" Kind="ChevronRight" Size="11"
                            HorizontalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-        <Border Grid.Column="1" Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+        <Border Grid.Column="1" Width="8" Height="8" CornerRadius="2.5" VerticalAlignment="Center"
                 Background="{Binding Group.Color, Converter={x:Static cv:HexBrushConverter.Instance}}" />
         <TextBlock Grid.Column="2" Classes="section" Text="{Binding Group.Name}" TextTrimming="CharacterEllipsis" />
         <Border Grid.Column="3" Classes="pendingPill" IsVisible="{Binding ShowsPending}" ui:NcwMotion.ShowMotion="Fade">
@@ -24,8 +24,13 @@
       </Grid>
     </ui:PlainButton>
     <ui:NcwCollapsible IsOpen="{Binding IsOpen}">
-      <Border Margin="10,0,0,0" Padding="6,0,0,0" BorderThickness="1,0,0,0" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+      <Border Margin="13,2,0,2" Padding="7,0,0,0" BorderThickness="1,0,0,0" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
         <ItemsControl ItemsSource="{Binding Members}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="vm:SidebarProjectViewModel">
               <tree:SidebarProjectNode />

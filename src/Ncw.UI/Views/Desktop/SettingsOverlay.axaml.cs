@@ -48,6 +48,8 @@ public partial class SettingsOverlay : UserControl
             _vm.PropertyChanged += OnViewModelChanged;
             _vm.SearchIndex = BuildSearchIndex;
         }
+
+        ApplyContentAlignment();
     }
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -56,6 +58,19 @@ public partial class SettingsOverlay : UserControl
         {
             ContentScroll.Offset = default; // 换了分区:从顶上看起
         }
+        else if (e.PropertyName is nameof(SettingsViewModel.ShowsList))
+        {
+            ApplyContentAlignment();
+        }
+    }
+
+    /// <summary>两栏页面宽屏下适度居中(最大 840px)避免右侧大片空白;三栏主从紧贴列表栏左对齐(最大 760px)。</summary>
+    private void ApplyContentAlignment()
+    {
+        var hasList = _vm?.ShowsList == true;
+        ContentSlot.ColumnDefinitions[0].MaxWidth = hasList ? 824 : double.PositiveInfinity;
+        ContentFrame.MaxWidth = hasList ? 760 : 840;
+        ContentFrame.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
     }
 
     /// <summary>各分区的按需创建宿主(docs/design/03 §12)。</summary>
@@ -123,6 +138,6 @@ public partial class SettingsOverlay : UserControl
         Layout.Classes.Set("compact", compact);
         Layout.ColumnDefinitions[0].Width = new GridLength(compact ? 56 : 220);
         ListColumn.Width = width < NarrowListBelow ? 200 : 240;
-        SectionPages.Margin = compact ? new Thickness(16, 8, 16, 48) : new Thickness(32, 8, 32, 48);
+        ContentFrame.Margin = compact ? new Thickness(16, 8, 16, 48) : new Thickness(32, 8, 32, 48);
     }
 }

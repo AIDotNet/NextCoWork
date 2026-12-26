@@ -57,7 +57,14 @@
                     <lucide:LucideIcon Kind="Monitor" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding Kind, Converter={x:Static cv:DeviceKindTextConverter.Instance}}" />
+                      <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding Kind, Converter={x:Static cv:DeviceKindTextConverter.Instance}}">
+                        <TextBlock.IsVisible>
+                          <MultiBinding Converter="{x:Static cv:DeviceKindDistinctConverter.Instance}">
+                            <Binding Path="Name" />
+                            <Binding Path="Kind" />
+                          </MultiBinding>
+                        </TextBlock.IsVisible>
+                      </TextBlock>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                       <Border Classes="chip" IsVisible="{Binding IsUnknown}">
@@ -80,7 +87,8 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:InboxEntryViewModel">
                         <ui:PlainButton Padding="0" Click="OnEntryClick" CornerRadius="12" AutomationProperties.Name="{Binding Converter={x:Static cv:InboxHeadlineConverter.Instance}}">
-                          <Border Classes="card" Padding="14,12" Classes.attention="{Binding NeedsAction}" Classes.danger="{Binding ShowsDanger}"
+                          <!-- 只给高风险审批留红色描边(03 §14.7),其余待处理项靠左侧语义图标色区分,避免整屏彩色描边互相抵消 -->
+                          <Border Classes="card" Padding="14,12" Classes.danger="{Binding ShowsDanger}"
                                   Opacity="{Binding IsDimmed, Converter={x:Static cv:ArchivedOpacityConverter.Instance}}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                               <!-- 种类图标 -->

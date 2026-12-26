@@ -30,8 +30,8 @@
           </ui:NcwDropdownMenu.Trigger>
         </ui:NcwDropdownMenu>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-          <ui:NcwButton Variant="Secondary" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding !Selected.IsReverted}" Content="{l:NcwText ReviewUndo}" />
-          <ui:NcwButton Variant="Secondary" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" IsVisible="{Binding Selected.IsReverted}" Content="{l:NcwText ReviewRedo}" />
+          <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" IsVisible="{Binding !Selected.IsReverted}" Content="{l:NcwText ReviewUndo}" />
+          <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" IsVisible="{Binding Selected.IsReverted}" Content="{l:NcwText ReviewRedo}" />
         </StackPanel>
       </Grid>
       <Panel IsVisible="{Binding HasRuns}">
@@ -59,8 +59,8 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <ui:NcwButton Variant="Danger" Command="{Binding ForceUndoCommand}" Content="{l:NcwText ReviewForceUndo}" />
-            <ui:NcwButton Variant="Secondary" Command="{Binding CancelUndoCommand}" Content="{l:NcwText Cancel}" />
+            <ui:NcwButton Variant="Danger" Size="Small" Command="{Binding ForceUndoCommand}" Content="{l:NcwText ReviewForceUndo}" />
+            <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding CancelUndoCommand}" Content="{l:NcwText Cancel}" />
           </StackPanel>
         </StackPanel>
       </Border></ui:NcwCollapsible>
@@ -99,7 +99,7 @@
 
       <!-- diff -->
       <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasDiff}">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" Margin="8,0,8,4" Height="32">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" Margin="8,0,8,4" Height="32">
           <ui:NcwButton Classes="icon" Variant="Ghost" Command="{Binding CloseDiffCommand}" AutomationProperties.Name="{l:NcwText ReviewBack}" arc:Tooltip.Tip="{l:NcwText ReviewBack}">
             <lucide:LucideIcon Kind="ArrowLeft" Size="15" />
           </ui:NcwButton>
@@ -107,6 +107,11 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding DiffFile.Name}" TextTrimming="CharacterEllipsis" />
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding DiffFile.Directory}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
+          <ui:NcwButton x:Name="OpenDiffWorkspaceButton" Grid.Column="2" Classes="icon" Variant="Ghost"
+                        IsVisible="{Binding CanOpenDiffInWorkspace}" Command="{Binding OpenDiffInWorkspaceCommand}"
+                        AutomationProperties.Name="{l:NcwText DiffOpenInWorkspace}" arc:Tooltip.Tip="{l:NcwText DiffOpenInWorkspace}">
+            <lucide:LucideIcon Kind="Maximize2" Size="13" />
+          </ui:NcwButton>
         </Grid>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" IsVisible="{Binding IsDiffLoading}">
           <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" Foreground="{arc:ArcDesignTokenResource TextMuted}" />

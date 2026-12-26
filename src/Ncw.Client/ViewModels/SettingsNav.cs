@@ -72,6 +72,6 @@ public static class SettingsNav
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 
-    /// <summary>导航项有列表栏:有子分区,或者本身是「一组东西」(模型与供应商:供应商列表 → 详情)。</summary>
-    public static bool HasList(SettingsPage page) => page == SettingsPage.Models || SectionsOf(page).Count > 1;
+    /// <summary>导航项有列表栏:有超过 2 个子分区(扩展 / 连接),或者本身是「一组东西」(模型与供应商:供应商列表 → 详情)。只有 2 个子分区的「数据」改用页内顶部分段切换,不再独占 240px 列表栏。</summary>
+    public static bool HasList(SettingsPage page) => page == SettingsPage.Models || SectionsOf(page).Count > 2;
 }

@@ -25,12 +25,26 @@
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
       <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
     </Style>
+    <Style Selector="Border.shortcutRow">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="6,3" />
+    </Style>
+    <Style Selector="Border.shortcutRow:pointerover">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+    </Style>
+    <Style Selector="Border.shortcutRow ui|PlainButton.rowClear">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Border.shortcutRow:pointerover ui|PlainButton.rowClear, Border.shortcutRow:focus-within ui|PlainButton.rowClear">
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
   </UserControl.Styles>
   <StackPanel Spacing="10">
     <StackPanel Spacing="4">
       <TextBlock Text="{l:NcwText SettingsShortcuts}" FontSize="{arc:ArcDesignTokenResource TypeLG}" FontWeight="SemiBold" />
       <TextBlock Classes="hint" Text="{l:NcwText SettingsShortcutsHint}" TextWrapping="Wrap" />
-      <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+      <WrapPanel Classes="appScopeRow" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
         <Border Classes="chip"><TextBlock Classes="hint" Text="{l:NcwText ScopeApp}" /></Border>
       </WrapPanel>
     </StackPanel>
@@ -40,49 +54,51 @@
     </Border>
     <TextBlock Classes="hint failed" IsVisible="{Binding LastRejected}" Text="{l:NcwText ShortcutUnusable}" TextWrapping="Wrap" />
 
-    <Border Classes="card">
-      <StackPanel Spacing="2">
+    <Border Classes="card" Padding="8">
+      <StackPanel Spacing="1">
         <ItemsControl ItemsSource="{Binding Rows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="vm:ShortcutRowViewModel">
-              <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Command, Converter={x:Static cv:AppCommandTitleConverter.Instance}}" TextTrimming="CharacterEllipsis" />
-                  <Border Classes="chip" IsVisible="{Binding IsCustom}"><TextBlock Classes="hint" Text="{l:NcwText ShortcutCustom}" /></Border>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="8,0" VerticalAlignment="Center">
-                  <ui:PlainButton Width="26" Height="26" IsVisible="{Binding IsCustom}" Click="OnResetClick"
-                                  AutomationProperties.Name="{l:NcwText ShortcutReset}" arc:Tooltip.Tip="{l:NcwText ShortcutReset}">
-                    <lucide:LucideIcon Kind="RotateCcw" Size="13" HorizontalAlignment="Center" />
+              <Border Classes="shortcutRow">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Command, Converter={x:Static cv:AppCommandTitleConverter.Instance}}" TextTrimming="CharacterEllipsis" />
+                    <Border Classes="chip" IsVisible="{Binding IsCustom}"><TextBlock Classes="hint" Text="{l:NcwText ShortcutCustom}" /></Border>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="8,0" VerticalAlignment="Center">
+                    <ui:PlainButton Width="26" Height="26" IsVisible="{Binding IsCustom}" Click="OnResetClick"
+                                    AutomationProperties.Name="{l:NcwText ShortcutReset}" arc:Tooltip.Tip="{l:NcwText ShortcutReset}">
+                      <lucide:LucideIcon Kind="RotateCcw" Size="13" HorizontalAlignment="Center" />
+                    </ui:PlainButton>
+                    <ui:PlainButton Classes="rowClear" Width="26" Height="26" IsVisible="{Binding HasGesture}" Click="OnClearClick"
+                                    AutomationProperties.Name="{l:NcwText ShortcutClear}" arc:Tooltip.Tip="{l:NcwText ShortcutClear}">
+                      <lucide:LucideIcon Kind="X" Size="13" HorizontalAlignment="Center" />
+                    </ui:PlainButton>
+                  </StackPanel>
+                  <ui:PlainButton Grid.Column="2" Padding="0" Click="OnRecordClick" AutomationProperties.Name="{Binding Command, Converter={x:Static cv:AppCommandTitleConverter.Instance}}">
+                    <Border Classes="kbd" Classes.recording="{Binding IsRecording}">
+                      <Panel>
+                        <TextBlock HorizontalAlignment="Center" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" IsVisible="{Binding !IsRecording}"
+                                   Text="{Binding Gesture, Converter={x:Static cv:GestureTextConverter.Instance}}" />
+                        <TextBlock Classes="hint" HorizontalAlignment="Center" Text="{l:NcwText ShortcutNone}">
+                          <TextBlock.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                              <Binding Path="!IsRecording" />
+                              <Binding Path="!HasGesture" />
+                            </MultiBinding>
+                          </TextBlock.IsVisible>
+                        </TextBlock>
+                        <TextBlock Classes="hint" HorizontalAlignment="Center" IsVisible="{Binding IsRecording}" Text="{l:NcwText ShortcutRecording}" />
+                      </Panel>
+                    </Border>
                   </ui:PlainButton>
-                  <ui:PlainButton Width="26" Height="26" IsVisible="{Binding HasGesture}" Click="OnClearClick"
-                                  AutomationProperties.Name="{l:NcwText ShortcutClear}" arc:Tooltip.Tip="{l:NcwText ShortcutClear}">
-                    <lucide:LucideIcon Kind="X" Size="13" HorizontalAlignment="Center" />
-                  </ui:PlainButton>
-                </StackPanel>
-                <ui:PlainButton Grid.Column="2" Padding="0" Click="OnRecordClick" AutomationProperties.Name="{Binding Command, Converter={x:Static cv:AppCommandTitleConverter.Instance}}">
-                  <Border Classes="kbd" Classes.recording="{Binding IsRecording}">
-                    <Panel>
-                      <TextBlock HorizontalAlignment="Center" FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" IsVisible="{Binding !IsRecording}"
-                                 Text="{Binding Gesture, Converter={x:Static cv:GestureTextConverter.Instance}}" />
-                      <TextBlock Classes="hint" HorizontalAlignment="Center" Text="{l:NcwText ShortcutNone}">
-                        <TextBlock.IsVisible>
-                          <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="!IsRecording" />
-                            <Binding Path="!HasGesture" />
-                          </MultiBinding>
-                        </TextBlock.IsVisible>
-                      </TextBlock>
-                      <TextBlock Classes="hint" HorizontalAlignment="Center" IsVisible="{Binding IsRecording}" Text="{l:NcwText ShortcutRecording}" />
-                    </Panel>
-                  </Border>
-                </ui:PlainButton>
-              </Grid>
+                </Grid>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
     </Border>
-    <ui:NcwButton HorizontalAlignment="Left" Variant="Ghost" Command="{Binding ResetAllCommand}" IsEnabled="{Binding HasCustom}" Content="{l:NcwText ShortcutResetAll}" />
+    <ui:NcwButton HorizontalAlignment="Left" Variant="Ghost" Size="Small" Command="{Binding ResetAllCommand}" IsEnabled="{Binding HasCustom}" Content="{l:NcwText ShortcutResetAll}" />
   </StackPanel>
 </UserControl>

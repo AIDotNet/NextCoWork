@@ -47,7 +47,7 @@
           <lucide:LucideIcon Kind="Search" Size="13" IsVisible="{Binding IsSearch}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
           <lucide:LucideIcon Kind="Wrench" Size="13" IsVisible="{Binding IsOther}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
         </Panel>
-        <TextBlock Grid.Column="1" Classes="hint toolName" Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center"
+        <TextBlock Grid.Column="1" Classes="hint toolName" Text="{Binding Name, Converter={x:Static cv:ToolDisplayNameConverter.Instance}}" FontWeight="Medium" VerticalAlignment="Center"
                    MinWidth="44" MaxWidth="160" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Classes.failed="{Binding IsFailed}" />
         <!-- 目标:路径 = 文件名 + 淡色目录;命令 / 其他 = 第一行。同一个 TextBlock 的两个 Run,整体截断 -->
         <TextBlock Grid.Column="2" Classes="hint mono toolTarget" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
@@ -144,24 +144,11 @@
       <TextBlock x:Name="MediaFeedback" IsVisible="False" Classes="hint" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       <TextBlock Classes="hint" IsVisible="{Binding ShowsEnv}" Text="{Binding EnvLabel}" />
     </StackPanel>
-    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧 1.5px 线,顶部带纯文字操作条(Octopus toolDetailBox) -->
+    <!-- 结果摘要:统一的展开 / 收起容器(高度弹簧 + 淡入淡出,docs/design/03 §9),缩进一档、左侧 1.5px 线;头部已提供快拷与打开文件,这里仅在被截断时显示剩余行数 -->
     <ui:NcwCollapsible IsVisible="{Binding !IsMedia}" IsOpen="{Binding IsExpanded}">
       <Border Margin="8,0,0,4" Padding="10,2,0,2" BorderThickness="1.5,0,0,0"
               BorderBrush="{arc:ArcDesignTokenResource Border}">
         <StackPanel Spacing="3">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-              <TextBlock Classes="hint mono" IsVisible="{Binding HasMore}" VerticalAlignment="Center"
-                         Text="{Binding MoreLines, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolMoreLines}" />
-              <ui:PlainButton Padding="2,0" MinHeight="0" IsVisible="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}"
-                              AutomationProperties.Name="{l:NcwText ToolOpenFile}">
-                <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" Text="{l:NcwText ToolOpenFile}" />
-              </ui:PlainButton>
-            </StackPanel>
-            <ui:NcwCopyButton Grid.Column="1" IconSize="11.5" Width="22" Height="22" VerticalAlignment="Center"
-                              IsVisible="{Binding HasCopyableOutput}" Value="{Binding CopyableOutput}"
-                              AutomationProperties.Name="{l:NcwText ToolCopyOutput}" arc:Tooltip.Tip="{l:NcwText ToolCopyOutput}" />
-          </Grid>
           <ItemsControl ItemsSource="{Binding PreviewLines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DiffLine">
@@ -175,6 +162,8 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Classes="hint mono" Margin="6,2,0,0" IsVisible="{Binding HasMore}" VerticalAlignment="Center"
+                     Text="{Binding MoreLines, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=ToolMoreLines}" />
         </StackPanel>
       </Border>
     </ui:NcwCollapsible>

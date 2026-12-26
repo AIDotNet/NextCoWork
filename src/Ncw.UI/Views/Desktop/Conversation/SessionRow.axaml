@@ -9,52 +9,113 @@
              x:Class="Ncw.UI.Views.Desktop.Conversation.SessionRow"
              x:DataType="vm:SessionItemViewModel">
   <UserControl.Styles>
-    <Style Selector="Grid#Row StackPanel#HoverActions">
+    <Style Selector="Border#Row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border#Row:pointerover">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+    </Style>
+    <Style Selector="Border#Row.active">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+    </Style>
+    <Style Selector="Border#Row StackPanel#HoverActions">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="Grid#Row:pointerover StackPanel#HoverActions">
+    <Style Selector="Border#Row:pointerover StackPanel#HoverActions">
       <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- 悬停时原位隐藏相对时间,避免快捷按钮挤占造成标题抖动;待处理胶囊不在此容器内,始终保持可见 -->
+    <Style Selector="Border#Row Panel#TimeWrap">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Border#Row:pointerover Panel#TimeWrap">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- 整行底色由 Border#Row 承担,主按钮保持透明 -->
+    <Style Selector="ui|PlainButton.sessionOpen, ui|PlainButton.sessionOpen:pointerover, ui|PlainButton.sessionOpen:pressed, ui|PlainButton.sessionOpen.active">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.idleDot">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderStrong}" />
+    </Style>
+    <Style Selector="Border.idleDot.active">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="TextBlock.sessionTitle">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border#Row:pointerover TextBlock.sessionTitle">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+    <Style Selector="TextBlock.sessionTitle.active">
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+    <Style Selector="ui|PlainButton.rowAction">
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
+    </Style>
+    <Style Selector="ui|PlainButton.rowAction:pointerover">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+      <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
   </UserControl.Styles>
-  <!-- 侧边栏里的一行会话:状态点 · 标题 · 置顶图标 · 时间(有待处理时换成「n 待处理」);悬停追加重命名 / 置顶按钮。右键菜单:重命名 / 置顶 / 归档 / 删除(删除要二次确认)。 -->
-  <Grid x:Name="Row" ColumnDefinitions="*,Auto" Opacity="{Binding IsArchived, Converter={x:Static cv:ArchivedOpacityConverter.Instance}}">
-    <ui:PlainButton x:Name="OpenButton" Padding="6,5" Command="{Binding OpenCommand}" Classes.active="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped">
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
-        <Panel Width="10" Height="10" VerticalAlignment="Center" arc:Tooltip.Tip="{Binding Activity, Converter={x:Static cv:ActivityTextConverter.Instance}}">
-          <!-- 运行中:实心点;未知(设备断开):旋转的加载图标,既不当成结束也不当成还在跑 -->
-          <Border CornerRadius="5" Background="{arc:ArcDesignTokenResource Accent}" IsVisible="{Binding IsRunning}" ui:NcwMotion.Busy="Breathe" />
-          <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="10" IsVisible="{Binding IsUnknown}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-          <Border CornerRadius="5" BorderThickness="1.5" BorderBrush="{arc:ArcDesignTokenResource BorderStrong}">
-            <Border.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="!IsRunning" />
-                <Binding Path="!IsUnknown" />
-              </MultiBinding>
-            </Border.IsVisible>
-          </Border>
-        </Panel>
-        <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-        <lucide:LucideIcon Grid.Column="2" Kind="Pin" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
-        <TextBlock Grid.Column="3" Classes="hint" VerticalAlignment="Center" IsVisible="{Binding !HasPending}"
-                   Text="{Binding UpdatedAt, Converter={x:Static cv:RelativeTimeConverter.Instance}}" />
-        <!-- 等你处理的交互数(SessionActivityView.PendingOf;样式 Border.pendingPill 在侧边栏里) -->
-        <Border Grid.Column="3" Classes="pendingPill" IsVisible="{Binding HasPending}">
-          <TextBlock Text="{Binding PendingCount, Converter={x:Static cv:CountTextConverter.Instance}, ConverterParameter=SidebarPending}" />
-        </Border>
-      </Grid>
-    </ui:PlainButton>
-    <StackPanel x:Name="HoverActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,2,0" Spacing="1">
-      <ui:PlainButton x:Name="RenameButton" Width="20" Height="20" CornerRadius="5" Command="{Binding RenameCommand}"
-                      AutomationProperties.Name="{l:NcwText Rename}" arc:Tooltip.Tip="{l:NcwText Rename}">
-        <lucide:LucideIcon Kind="Pencil" Size="11" HorizontalAlignment="Center" />
+  <!-- 侧边栏里的一行会话:轻量状态点 · 标题 · 置顶图标 · 时间(有待处理时换成「n 待处理」);悬停原位替换时间显示重命名 / 置顶按钮。右键菜单:重命名 / 置顶 / 归档 / 删除(删除要二次确认)。 -->
+  <Border x:Name="Row" CornerRadius="7" BorderThickness="1" Classes.active="{Binding IsSelected}"
+          Opacity="{Binding IsArchived, Converter={x:Static cv:ArchivedOpacityConverter.Instance}}">
+    <Grid ColumnDefinitions="*,Auto">
+      <ui:PlainButton x:Name="OpenButton" Classes="sessionOpen" MinHeight="26" Padding="7,4" CornerRadius="6"
+                      Command="{Binding OpenCommand}" Classes.active="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="7">
+          <Panel Width="10" Height="10" VerticalAlignment="Center" arc:Tooltip.Tip="{Binding Activity, Converter={x:Static cv:ActivityTextConverter.Instance}}">
+            <!-- 运行中:实心点;未知(设备断开):旋转的加载图标;空闲:轻量柔和圆点 -->
+            <Border Width="7" Height="7" CornerRadius="3.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{arc:ArcDesignTokenResource Accent}" IsVisible="{Binding IsRunning}" ui:NcwMotion.Busy="Breathe" />
+            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsVisible="{Binding IsUnknown}" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+            <Border Classes="idleDot" Classes.active="{Binding IsSelected}" Width="5" Height="5" CornerRadius="2.5"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsRunning" />
+                  <Binding Path="!IsUnknown" />
+                </MultiBinding>
+              </Border.IsVisible>
+            </Border>
+          </Panel>
+          <TextBlock Grid.Column="1" Classes="sessionTitle" Classes.active="{Binding IsSelected}" Text="{Binding Title}"
+                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <lucide:LucideIcon Kind="Globe" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFromGateway}"
+                               Foreground="{arc:ArcDesignTokenResource TextMuted}" arc:Tooltip.Tip="{l:NcwText OriginGatewaySession}" />
+            <lucide:LucideIcon Kind="Pin" Size="11" VerticalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
+          </StackPanel>
+          <Panel Grid.Column="3" VerticalAlignment="Center">
+            <Panel x:Name="TimeWrap">
+              <TextBlock Classes="hint" VerticalAlignment="Center" IsVisible="{Binding !HasPending}"
+                         Text="{Binding UpdatedAt, Converter={x:Static cv:RelativeTimeConverter.Instance}}" />
+            </Panel>
+            <!-- 等你处理的交互数(SessionActivityView.PendingOf;样式 Border.pendingPill 在侧边栏里) -->
+            <Border Classes="pendingPill" IsVisible="{Binding HasPending}">
+              <TextBlock Text="{Binding PendingCount, Converter={x:Static cv:CountTextConverter.Instance}, ConverterParameter=SidebarPending}" />
+            </Border>
+          </Panel>
+        </Grid>
       </ui:PlainButton>
-      <ui:PlainButton x:Name="PinButton" Width="20" Height="20" CornerRadius="5" Command="{Binding ToggleFavoriteCommand}"
-                      AutomationProperties.Name="{l:NcwText PinSession}" arc:Tooltip.Tip="{l:NcwText PinSession}">
-        <Panel>
-          <lucide:LucideIcon Kind="Pin" Size="11" HorizontalAlignment="Center" IsVisible="{Binding !IsFavorite}" />
-          <lucide:LucideIcon Kind="PinOff" Size="11" HorizontalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
-        </Panel>
-      </ui:PlainButton>
-    </StackPanel>
-  </Grid>
+      <StackPanel x:Name="HoverActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0" Spacing="1">
+        <ui:PlainButton x:Name="RenameButton" Classes="rowAction" Width="20" Height="20" CornerRadius="5" Command="{Binding RenameCommand}"
+                        AutomationProperties.Name="{l:NcwText Rename}" arc:Tooltip.Tip="{l:NcwText Rename}">
+          <lucide:LucideIcon Kind="Pencil" Size="11" HorizontalAlignment="Center" />
+        </ui:PlainButton>
+        <ui:PlainButton x:Name="PinButton" Classes="rowAction" Width="20" Height="20" CornerRadius="5" Command="{Binding ToggleFavoriteCommand}"
+                        AutomationProperties.Name="{l:NcwText PinSession}" arc:Tooltip.Tip="{l:NcwText PinSession}">
+          <Panel>
+            <lucide:LucideIcon Kind="Pin" Size="11" HorizontalAlignment="Center" IsVisible="{Binding !IsFavorite}" />
+            <lucide:LucideIcon Kind="PinOff" Size="11" HorizontalAlignment="Center" IsVisible="{Binding IsFavorite}" Foreground="{arc:ArcDesignTokenResource Warning}" />
+          </Panel>
+        </ui:PlainButton>
+      </StackPanel>
+    </Grid>
+  </Border>
 </UserControl>

@@ -54,8 +54,9 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
-    <!-- 各页页头不再各带一份设备 / 项目切换器(导航「设备」「项目」分组下各放一份) -->
+    <!-- 各页页头不再各带一份设备 / 项目切换器(导航「设备」「项目」分组下各放一份);桌面导航已按「本应用 / 设备 / 项目」分组,藏起冗余的本应用作用域胶囊 -->
     <Style Selector="m|PageHeader"><Setter Property="ShowSwitchers" Value="False" /></Style>
+    <Style Selector="WrapPanel.appScopeRow"><Setter Property="IsVisible" Value="False" /></Style>
     <!-- 窄屏:导航只留图标(切换器外面包一层 Panel 来藏:它自己的 IsVisible 是绑定,样式盖不过) -->
     <Style Selector="Grid.compact TextBlock.navText"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Grid.compact :is(Control).navHead"><Setter Property="IsVisible" Value="False" /></Style>
@@ -226,9 +227,16 @@
       各分区按需创建(docs/design/03 §12):第一次显示时才建出页面;搜索时一次建出全部(要收集文字);设置页关掉后全部释放。
     -->
     <ScrollViewer x:Name="ContentScroll" Grid.Column="2" Margin="0,40,0,0" HorizontalScrollBarVisibility="Disabled">
-      <Grid x:Name="SectionPages" Margin="32,8,32,48">
-        <!-- 一列:撑满到 760 为止,多出来的留在右边 -->
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="760" /></Grid.ColumnDefinitions>
+      <Grid x:Name="ContentSlot">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+        <StackPanel x:Name="ContentFrame" Margin="32,8,32,48" Spacing="12" MaxWidth="840" HorizontalAlignment="Stretch">
+          <!-- 仅含两项子分区的导航项(如「数据」:用量 / 存储):页内顶部分段切换,不再独占 240px 空列表栏 -->
+          <ui:NcwSegmented x:Name="InlineSubSections" HorizontalAlignment="Left" IsVisible="{Binding ShowsInlineSubSections}"
+                           SelectedValue="{Binding Section, Mode=TwoWay}" AutomationProperties.Name="{l:NcwText SettingsData}">
+            <ui:NcwSegmentedOption Value="{x:Static vm:SettingsSection.Usage}" Label="{l:NcwText SettingsUsage}" />
+            <ui:NcwSegmentedOption Value="{x:Static vm:SettingsSection.Storage}" Label="{l:NcwText SettingsStorage}" />
+          </ui:NcwSegmented>
+          <Grid x:Name="SectionPages">
         <ui:NcwDeferred Classes="page" Tag="{x:Static vm:SettingsSection.Account}" ui:NcwMotion.ShowMotion="Fade"
              IsVisible="{Binding $parent[desktop:SettingsOverlay].((vm:SettingsViewModel)DataContext).Section, Converter={x:Static cv:SettingsSectionIsConverter.Instance}, ConverterParameter={x:Static vm:SettingsSection.Account}}">
           <DataTemplate x:DataType="vm:SettingsViewModel"><desktop:AccountSettingsPage DataContext="{Binding Account}" /></DataTemplate>
@@ -305,6 +313,8 @@
              IsVisible="{Binding $parent[desktop:SettingsOverlay].((vm:SettingsViewModel)DataContext).Section, Converter={x:Static cv:SettingsSectionIsConverter.Instance}, ConverterParameter={x:Static vm:SettingsSection.Project}}">
           <DataTemplate x:DataType="vm:SettingsViewModel"><m:ProjectSettingsPage DataContext="{Binding Pages.Project}" /></DataTemplate>
         </ui:NcwDeferred>
+        </Grid>
+      </StackPanel>
       </Grid>
     </ScrollViewer>
 

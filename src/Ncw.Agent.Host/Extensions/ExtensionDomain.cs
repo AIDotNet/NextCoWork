@@ -21,7 +21,10 @@ namespace Ncw.Agent.Host.Extensions;
 /// </summary>
 internal sealed class ExtensionDomain : IAsyncDisposable
 {
-    private ExtensionDomain(SkillsService skills, CommandsService commands, HooksService hooks, McpService mcp, PluginManager plugins, ExtensionRevisions revisions, ExtensionHostContext context)
+    private readonly Lazy<Task> _bundledInstall;
+
+    private ExtensionDomain(
+        SkillsService skills, CommandsService commands, HooksService hooks, McpService mcp, PluginManager plugins, ExtensionRevisions revisions, ExtensionHostContext context, Lazy<Task> bundledInstall)
     {
         Skills = skills;
         Commands = commands;
@@ -30,6 +33,7 @@ internal sealed class ExtensionDomain : IAsyncDisposable
         Plugins = plugins;
         Revisions = revisions;
         Context = context;
+        _bundledInstall = bundledInstall;
     }
 
     public SkillsService Skills { get; }
@@ -53,17 +57,19 @@ internal sealed class ExtensionDomain : IAsyncDisposable
     {
         var services = context.Services;
         var revisions = new ExtensionRevisions(context.Topics);
+        // 内置 Skill 铺设只执行一次:启动时后台触发,首次扫描若早于它结束则等待这一小步(几毫秒),避免刚打开应用就执行 /init 撞上空目录。
+        var bundledInstall = new Lazy<Task>(() => InstallBundledOnceAsync(context, revisions), LazyThreadSafetyMode.ExecutionAndPublication);
         // 插件先于 Skills 造:Skills 服务的「插件层」就是插件管理器(ISkillPluginSource,每次扫描都重新问)
         var sessions = new Ncw.Agent.Storage.Sessions.SessionRepository(context.Database, context.Clock);
         var plugins = Ncw.Agent.Host.Plugins.PluginsHost.Create(context, tools, sessionId => sessions.Get(sessionId)?.WorkspaceId);
-        var skills = SkillsHost.CreateSkills(context, services.SkillMarket, plugins.SkillSource);
+        var skills = SkillsHost.CreateSkills(context, services.SkillMarket, plugins.SkillSource, ensureBundledReady: ct => bundledInstall.Value.WaitAsync(ct));
         var commands = SkillsHost.CreateCommands(context, registeredCommands);
         var hooks = HooksHost.Create(context, hookEvaluator ?? services.HookEvaluator);
         var mcp = McpHost.Create(context, tools, new McpHostOptions { Http = services.McpHttp, Options = services.Mcp, Delayer = services.McpDelayer });
         skills.Changed += revisions.BumpSkills;
         commands.Changed += revisions.BumpCommands;
         hooks.Changed += revisions.BumpHooks;
-        return new ExtensionDomain(skills, commands, hooks, mcp, plugins, revisions, context);
+        return new ExtensionDomain(skills, commands, hooks, mcp, plugins, revisions, context, bundledInstall);
     }
 
     /// <summary>一个工作区的会话扩展(Hooks Order 100、Skills Order 300、插件 Order 700;会话层按 Order 排序)。</summary>
@@ -80,11 +86,7 @@ internal sealed class ExtensionDomain : IAsyncDisposable
     {
         try
         {
-            if (Context.Services.BundledSkillsRoot is { } root)
-            {
-                await SkillsHost.InstallBundledAsync(Context, root).ConfigureAwait(false);
-            }
-
+            await _bundledInstall.Value.ConfigureAwait(false);
             await Mcp.StartAsync().ConfigureAwait(false);
             // 已启用的插件在后台并行激活(每个有自己的超时,失败是状态不是异常):不阻塞设备就绪
             await Plugins.StartAsync().ConfigureAwait(false);
@@ -92,6 +94,27 @@ internal sealed class ExtensionDomain : IAsyncDisposable
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             Context.Log.Warn("Starting the extension domain failed.", e);
+        }
+    }
+
+    private static async Task InstallBundledOnceAsync(ExtensionHostContext context, ExtensionRevisions revisions)
+    {
+        try
+        {
+            if (context.Services.BundledSkillsRoot is { } root)
+            {
+                await SkillsHost.InstallBundledAsync(context, root).ConfigureAwait(false);
+                revisions.BumpSkills();
+            }
+            else if (context.Services.InstallEmbeddedBundledSkills)
+            {
+                await SkillsHost.InstallEmbeddedBundledAsync(context).ConfigureAwait(false);
+                revisions.BumpSkills();
+            }
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            context.Log.Warn("Installing bundled skills failed.", e);
         }
     }
 

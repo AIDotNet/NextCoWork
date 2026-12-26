@@ -46,7 +46,7 @@ public sealed class DeviceKindTextConverter : IValueConverter
 {
     public static readonly DeviceKindTextConverter Instance = new();
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    public static string? Text(DeviceKind kind) => kind switch
     {
         DeviceKind.Local => NcwTexts.Get(NcwTextKind.DeviceKindLocal),
         DeviceKind.Cloud => NcwTexts.Get(NcwTextKind.DeviceKindCloud),
@@ -54,7 +54,22 @@ public sealed class DeviceKindTextConverter : IValueConverter
         _ => null,
     };
 
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is DeviceKind kind ? Text(kind) : null;
+
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>设备种类副标签是否与设备名不同:文案相同时(如「本机」与「本机」)返回 false 避免重复显示。</summary>
+public sealed class DeviceKindDistinctConverter : IMultiValueConverter
+{
+    public static readonly DeviceKindDistinctConverter Instance = new();
+
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var name = values.Count > 0 ? values[0] as string : null;
+        var kindText = values.Count > 1 && values[1] is DeviceKind kind ? DeviceKindTextConverter.Text(kind) : null;
+        return !string.IsNullOrEmpty(kindText) && !string.Equals(name?.Trim(), kindText.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 /// <summary>整数 + 文字格式(<c>ConverterParameter</c> 是 <see cref="NcwTextKind"/> 的成员名,例如 <c>InboxRunning</c>)。</summary>

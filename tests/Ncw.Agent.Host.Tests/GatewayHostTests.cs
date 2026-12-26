@@ -242,6 +242,7 @@ public sealed class GatewayHostTests : IAsyncLifetime
         using var doc = JsonDocument.Parse(body.GetProperty("result").GetProperty("Document").GetString()!);
         var paths = doc.RootElement.GetProperty("paths");
         Assert.True(paths.TryGetProperty("/api/runs.start", out _));
+        Assert.True(paths.TryGetProperty("/api/sessions.children", out _));
         Assert.True(paths.TryGetProperty("/api/gateway.openApi", out _));
         Assert.False(paths.TryGetProperty("/api/gateway.getKey", out _));
     }
@@ -272,11 +273,114 @@ public sealed class GatewayHostTests : IAsyncLifetime
         release.Set();
         await (await RunWatch.OpenAsync(_owner, first.RunId)).SettledAsync();
 
-        // 空闲了:同一个请求(换一个幂等键)成功,Run 真的跑完
+        // 空闲了:同一个请求(换一个幂等键)成功,Run 真的跑完;用户输入带来源标记,不给调用方伪造入口。
         _rig.Llm.Then(Up.Say("http answer"));
-        var (ok, started) = await PostAsync(port, "runs.start", Json(request with { RunId = Guid.NewGuid().ToString("N"), MessageId = Guid.NewGuid().ToString("N") }, PayloadShapes.GetShape<RunsStartParams>()), member, "http-2");
+        var messageId = Guid.NewGuid().ToString("N");
+        var (ok, started) = await PostAsync(port, "runs.start", Json(request with { RunId = Guid.NewGuid().ToString("N"), MessageId = messageId }, PayloadShapes.GetShape<RunsStartParams>()), member, "http-2");
         Assert.Equal(HttpStatusCode.OK, ok);
         var runId = started.GetProperty("result").GetProperty("RunId").GetString()!;
         await (await RunWatch.OpenAsync(_owner, runId)).SettledAsync();
+
+        var page = await _owner.CallAsync(ConversationMethods.SessionsGet, new SessionRefParams(session.Id));
+        var input = Assert.Single(page.Messages, m => m.Id == messageId);
+        AssertInputOrigin(input.MetaJson, "gateway");
+    }
+
+    [Fact]
+    public async Task A_session_created_over_http_is_marked_as_gateway_in_create_get_and_list_and_children_are_queryable()
+    {
+        var port = (await EnableAsync()).Port!.Value;
+        var viewer = (await _owner.CallAsync(GatewayMethods.GetKey, new GatewayKeyParams("viewer"))).Key;
+        var member = (await _owner.CallAsync(GatewayMethods.GetKey, new GatewayKeyParams("member"))).Key;
+        var ordinary = await _rig.CreateSessionAsync(_owner, _project);
+
+        var create = new SessionsCreateParams(_project.WorkspaceId, Model: "sonnet", Title: "api");
+        var (createdStatus, createdBody) = await PostAsync(port, "sessions.create", Json(create, PayloadShapes.GetShape<SessionsCreateParams>()), member, "create-1");
+        Assert.Equal(HttpStatusCode.OK, createdStatus);
+        var apiId = createdBody.GetProperty("result").GetProperty("Id").GetString()!;
+        Assert.Equal("gateway", createdBody.GetProperty("result").GetProperty("Origin").GetString());
+
+        var (_, got) = await PostAsync(port, "sessions.get", $$"""{"SessionId":"{{apiId}}"}""", viewer);
+        Assert.Equal("gateway", got.GetProperty("result").GetProperty("Session").GetProperty("Origin").GetString());
+        var detail = await _owner.CallAsync(ConversationMethods.SessionsGet, new SessionRefParams(ordinary.Id));
+        Assert.Equal("chat", detail.Session.Origin);
+
+        var (_, listed) = await PostAsync(port, "sessions.list", Json(new SessionsListParams(_project.WorkspaceId, false), PayloadShapes.GetShape<SessionsListParams>()), viewer);
+        var rows = listed.GetProperty("result").GetProperty("Sessions").EnumerateArray().ToDictionary(x => x.GetProperty("Id").GetString()!);
+        Assert.Equal("gateway", rows[apiId].GetProperty("Origin").GetString());
+        Assert.Equal("chat", rows[ordinary.Id].GetProperty("Origin").GetString());
+
+        var (childrenStatus, children) = await PostAsync(port, "sessions.children", $$"""{"SessionId":"{{apiId}}"}""", viewer);
+        Assert.Equal(HttpStatusCode.OK, childrenStatus);
+        Assert.Empty(children.GetProperty("result").GetProperty("Children").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_gateway_steer_keeps_its_origin_when_it_is_injected_into_the_running_run()
+    {
+        var port = (await EnableAsync()).Port!.Value;
+        var member = (await _owner.CallAsync(GatewayMethods.GetKey, new GatewayKeyParams("member"))).Key;
+        var session = await _rig.CreateSessionAsync(_owner, _project);
+        var target = Path.Combine(_project.Path, "steer.txt");
+        _rig.Llm.Then(Up.Calls(("c1", "Write", ConversationRig.WriteJson(target)))).Then(Up.Say("steered answer"));
+        var first = await _rig.StartAsync(_owner, session.Id, "first");
+        var watch = await RunWatch.OpenAsync(_owner, first.RunId);
+        await Watch<Unit>.UntilAsync(() => watch.Of<InteractionRequestEventDto>().Any(), "paused on approval");
+
+        var steeredMessageId = Guid.NewGuid().ToString("N");
+        var steer = new RunsSteerParams(session.Id, steeredMessageId, [new InputPartDto(InputPartKinds.Text, "steered by api")], new SendOptionsDto("sonnet", PermissionMode: "ask"));
+        var (steeredStatus, steeredBody) = await PostAsync(port, "runs.steer", Json(steer, PayloadShapes.GetShape<RunsSteerParams>()), member, "steer-1");
+        Assert.Equal(HttpStatusCode.OK, steeredStatus);
+        Assert.True(steeredBody.GetProperty("result").GetProperty("Accepted").GetBoolean());
+
+        var pending = (await _owner.CallAsync(ConversationMethods.InteractionsList, Unit.Value)).Pending.Single();
+        await _owner.CallAsync(ConversationMethods.InteractionsRespond, new InteractionsRespondParams(pending.Id, pending.Version, new ToolPermissionResponseDto(PermissionChoices.AllowOnce)));
+        await watch.SettledAsync();
+
+        var page = await _owner.CallAsync(ConversationMethods.SessionsGet, new SessionRefParams(session.Id));
+        var input = Assert.Single(page.Messages, m => m.Id == steeredMessageId);
+        AssertInputOrigin(input.MetaJson, "gateway");
+    }
+
+    [Fact]
+    public async Task A_gateway_input_that_waits_in_the_queue_keeps_its_origin_when_it_is_started()
+    {
+        var port = (await EnableAsync()).Port!.Value;
+        var member = (await _owner.CallAsync(GatewayMethods.GetKey, new GatewayKeyParams("member"))).Key;
+        var session = await _rig.CreateSessionAsync(_owner, _project);
+
+        using var release = new ManualResetEventSlim();
+        _rig.Llm.Then(_ =>
+        {
+            release.Wait(TimeSpan.FromSeconds(20));
+            return Up.Say("first answer");
+        });
+        var first = await _rig.StartAsync(_owner, session.Id, "first");
+
+        var queuedMessageId = Guid.NewGuid().ToString("N");
+        var enqueue = new QueueEnqueueParams(session.Id, queuedMessageId, [new InputPartDto(InputPartKinds.Text, "queued by api")], new SendOptionsDto("sonnet", PermissionMode: "ask"));
+        var (queuedStatus, queuedBody) = await PostAsync(port, "queue.enqueue", Json(enqueue, PayloadShapes.GetShape<QueueEnqueueParams>()), member, "queue-1");
+        Assert.Equal(HttpStatusCode.OK, queuedStatus);
+        Assert.True(queuedBody.GetProperty("result").GetProperty("Accepted").GetBoolean());
+
+        _rig.Llm.Then(Up.Say("queued answer"));
+        release.Set();
+        await (await RunWatch.OpenAsync(_owner, first.RunId)).SettledAsync();
+        await Watch<Unit>.UntilAsync(() =>
+        {
+            var page = _owner.CallAsync(ConversationMethods.SessionsGet, new SessionRefParams(session.Id)).GetAwaiter().GetResult();
+            return page.Messages.Any(m => m.Id == queuedMessageId);
+        }, "queued input committed");
+
+        var page = await _owner.CallAsync(ConversationMethods.SessionsGet, new SessionRefParams(session.Id));
+        var input = Assert.Single(page.Messages, m => m.Id == queuedMessageId);
+        AssertInputOrigin(input.MetaJson, "gateway");
+    }
+
+    private static void AssertInputOrigin(string? metaJson, string origin)
+    {
+        Assert.NotNull(metaJson);
+        using var meta = JsonDocument.Parse(metaJson);
+        Assert.Equal(origin, meta.RootElement.GetProperty("input").GetProperty("origin").GetString());
     }
 }

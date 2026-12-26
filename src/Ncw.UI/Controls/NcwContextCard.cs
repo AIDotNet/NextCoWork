@@ -8,7 +8,7 @@ using TKCode.Arc;
 namespace Ncw.UI.Controls;
 
 /// <summary>
-/// 上下文窗口卡片(Arc 的 <c>ContextWindow</c>,TKCode.Arc.Special):输入框的上下文环点开后显示,
+/// 上下文窗口卡片(Arc 的 <c>ContextWindow</c>,TKCode.Arc.Special.Ai):输入框的上下文环点开后显示,
 /// 用设备推来的最近一次 <c>context_usage</c>(窗口与各部分的 tokens)把 200 格画满。
 /// <para>
 /// 只做展示:Arc 的卡片自带「发送 / 附加 / 压缩」的演示逻辑(在客户端里假装折叠消息),这里全部关掉——

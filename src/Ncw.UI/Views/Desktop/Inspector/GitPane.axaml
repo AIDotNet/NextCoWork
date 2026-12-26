@@ -113,28 +113,36 @@
             <ItemsControl ItemsSource="{Binding Staged}" ItemTemplate="{StaticResource GitRow}" />
           </ui:NcwSection>
           <ui:NcwSection IsVisible="{Binding HasUnstaged}">
-            <ui:NcwSection.Header><TextBlock Classes="section" Text="{l:NcwText GitUnstaged}" /></ui:NcwSection.Header>
+            <ui:NcwSection.Header>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="section" VerticalAlignment="Center" Text="{l:NcwText GitUnstaged}" />
+                <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding Unstaged.Count}" />
+              </StackPanel>
+            </ui:NcwSection.Header>
+            <ui:NcwSection.Trailing>
+              <ui:NcwButton Variant="Ghost" Height="24" Padding="6,0" Margin="0,0,2,0" Command="{Binding StageAllCommand}" IsEnabled="{Binding CanOperate}" Content="{l:NcwText GitStageAll}" />
+            </ui:NcwSection.Trailing>
             <ItemsControl ItemsSource="{Binding Unstaged}" ItemTemplate="{StaticResource GitRow}" />
           </ui:NcwSection>
           <ui:NcwSection IsVisible="{Binding HasUntracked}">
-            <ui:NcwSection.Header><TextBlock Classes="section" Text="{l:NcwText GitUntracked}" /></ui:NcwSection.Header>
+            <ui:NcwSection.Header>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="section" VerticalAlignment="Center" Text="{l:NcwText GitUntracked}" />
+                <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding Untracked.Count}" />
+              </StackPanel>
+            </ui:NcwSection.Header>
+            <ui:NcwSection.Trailing>
+              <ui:NcwButton Variant="Ghost" Height="24" Padding="6,0" Margin="0,0,2,0" IsVisible="{Binding !HasUnstaged}" Command="{Binding StageAllCommand}" IsEnabled="{Binding CanOperate}" Content="{l:NcwText GitStageAll}" />
+            </ui:NcwSection.Trailing>
             <ItemsControl ItemsSource="{Binding Untracked}" ItemTemplate="{StaticResource GitRow}" />
           </ui:NcwSection>
-          <ui:NcwButton Variant="Ghost" HorizontalAlignment="Left" Command="{Binding StageAllCommand}" IsEnabled="{Binding CanOperate}" Content="{l:NcwText GitStageAll}">
-            <ui:NcwButton.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                <Binding Path="HasUnstaged" />
-                <Binding Path="HasUntracked" />
-              </MultiBinding>
-            </ui:NcwButton.IsVisible>
-          </ui:NcwButton>
           <TextBlock Classes="hint" Margin="8,0" IsVisible="{Binding FilesTruncated}" Text="{l:NcwText GitTruncatedHint}" />
         </StackPanel>
       </ScrollViewer>
 
       <!-- diff -->
       <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasDiff}">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" Margin="8,0,8,4" Height="32">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" Margin="8,0,8,4" Height="32">
           <ui:NcwButton Classes="icon" Variant="Ghost" Command="{Binding CloseDiffCommand}" AutomationProperties.Name="{l:NcwText GitBackToChanges}" arc:Tooltip.Tip="{l:NcwText GitBackToChanges}">
             <lucide:LucideIcon Kind="ArrowLeft" Size="15" />
           </ui:NcwButton>
@@ -142,6 +150,11 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding DiffItem.Name}" TextTrimming="CharacterEllipsis" />
             <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding DiffItem.Directory}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
+          <ui:NcwButton x:Name="OpenDiffWorkspaceButton" Grid.Column="2" Classes="icon" Variant="Ghost"
+                        IsVisible="{Binding CanOpenDiffInWorkspace}" Command="{Binding OpenDiffInWorkspaceCommand}"
+                        AutomationProperties.Name="{l:NcwText DiffOpenInWorkspace}" arc:Tooltip.Tip="{l:NcwText DiffOpenInWorkspace}">
+            <lucide:LucideIcon Kind="Maximize2" Size="13" />
+          </ui:NcwButton>
         </Grid>
         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" IsVisible="{Binding IsDiffLoading}">
           <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
@@ -180,14 +193,14 @@
       <StackPanel Spacing="8">
         <ui:NcwTextArea x:Name="MessageBox" Text="{Binding CommitMessage, Mode=TwoWay}" PlaceholderText="{l:NcwText GitCommitPlaceholder}" FrameMinHeight="64" IsResizable="False" />
         <Grid ColumnDefinitions="*,Auto">
-          <ui:NcwButton Variant="Ghost" HorizontalAlignment="Left" Command="{Binding GenerateMessageCommand}" IsEnabled="{Binding CanGenerate}" arc:Tooltip.Tip="{l:NcwText GitGenerateMessage}">
+          <ui:NcwButton Variant="Ghost" Size="Small" HorizontalAlignment="Left" Command="{Binding GenerateMessageCommand}" IsEnabled="{Binding CanGenerate}" arc:Tooltip.Tip="{l:NcwText GitGenerateMessage}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" IsVisible="{Binding IsGenerating}" />
-              <lucide:LucideIcon Kind="Sparkles" Size="14" IsVisible="{Binding !IsGenerating}" />
-              <TextBlock VerticalAlignment="Center" FontSize="{arc:ArcDesignTokenResource TypeSM}" Text="{l:NcwText GitGenerateMessage}" />
+              <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="13" IsVisible="{Binding IsGenerating}" />
+              <lucide:LucideIcon Kind="Sparkles" Size="13" IsVisible="{Binding !IsGenerating}" />
+              <TextBlock VerticalAlignment="Center" FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText GitGenerateMessage}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton Grid.Column="1" Variant="Primary" Command="{Binding CommitCommand}" IsEnabled="{Binding CanCommit}" Content="{l:NcwText GitCommit}" />
+          <ui:NcwButton Grid.Column="1" Variant="Primary" Size="Small" Command="{Binding CommitCommand}" IsEnabled="{Binding CanCommit}" Content="{l:NcwText GitCommit}" />
         </Grid>
       </StackPanel>
     </Border>

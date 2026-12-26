@@ -33,6 +33,8 @@ public static class StartupBridge
         SidecarIssue.CrashLoop => "crash-loop",
         SidecarIssue.MasterKeyMissing => "master-key-missing",
         SidecarIssue.MasterKeyUnreadable => "master-key-unreadable",
+        SidecarIssue.DatabaseUnavailable => "database-unavailable",
+        SidecarIssue.DatabaseCorrupt => "database-corrupt",
         _ => null,
     };
 

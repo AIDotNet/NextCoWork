@@ -67,8 +67,8 @@ public static class MessageShape
         return any;
     }
 
-    /// <summary>2.x 的 <c>isTurnStart</c>:一条可见提问(一轮的开头)。</summary>
-    public static bool IsTurnStart(MessageRecord message) => message.Role == "user" && !IsToolResultOnly(message.Role, message.PartsJson);
+    /// <summary>2.x 的 <c>isTurnStart</c>:一条可见提问(一轮的开头);内部注入消息(压缩边界、目标续跑等)不算新的一轮。</summary>
+    public static bool IsTurnStart(MessageRecord message) => !message.Internal && message.Role == "user" && !IsToolResultOnly(message.Role, message.PartsJson);
 
     public static bool HasPartType(string partsJson, string type) => PartTypes(partsJson).Any(t => t == type);
 

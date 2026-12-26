@@ -19,14 +19,14 @@
     <Style Selector="Border.ctxPill">
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
       <Setter Property="Padding" Value="10,3" />
     </Style>
     <Style Selector="Border.starterBox">
       <Setter Property="arc:ArcMotion.Tracks" Value="True" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
     </Style>
     <Style Selector="Border.starterBox:motion-full, Border.starterBox:motion-reduced">
       <Setter Property="Transitions">
@@ -40,7 +40,7 @@
     </Style>
     <Style Selector="ui|PlainButton.starter">
       <Setter Property="Padding" Value="12,6" />
-      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPill}" />
     </Style>
     <Style Selector="ui|PlainButton.starter:motion-full">
       <Setter Property="RenderTransformOrigin" Value="50%,50%" />
@@ -60,6 +60,22 @@
     </Style>
     <Style Selector="ui|PlainButton.starter:pointerover TextBlock">
       <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+    <!-- 状态托盘(03 §14.2):一张卡,里面的行用发丝线隔开;行头是整行可点的按钮,悬停底色缩在行内 -->
+    <Style Selector="Border.card.tray">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.trayRow">
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+    </Style>
+    <Style Selector="Border.trayRow.attention">
+      <Setter Property="Background" Value="{arc:ArcDesignTokenResource WarningSubtle}" />
+    </Style>
+    <Style Selector="ui|PlainButton.trayHeader">
+      <Setter Property="Margin" Value="4,3" />
+      <Setter Property="Padding" Value="8,4" />
     </Style>
     <!-- 待办行样式(Octopus 的 taskRow / taskRail / taskTitle,全部用 Arc token,03 §13.2) -->
     <Style Selector="Border.todoRow">
@@ -150,14 +166,16 @@
       <!-- 转录:虚拟化,模板与 ScrollViewer 封装在 TranscriptList 中(与子代理只读转录共用) -->
       <conv:TranscriptList x:Name="TranscriptHost" ItemsSource="{Binding Rows}" />
 
-      <!-- 不在底部时的「回到最新」(Octopus 紧凑胶囊规格,03 §13.2) -->
-      <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"
-                    Variant="Secondary" Size="Small" Click="OnJumpToLatest">
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <lucide:LucideIcon Kind="ArrowDown" Size="12" VerticalAlignment="Center" />
-          <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText JumpToLatest}" VerticalAlignment="Center" />
-        </StackPanel>
-      </ui:NcwButton>
+      <!-- 不在底部时的「回到最新」(停靠内容列右下角,避免压住居中卡片正文与待处理条,03 §13.2) -->
+      <Grid MaxWidth="{arc:ArcDesignTokenResource ContentMaxWidthLG}" Margin="16,0" VerticalAlignment="Bottom">
+        <ui:NcwButton x:Name="JumpButton" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,10"
+                      Variant="Secondary" Size="Small" Click="OnJumpToLatest">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <lucide:LucideIcon Kind="ArrowDown" Size="12" VerticalAlignment="Center" />
+            <TextBlock FontSize="{arc:ArcDesignTokenResource TypeXS}" Text="{l:NcwText JumpToLatest}" VerticalAlignment="Center" />
+          </StackPanel>
+        </ui:NcwButton>
+      </Grid>
     </Panel>
 
     <!-- 底部:提示、待办、目标条、输入框 -->
@@ -199,82 +217,99 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
 
-      <!-- 待办 -->
-      <Border Classes="card" Padding="12,8" IsVisible="{Binding Todo, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Rise">
-        <StackPanel Spacing="6" DataContext="{Binding Todo}" x:DataType="vm:TodoPanelViewModel">
-          <ui:PlainButton Padding="2,2" Click="OnToggleTodo" AutomationProperties.Name="{l:NcwText Todos}">
-            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
-              <lucide:LucideIcon Kind="ListTodo" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
-              <TextBlock Grid.Column="1" Text="{l:NcwText Todos}" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Current}" />
-              <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Border Padding="6,1" CornerRadius="999" Background="{arc:ArcDesignTokenResource AccentSubtle}" VerticalAlignment="Center">
-                  <TextBlock Classes="mono" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center">
-                    <Run Text="{Binding Completed}" /><Run Text=" / " /><Run Text="{Binding Total}" />
-                  </TextBlock>
-                </Border>
-                <lucide:LucideIcon Classes="chevronDown" Classes.open="{Binding IsExpanded}" Kind="ChevronDown" Size="12" VerticalAlignment="Center"
-                                   Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-              </StackPanel>
+      <!-- 状态托盘(docs/design/03 §14.2):待办 / 目标 / 待处理条合成贴着输入框的一张卡,每项默认一行,点开才展开;三项都没有时整张卡不占位。
+           行与行之间一条发丝线(第一行的那条压在卡片自己的上边框上,被圆角裁掉)。是否显示由 code-behind 的 UpdatePendingBar 统一算 -->
+      <Border x:Name="StatusTray" Classes="card tray" IsVisible="False" ui:NcwMotion.ShowMotion="Rise">
+        <StackPanel Margin="0,-1,0,0">
+          <!-- 待办:一行 = 标题 + 正在做的那一项 + 进度;展开是完整列表 -->
+          <Border Classes="trayRow" IsVisible="{Binding Todo, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel DataContext="{Binding Todo}" x:DataType="vm:TodoPanelViewModel">
+              <ui:PlainButton Classes="trayHeader" Click="OnToggleTodo" AutomationProperties.Name="{l:NcwText Todos}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                  <lucide:LucideIcon Kind="ListTodo" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
+                  <TextBlock Grid.Column="1" Text="{l:NcwText Todos}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Current}" />
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Classes="capsule" Padding="6,1" Background="{arc:ArcDesignTokenResource AccentSubtle}" VerticalAlignment="Center">
+                      <TextBlock Classes="mono" FontWeight="SemiBold" Foreground="{arc:ArcDesignTokenResource AccentStrong}" VerticalAlignment="Center">
+                        <Run Text="{Binding Completed}" /><Run Text=" / " /><Run Text="{Binding Total}" />
+                      </TextBlock>
+                    </Border>
+                    <lucide:LucideIcon Classes="chevronDown" Classes.open="{Binding IsExpanded}" Kind="ChevronDown" Size="12" VerticalAlignment="Center"
+                                       Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                  </StackPanel>
+                </Grid>
+              </ui:PlainButton>
+              <ui:NcwCollapsible IsOpen="{Binding IsExpanded}">
+                <ItemsControl ItemsSource="{Binding Items}" Margin="8,0,8,8">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TodoRowView">
+                      <Border Classes="todoRow" Classes.active="{Binding IsActive}" Margin="0,1">
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="7">
+                          <Border Grid.Column="0" Classes="todoRail" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}" />
+                          <Panel Grid.Column="1" Width="14" VerticalAlignment="Center">
+                            <lucide:LucideIcon Kind="CircleCheck" Size="13" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" />
+                            <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="13" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
+                            <lucide:LucideIcon Kind="Circle" Size="12" IsVisible="{Binding IsPending}" Opacity="0.55" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                          </Panel>
+                          <TextBlock Grid.Column="2" Classes="todoTitle" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}"
+                                     Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ui:NcwCollapsible>
+            </StackPanel>
+          </Border>
+
+          <!-- 目标:一行 = 标题 + 条件(截断)+ 已评估几轮;展开是完整条件、上一次的理由和「清除目标」 -->
+          <Border x:Name="GoalRow" Classes="trayRow" IsVisible="{Binding Goal, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel DataContext="{Binding Goal}" x:DataType="vm:GoalBarViewModel">
+              <ui:PlainButton Classes="trayHeader" Click="OnToggleGoal" AutomationProperties.Name="{l:NcwText GoalBarTitle}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                  <lucide:LucideIcon Kind="Target" Size="14" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Accent}" />
+                  <TextBlock Grid.Column="1" Text="{l:NcwText GoalBarTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Condition}" />
+                  <TextBlock Grid.Column="3" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" IsVisible="{Binding HasIterations}"
+                             Text="{Binding Iterations, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=GoalIterations}" />
+                  <lucide:LucideIcon Grid.Column="4" Classes="chevronDown" Classes.open="{Binding IsExpanded}" Kind="ChevronDown" Size="12" VerticalAlignment="Center"
+                                     Foreground="{arc:ArcDesignTokenResource TextMuted}" />
+                </Grid>
+              </ui:PlainButton>
+              <ui:NcwCollapsible IsOpen="{Binding IsExpanded}">
+                <Grid Margin="34,0,12,8" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" />
+                    <TextBlock Classes="hint" IsVisible="{Binding HasLastReason}" Text="{Binding LastReason}" />
+                    <TextBlock Classes="hint" IsVisible="{Binding IsUnknown}" Text="{l:NcwText ConversationDeviceUnknown}" />
+                  </StackPanel>
+                  <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding ClearCommand}" Content="{l:NcwText GoalClear}" VerticalAlignment="Top" />
+                </Grid>
+              </ui:NcwCollapsible>
+            </StackPanel>
+          </Border>
+
+          <!-- 待处理条(docs/design/03 §11.3、§14.1):这个会话里还有几张卡片在视野之外等你(点「下一项」滚过去并高亮),别的会话还有几项(点了 = ⌘J)。
+               卡片已经全在视野里时不重复说「这里 N 项」:PendingHereShown 是视图算的(纯 UI 状态),不是 PendingHere 本身 -->
+          <Border x:Name="PendingRow" Classes="trayRow attention" Padding="12,6" IsVisible="False">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+              <lucide:LucideIcon Kind="BellRing" Size="15" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Warning}" />
+              <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                <TextBlock.Text>
+                  <MultiBinding Converter="{x:Static cv:PendingBarTextConverter.Instance}">
+                    <Binding Path="$parent[conv:ConversationView].PendingHereShown" />
+                    <Binding Path="PendingElsewhere" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+              <ui:NcwButton x:Name="NextPendingButton" Grid.Column="2" Variant="Secondary" Height="28" MinHeight="0" Padding="10,0" Command="{Binding FocusNextPendingCommand}"
+                            IsVisible="{Binding $parent[conv:ConversationView].PendingHereShown, Converter={x:Static cv:PositiveConverter.Instance}}" Content="{l:NcwText PendingBarNext}" />
+              <ui:NcwButton x:Name="ElsewhereButton" Grid.Column="3" Variant="Ghost" Height="28" MinHeight="0" Padding="10,0" Command="{Binding GoToElsewhereCommand}"
+                            IsVisible="{Binding PendingElsewhere, Converter={x:Static cv:PositiveConverter.Instance}}" Content="{l:NcwText PendingBarElsewhere}" />
             </Grid>
-          </ui:PlainButton>
-          <ui:NcwCollapsible IsOpen="{Binding IsExpanded}">
-          <ItemsControl ItemsSource="{Binding Items}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:TodoRowView">
-                <Border Classes="todoRow" Classes.active="{Binding IsActive}" Margin="0,1">
-                  <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="7">
-                    <Border Grid.Column="0" Classes="todoRail" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}" />
-                    <Panel Grid.Column="1" Width="14" VerticalAlignment="Center">
-                      <lucide:LucideIcon Kind="CircleCheck" Size="13" IsVisible="{Binding IsDone}" Foreground="{arc:ArcDesignTokenResource Success}" />
-                      <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="13" IsVisible="{Binding IsActive}" Foreground="{arc:ArcDesignTokenResource AccentStrong}" />
-                      <lucide:LucideIcon Kind="Circle" Size="12" IsVisible="{Binding IsPending}" Opacity="0.55" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
-                    </Panel>
-                    <TextBlock Grid.Column="2" Classes="todoTitle" Classes.active="{Binding IsActive}" Classes.done="{Binding IsDone}"
-                               Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          </ui:NcwCollapsible>
+          </Border>
         </StackPanel>
-      </Border>
-
-      <!-- 目标条 -->
-      <Border Classes="card" Padding="12,8" IsVisible="{Binding Goal, Converter={x:Static ObjectConverters.IsNotNull}}" ui:NcwMotion.ShowMotion="Rise">
-        <Grid DataContext="{Binding Goal}" x:DataType="vm:GoalBarViewModel" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-          <lucide:LucideIcon Kind="Target" Size="16" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{arc:ArcDesignTokenResource Accent}" />
-          <StackPanel Grid.Column="1" Spacing="2">
-            <TextBlock Classes="hint" Text="{l:NcwText GoalBarTitle}" />
-            <TextBlock Text="{Binding Condition}" TextWrapping="Wrap" />
-            <TextBlock Classes="hint" IsVisible="{Binding HasLastReason}" Text="{Binding LastReason}" />
-            <TextBlock Classes="hint" IsVisible="{Binding HasIterations}"
-                       Text="{Binding Iterations, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=GoalIterations}" />
-            <TextBlock Classes="hint" IsVisible="{Binding IsUnknown}" Text="{l:NcwText ConversationDeviceUnknown}" />
-          </StackPanel>
-          <ui:NcwButton Grid.Column="2" Variant="Ghost" Command="{Binding ClearCommand}" Content="{l:NcwText GoalClear}" VerticalAlignment="Top" />
-        </Grid>
-      </Border>
-
-      <!-- 待处理条(docs/design/03 §11.3):这个会话里有几张卡片在等你(点「下一项」滚过去并高亮),别的会话还有几项(点了 = ⌘J)。
-           卡片滚出视野时不用往上翻着找 -->
-      <Border Classes="card attention" Padding="12,6" IsVisible="{Binding ShowsPendingBar}" ui:NcwMotion.ShowMotion="Rise">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-          <lucide:LucideIcon Kind="BellRing" Size="15" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Warning}" />
-          <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-            <TextBlock.Text>
-              <MultiBinding Converter="{x:Static cv:PendingBarTextConverter.Instance}">
-                <Binding Path="PendingHere" />
-                <Binding Path="PendingElsewhere" />
-              </MultiBinding>
-            </TextBlock.Text>
-          </TextBlock>
-          <ui:NcwButton Grid.Column="2" Variant="Secondary" Height="28" MinHeight="0" Padding="10,0" Command="{Binding FocusNextPendingCommand}"
-                        IsVisible="{Binding PendingHere, Converter={x:Static cv:PositiveConverter.Instance}}" Content="{l:NcwText PendingBarNext}" />
-          <ui:NcwButton x:Name="ElsewhereButton" Grid.Column="3" Variant="Ghost" Height="28" MinHeight="0" Padding="10,0" Command="{Binding GoToElsewhereCommand}"
-                        IsVisible="{Binding PendingElsewhere, Converter={x:Static cv:PositiveConverter.Instance}}" Content="{l:NcwText PendingBarElsewhere}" />
-        </Grid>
       </Border>
 
       <conv:ComposerView x:Name="Composer" DataContext="{Binding Composer}" />
@@ -315,7 +350,6 @@
           </StackPanel>
         </ui:PlainButton></Border>
       </WrapPanel>
-      <TextBlock Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" Text="{l:NcwText EmptySessionHint}" />
     </StackPanel>
 
     <!-- 灯箱:点缩略图放大。盖住整个对话区,点空白处 / 点关闭 / Esc 关掉;打开时 WebView 小组件让出空域(code-behind) -->

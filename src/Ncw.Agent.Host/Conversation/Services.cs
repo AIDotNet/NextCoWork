@@ -160,8 +160,11 @@ public sealed class AgentServices
     /// <summary>Skill 市场目录的 HTTP 抓取。默认:真实的 <c>HttpSkillMarketClient</c>(测试注入假的)。</summary>
     public Ncw.Agent.Skills.Install.ISkillMarketClient? SkillMarket { get; init; }
 
-    /// <summary>随应用发布的内置 Skill 目录(<c>resources/skills</c>);null = 没有,不安装内置 Skill。</summary>
+    /// <summary>外部内置 Skill 目录覆盖;null 时若 <see cref="InstallEmbeddedBundledSkills"/> 为 true 则安装内嵌的内置 Skill(<c>resources/skills</c>)。</summary>
     public string? BundledSkillsRoot { get; init; }
+
+    /// <summary>未指定 <see cref="BundledSkillsRoot"/> 时,启动时自动安装编译进 <c>Ncw.Agent.Skills</c> 的内置 Skill(含 <c>repo-init</c> / <c>skills-creator</c> / <c>plugin-builder</c>)。</summary>
+    public bool InstallEmbeddedBundledSkills { get; init; } = true;
 
     /// <summary>prompt 型 Hook 的判定器(辅助模型调用)。默认:没有(prompt 型 Hook 跳过 = 放行)。</summary>
     public Ncw.Agent.Hooks.IHookEvaluator? HookEvaluator { get; init; }

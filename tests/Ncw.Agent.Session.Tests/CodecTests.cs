@@ -133,12 +133,25 @@ public sealed class CodecTests
     }
 
     [Fact]
+    public void A_user_input_origin_lives_in_meta_and_survives_a_roundtrip()
+    {
+        var message = new Message(new MessageId("u"), Role.User, [new TextPart("x")], DateTimeOffset.UnixEpoch, InputOrigin: InputOrigins.Gateway);
+
+        var record = MessageCodec.ToRecord(message);
+        var back = MessageCodec.FromRecord(record);
+
+        Assert.Equal("""{"input":{"origin":"gateway"}}""", record.MetaJson);
+        Assert.Equal(InputOrigins.Gateway, back.InputOrigin);
+    }
+
+    [Fact]
     public void A_2x_message_has_no_meta_and_therefore_an_unknown_source()
     {
         var back = MessageCodec.FromRecord(Legacy("assistant", """[{"type":"text","text":"old"}]"""));
 
         Assert.Null(back.Source);
         Assert.Null(back.Stop);
+        Assert.Null(back.InputOrigin);
         Assert.Null(MessageCodec.ToRecord(new Message(new MessageId("u"), Role.User, [new TextPart("x")], DateTimeOffset.UnixEpoch)).MetaJson);
     }
 

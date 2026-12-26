@@ -125,6 +125,24 @@ public sealed class ServicesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Project_settings_topic_is_authoritative_full_state_and_republishes_on_update()
+    {
+        Assert.Contains(Capabilities.SettingsProjects, _owner.Welcome.Features);
+        var topic = await Watch<ProjectSettingsTopicState>.OpenAsync(_owner, SettingsMethods.ProjectsTopic);
+        await topic.WaitAsync(() => topic.HasSnapshot, "project settings snapshot");
+        Assert.Contains(topic.Snapshot.Projects, p => p.WorkspaceId == _project.WorkspaceId && !p.MaxContext);
+        var firstRev = topic.Snapshot.Rev;
+
+        var updated = await _owner.CallAsync(SettingsMethods.ProjectUpdate, new ProjectSettingsPatchDto(_project.WorkspaceId, MaxContext: true));
+
+        await topic.WaitAsync(() => topic.Decoded<ProjectSettingsTopicState>(SettingsEvents.ProjectsChanged)
+            .Any(s => s.Rev > firstRev && s.Projects.Any(p => p.WorkspaceId == updated.WorkspaceId && p.MaxContext)), "settings.projects.changed");
+        var broadcast = topic.Decoded<ProjectSettingsTopicState>(SettingsEvents.ProjectsChanged)[^1];
+        Assert.Contains(broadcast.Projects, p => p.WorkspaceId == _project.WorkspaceId && p.MaxContext);
+        Assert.True(broadcast.Rev > firstRev);
+    }
+
+    [Fact]
     public async Task A_session_created_without_a_model_takes_the_project_default_then_the_device_default()
     {
         // 都没配:留空(控制端在候选里兜底)
@@ -328,11 +346,14 @@ public sealed class ServicesTests : IAsyncLifetime
         Assert.Single((await viewer.CallAsync(SchedulesMethods.ListTasks, new ScheduleListParams())).Tasks);
         Assert.NotNull(await viewer.CallAsync(UsageMethods.GetSummary, new UsageWindowDto(null, 1)));
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => viewer.CallAsync(SettingsMethods.Get, Unit.Value))).Code);
+        Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => viewer.CallAsync(SettingsMethods.ProjectGet, new ProjectSettingsRefParams(_project.WorkspaceId)))).Code);
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => Watch<DeviceSettingsState>.OpenAsync(viewer, SettingsMethods.Topic))).Code);
+        Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => Watch<ProjectSettingsTopicState>.OpenAsync(viewer, SettingsMethods.ProjectsTopic))).Code);
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => viewer.CallAsync(SchedulesMethods.RunNow, new ScheduleRefParams(task.Id)))).Code);
 
         // member:能读设置,不能改设置,不能动定时任务(无人值守的 full 档位只有 owner 能交出去)
         Assert.NotNull(await member.CallAsync(SettingsMethods.Get, Unit.Value));
+        _ = await Watch<ProjectSettingsTopicState>.OpenAsync(member, SettingsMethods.ProjectsTopic);
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => member.CallAsync(SettingsMethods.Update, new SettingsUpdateParams(new DeviceSettingsPatchDto(PromptSuggestions: false))))).Code);
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => member.CallAsync(SettingsMethods.ProjectUpdate, new ProjectSettingsPatchDto(_project.WorkspaceId, WebSearch: false)))).Code);
         Assert.Equal(ErrorCodes.Forbidden, (await Failure(() => member.CallAsync(SchedulesMethods.Create, DailyAt("12:00")))).Code);

@@ -122,6 +122,10 @@ public interface IConversationCommands
     Task<SendResult> ExecutePlanAsync(SessionRef session, PlanApprovalInteractionDto approval, string text, SendOptionsDto options, CancellationToken ct = default) =>
         Task.FromResult(new SendResult(SendOutcome.Unavailable));
 
+    /// <summary>向设备拉取更早的一页历史消息(<c>sessions.getPage</c>)并拼进 Store;没有覆盖它的实现(单测里的假实现)返回 false。</summary>
+    Task<bool> LoadEarlierAsync(SessionRef session, string beforeMessageId, int limit = 50, CancellationToken ct = default) =>
+        Task.FromResult(false);
+
     /// <summary>
     /// 立刻压缩会话的上下文(<c>/compact [说明]</c>,<c>context.compact</c>)。<paramref name="instructions"/> 接在摘要提示词的 <c>Additional focus:</c> 后面;
     /// <paramref name="options"/> 是当前的发送档位(会话还没记模型时设备用它选压缩模型)。没有覆盖它的实现(单测里的假实现)返回 <see cref="CompactOutcome.Unavailable"/>。
@@ -339,6 +343,26 @@ public sealed class ConversationActions(DeviceRegistry devices, InteractionLedge
         try
         {
             await link.WatchSessionAsync(session.SessionId, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (ProtocolException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>往上翻页:拉取 <paramref name="beforeMessageId"/> 之前的历史消息并拼到当前会话镜像的前面。</summary>
+    public async Task<bool> LoadEarlierAsync(SessionRef session, string beforeMessageId, int limit = 50, CancellationToken ct = default)
+    {
+        if (Link(session.DeviceId) is not { } link)
+        {
+            return false;
+        }
+
+        try
+        {
+            var page = await link.CallAsync(ConversationMethods.SessionsGetPage, new SessionsGetPageParams(session.SessionId, limit, beforeMessageId), ct).ConfigureAwait(false);
+            link.UpdateConversations(c => ConversationReducer.PrependPage(c, session.DeviceId, session.SessionId, beforeMessageId, page, link.KnownRev()));
             return true;
         }
         catch (ProtocolException)

@@ -21,10 +21,10 @@
     <StackPanel Spacing="8" IsVisible="{Binding ShowsContent}" ui:NcwMotion.ShowMotion="Fade">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
         <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:NcwText HooksRunNote}" />
-        <ui:NcwButton Grid.Column="1" Variant="Secondary" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
+        <ui:NcwButton Grid.Column="1" Variant="Secondary" Size="Small" Command="{Binding NewCommand}" IsEnabled="{Binding CanWrite}"
                       arc:Tooltip.Tip="{Binding WriteGate, Converter={x:Static cv:GateTextConverter.Instance}}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <lucide:LucideIcon Kind="Plus" Size="14" VerticalAlignment="Center" />
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <lucide:LucideIcon Kind="Plus" Size="13" VerticalAlignment="Center" />
             <TextBlock Text="{l:NcwText HooksNew}" />
           </StackPanel>
         </ui:NcwButton>
@@ -37,8 +37,8 @@
             <TextBlock FontWeight="SemiBold" Text="{Binding PendingDelete.Subject, Converter={x:Static cv:TextFormatConverter.Instance}, ConverterParameter=HooksDeleteTitle}" />
             <TextBlock Classes="hint" Text="{l:NcwText HooksDeleteHint}" />
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Command="{Binding ConfirmDeleteCommand}" Content="{l:NcwText DeleteLabel}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding CancelDeleteCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Danger" Size="Small" Command="{Binding ConfirmDeleteCommand}" Content="{l:NcwText DeleteLabel}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelDeleteCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>
@@ -74,7 +74,7 @@
                   <TextBlock FontWeight="SemiBold" Text="{l:NcwText HooksEnvTitle}" />
                   <TextBlock Classes="hint" Text="{l:NcwText HooksEnvHint}" />
                 </StackPanel>
-                <ui:NcwButton Grid.Column="1" Variant="Ghost" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).AddEnvCommand}" Content="{l:NcwText HooksEnvAdd}" />
+                <ui:NcwButton Grid.Column="1" Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).AddEnvCommand}" Content="{l:NcwText HooksEnvAdd}" />
               </Grid>
               <ItemsControl ItemsSource="{Binding Env}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -123,10 +123,10 @@
             </Border>
 
             <WrapPanel Orientation="Horizontal">
-              <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
-              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).TestCommand}" IsEnabled="{Binding CanSave}"
+              <ui:NcwButton Margin="0,0,8,0" Variant="Primary" Size="Small" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" IsLoading="{Binding IsSaving}" Content="{l:NcwText Save}" />
+              <ui:NcwButton Margin="0,0,8,0" Variant="Secondary" Size="Small" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).TestCommand}" IsEnabled="{Binding CanSave}"
                             IsLoading="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).IsTesting}" Content="{l:NcwText HooksTest}" />
-              <ui:NcwButton Variant="Ghost" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
+              <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding $parent[UserControl].((vm:HooksViewModel)DataContext).CloseEditorCommand}" Content="{l:NcwText Cancel}" />
             </WrapPanel>
           </StackPanel>
         </Border>

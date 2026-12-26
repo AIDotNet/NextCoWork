@@ -90,6 +90,9 @@ public sealed partial class ScheduleTaskRowViewModel(SchedulesViewModel owner, S
     /// <summary>下一次触发(本地时间);停用或已过期为 null。</summary>
     public DateTimeOffset? NextRunAt => Dto.Enabled && Dto.NextRunAt is { } at ? DateTimeOffset.FromUnixTimeMilliseconds(at).ToLocalTime() : null;
 
+    /// <summary>这张任务卡片的运行记录是否正在展开(纯 UI 选态,随 <see cref="SchedulesViewModel.SelectedTask"/> 同步)。</summary>
+    [ObservableProperty] public partial bool IsRunsOpen { get; internal set; }
+
     [RelayCommand]
     private Task ToggleAsync() => owner.SetEnabledAsync(this, !Dto.Enabled);
 
@@ -266,6 +269,17 @@ public sealed partial class SchedulesViewModel : ManagementPageViewModel
 
     [ObservableProperty] public partial ScheduleTaskRowViewModel? SelectedTask { get; private set; }
 
+    partial void OnSelectedTaskChanged(ScheduleTaskRowViewModel? value) => SyncRunsOpen();
+
+    private void SyncRunsOpen()
+    {
+        var id = SelectedTask?.Id;
+        foreach (var task in Tasks)
+        {
+            task.IsRunsOpen = id is not null && task.Id == id;
+        }
+    }
+
     [ObservableProperty] public partial ScheduleRunRowViewModel? SelectedRun { get; private set; }
 
     [ObservableProperty] public partial ScheduledRunDto? RunDetail { get; private set; }
@@ -369,6 +383,8 @@ public sealed partial class SchedulesViewModel : ManagementPageViewModel
             SelectedTask = Tasks.FirstOrDefault(t => t.Id == selected.Id);
             RebuildRuns();
         }
+
+        SyncRunsOpen();
 
         OnPropertyChanged(nameof(HasTasks));
         OnPropertyChanged(nameof(ShowsEmpty));
@@ -554,6 +570,12 @@ public sealed partial class SchedulesViewModel : ManagementPageViewModel
 
     internal async Task SelectTaskAsync(ScheduleTaskRowViewModel row)
     {
+        if (SelectedTask?.Id == row.Id)
+        {
+            CloseRuns();
+            return;
+        }
+
         SelectedTask = row;
         SelectedRun = null;
         RunDetail = null;

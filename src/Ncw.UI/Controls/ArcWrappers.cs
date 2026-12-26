@@ -112,6 +112,15 @@ public class PlainButton : Button
     protected override Type StyleKeyOverride => typeof(PlainButton);
 }
 
+/// <summary>
+/// 无边框单行输入(模型弹层顶部的搜索栏,参考 Octopus <c>engineSearchInput</c>)。沿用 Avalonia TextBox 的行为,
+/// 无边框模板由使用处的样式提供(样式键是 TextBox,所以选择器要写成 <c>TextBox.类名</c>)。
+/// </summary>
+public class NcwBareTextBox : TextBox
+{
+    protected override Type StyleKeyOverride => typeof(TextBox);
+}
+
 /// <summary>Arc 窗口(自定义标题栏)。</summary>
 public class NcwWindow : TKCode.Arc.ArcWindow
 {

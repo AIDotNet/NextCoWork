@@ -62,6 +62,12 @@ public sealed record RunView(
     /// <summary>上游正在重试(<c>provider_retry</c>);下一个流式增量或消息结束就清掉。</summary>
     public ProviderRetryEventDto? Retry { get; init; }
 
+    /// <summary>
+    /// 这个 Run 里发起过的交互(Run 事件流里的 <c>interaction_request</c> / <c>interaction_resolved</c> 折出来,id → 记录)。
+    /// 转录据此在发起它的那个工具调用后面留一行「已处理」摘要(docs/design/03 §13.12);挂起中的卡片仍只看 <see cref="DeviceInteractions"/>。
+    /// </summary>
+    public ImmutableDictionary<string, RunInteraction> Interactions { get; init; } = ImmutableDictionary<string, RunInteraction>.Empty;
+
     public static RunView New(RunRef run, string sessionId, long startedAtRev) => new(
         run, sessionId, RunPhase.Unknown, 0, startedAtRev, false, null,
         ImmutableDictionary<string, string>.Empty, ImmutableDictionary<string, ToolCallView>.Empty);
@@ -82,6 +88,13 @@ public sealed record SessionView(
     /// </summary>
     public TodoView? Todo { get; init; }
 }
+
+/// <summary>
+/// Run 里的一次交互:请求本身、它挂在哪个工具调用上(<see cref="AnchorCallId"/>;请求带调用 id 的用它,提问 / 计划批准取请求那一刻这个 Run 里唯一一个
+/// 正在跑的 <c>AskUserQuestion</c> / <c>ExitPlanMode</c> 调用,认不出就是 null,不画摘要),以及结局(<see cref="Resolution"/> 为 null = 还没处理完)。
+/// 单调:结局一旦记下,重放的请求 / 旧快照不能把它抹掉(规则 6)。
+/// </summary>
+public sealed record RunInteraction(InteractionDto Request, string? AnchorCallId, ResolutionDto? Resolution = null, InteractionResponseDto? Response = null);
 
 /// <summary>一台设备上挂起的交互(<c>interactions</c> 主题的镜像:全量,收到更新的就整体替换)。</summary>
 public sealed record DeviceInteractions(long Revision, ImmutableArray<InteractionDto> Pending)

@@ -152,8 +152,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>当前导航项有列表栏(子分区,或模型与供应商的供应商列表)。</summary>
     public bool ShowsList => SettingsNav.HasList(Page);
 
-    /// <summary>列表栏是子分区列表。</summary>
-    public bool ShowsSubSections => SubSections.Count > 1;
+    /// <summary>列表栏是子分区列表(超过 2 个子分区时使用第三栏)。</summary>
+    public bool ShowsSubSections => ShowsList && SubSections.Count > 1;
+
+    /// <summary>页内顶部分段子分区切换(如「数据」只有 用量 / 存储 两项,不再独占 240px 空柱)。</summary>
+    public bool ShowsInlineSubSections => !ShowsList && SubSections.Count > 1;
 
     /// <summary>列表栏是供应商列表(模型与供应商)。</summary>
     public bool ShowsProviderList => Page == SettingsPage.Models;
@@ -181,6 +184,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(Page));
         OnPropertyChanged(nameof(ShowsList));
         OnPropertyChanged(nameof(ShowsSubSections));
+        OnPropertyChanged(nameof(ShowsInlineSubSections));
         OnPropertyChanged(nameof(ShowsProviderList));
         OnPropertyChanged(nameof(IsAboutSection));
         OnPropertyChanged(nameof(IsAppearanceSection));

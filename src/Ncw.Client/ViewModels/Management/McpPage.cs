@@ -76,6 +76,9 @@ public sealed partial class McpServerRowViewModel(McpViewModel owner, McpServerS
 
     public bool PrimaryIsBrowse => Connection == McpConnection.Connected;
 
+    /// <summary>这台服务器的「资源与提示」是否正在卡片内展开(随 <see cref="McpViewModel.Selected"/> 同步)。</summary>
+    [ObservableProperty] public partial bool IsBrowsing { get; internal set; }
+
     [RelayCommand]
     private Task ToggleAsync() => owner.SetEnabledAsync(this, !IsEnabled);
 
@@ -373,8 +376,23 @@ public sealed partial class McpViewModel : ManagementPageViewModel
             }
         }
 
+        if (Selected is { } selected)
+        {
+            Selected = Servers.FirstOrDefault(r => r.Id == selected.Id);
+        }
+
+        SyncBrowsing();
         OnPropertyChanged(nameof(HasServers));
         OnPropertyChanged(nameof(ShowsEmpty));
+    }
+
+    private void SyncBrowsing()
+    {
+        var id = Selected?.Id;
+        foreach (var server in Servers)
+        {
+            server.IsBrowsing = id is not null && server.Id == id;
+        }
     }
 
     // ───────────────────────── 服务器操作 ─────────────────────────
@@ -599,7 +617,14 @@ public sealed partial class McpViewModel : ManagementPageViewModel
             return;
         }
 
+        if (Selected?.Id == row.Id && BrowseFailure is null)
+        {
+            CloseBrowse();
+            return;
+        }
+
         Selected = row;
+        SyncBrowsing();
         BrowseFailure = null;
         Resources.Clear();
         Prompts.Clear();
@@ -644,5 +669,9 @@ public sealed partial class McpViewModel : ManagementPageViewModel
     }
 
     [RelayCommand]
-    private void CloseBrowse() => Selected = null;
+    private void CloseBrowse()
+    {
+        Selected = null;
+        SyncBrowsing();
+    }
 }

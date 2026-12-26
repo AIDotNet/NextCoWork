@@ -17,14 +17,55 @@ public static class ConversationReducer
     public static ConversationState ApplySession(ConversationState state, string deviceId, SessionTopicState snapshot, long knownRev = 0)
     {
         var key = new SessionRef(deviceId, snapshot.Page.Session.Id);
-        var next = OrchestrationReducer.WithTodo(new SessionView(key, snapshot.Page.Session, [.. snapshot.Page.Messages], snapshot.Page.HasMore, snapshot.Queue, snapshot.ActiveRunId));
+        ImmutableArray<MessageDto> messages = [.. snapshot.Page.Messages];
+        var hasMore = snapshot.Page.HasMore;
+        // 断线重连 / 重新订阅拿到最新一页时,如果客户端此前已经往上翻出过更早的历史且仍与新快照衔接,保留已翻出的前缀,别把用户刚翻出来的记录折回 50 条
+        if (state.Sessions.TryGetValue(key, out var existing) && messages.Length > 0 && existing.Messages.Length > 0)
+        {
+            var firstId = messages[0].Id;
+            var overlap = -1;
+            for (var i = 0; i < existing.Messages.Length; i++)
+            {
+                if (existing.Messages[i].Id == firstId)
+                {
+                    overlap = i;
+                    break;
+                }
+            }
+
+            if (overlap > 0)
+            {
+                var incoming = messages.Select(static m => m.Id).ToHashSet(StringComparer.Ordinal);
+                var prefix = existing.Messages.Take(overlap).Where(m => !incoming.Contains(m.Id));
+                messages = [.. prefix, .. messages];
+                hasMore = existing.HasMore;
+            }
+        }
+
+        var next = OrchestrationReducer.WithTodo(new SessionView(key, snapshot.Page.Session, messages, hasMore, snapshot.Queue, snapshot.ActiveRunId));
         // 快照是权威的,但队列只收更新的那份(队列版本全局单调)。
-        if (state.Sessions.TryGetValue(key, out var existing) && existing.Queue.Rev > next.Queue.Rev)
+        if (existing is not null && existing.Queue.Rev > next.Queue.Rev)
         {
             next = next with { Queue = existing.Queue };
         }
 
         return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, key.SessionId, knownRev);
+    }
+
+    /// <summary>往上翻页拿到更早的一页历史(<c>sessions.getPage</c>):只在队首锚点仍一致时拼接,避免等待期间历史被重置后错拼。</summary>
+    public static ConversationState PrependPage(ConversationState state, string deviceId, string sessionId, string anchorMessageId, SessionPageDto page, long knownRev = 0)
+    {
+        var key = new SessionRef(deviceId, sessionId);
+        if (!state.Sessions.TryGetValue(key, out var view) || view.Messages.IsEmpty || view.Messages[0].Id != anchorMessageId)
+        {
+            return state;
+        }
+
+        var known = view.Messages.Select(static m => m.Id).ToHashSet(StringComparer.Ordinal);
+        var earlier = page.Messages.Where(m => !known.Contains(m.Id)).ToList();
+        var merged = earlier.Count == 0 ? view.Messages : [.. earlier, .. view.Messages];
+        var next = OrchestrationReducer.WithTodo(view with { Messages = merged, HasMore = page.HasMore });
+        return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, sessionId, knownRev);
     }
 
     public static ConversationState ApplySessionUpdated(ConversationState state, string deviceId, SessionDto meta) =>
@@ -154,6 +195,7 @@ public static class ConversationReducer
             Retry = stale ? existing!.Retry : rebuilt.Retry,
             Context = stale ? existing!.Context ?? rebuilt.Context : rebuilt.Context,
             CompactPhase = stale ? existing!.CompactPhase ?? rebuilt.CompactPhase : rebuilt.CompactPhase,
+            Interactions = existing is null ? rebuilt.Interactions : MergeInteractions(existing.Interactions, rebuilt.Interactions),
         };
         return next with { Runs = next.Runs.SetItem(run, merged) };
     }
@@ -252,6 +294,18 @@ public static class ConversationReducer
                     : view);
             }
 
+            case InteractionRequestEventDto e:
+                // 重放的请求不覆盖已有记录(可能已经带着结局)
+                return (state, view.Interactions.ContainsKey(e.Interaction.Id)
+                    ? view
+                    : view with { Interactions = view.Interactions.SetItem(e.Interaction.Id, new RunInteraction(e.Interaction, AnchorOf(view, e.Interaction))) });
+
+            case InteractionResolvedEventDto e:
+                // 没见过请求的结局没法画摘要(不知道问的是什么),丢掉;已经有结局的不再改(单调)
+                return (state, view.Interactions.TryGetValue(e.Resolution.Id, out var asked) && asked.Resolution is null
+                    ? view with { Interactions = view.Interactions.SetItem(e.Resolution.Id, asked with { Resolution = e.Resolution, Response = e.Response }) }
+                    : view);
+
             case RunEndEventDto e:
                 return (state, view with { Phase = EndPhase(view, e.Status), PhaseGuessed = false, Error = e.Error ?? view.Error, Tools = WithoutQueue(view.Tools) });
 
@@ -261,6 +315,47 @@ public static class ConversationReducer
             default:
                 return (state, view);
         }
+    }
+
+    /// <summary>发起提问 / 计划批准的工具(它们的请求不带调用 id,按工具名认)。</summary>
+    public const string AskUserToolName = "AskUserQuestion";
+
+    public const string ExitPlanToolName = "ExitPlanMode";
+
+    /// <summary>交互挂在哪个工具调用上:请求自己带调用 id 的直接用;提问 / 计划批准取这个 Run 里唯一一个正在跑、还没被别的交互认领的同名调用(不唯一就不猜)。</summary>
+    private static string? AnchorOf(RunView view, InteractionDto interaction)
+    {
+        var tool = interaction switch
+        {
+            ToolPermissionInteractionDto p => (Call: p.CallId, Name: null),
+            WorkflowApprovalInteractionDto w => (Call: w.CallId, Name: null),
+            AskUserInteractionDto => (Call: null, Name: AskUserToolName),
+            PlanApprovalInteractionDto => (Call: null, Name: ExitPlanToolName),
+            _ => (Call: (string?)null, Name: (string?)null),
+        };
+        if (tool.Call is not null || tool.Name is null)
+        {
+            return tool.Call;
+        }
+
+        var claimed = view.Interactions.Values.Select(static i => i.AnchorCallId).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var candidates = view.Tools.Values.Where(t => t.Status == ToolCallStatus.Running && t.Name == tool.Name && !claimed.Contains(t.CallId)).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0].CallId : null;
+    }
+
+    /// <summary>快照和镜像里的交互合并:都有时取带结局的那份(结局单调,规则 6)。</summary>
+    private static ImmutableDictionary<string, RunInteraction> MergeInteractions(ImmutableDictionary<string, RunInteraction> existing, ImmutableDictionary<string, RunInteraction> rebuilt)
+    {
+        var merged = rebuilt;
+        foreach (var (id, known) in existing)
+        {
+            if (!merged.TryGetValue(id, out var other) || (other.Resolution is null && known.Resolution is not null))
+            {
+                merged = merged.SetItem(id, known);
+            }
+        }
+
+        return merged;
     }
 
     /// <summary>Run 结束了:排着队的派发随父 Run 一起被取消(不会再开始),排位不再有意义。</summary>

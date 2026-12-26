@@ -16,9 +16,10 @@
   -->
   <Border Background="{arc:ArcDesignTokenResource Background}">
     <Grid RowDefinitions="Auto,Auto,*,Auto">
-      <!-- 头:文件名 + 目录 + 工具 -->
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,8,12,4" MinHeight="36">
-        <ScrollViewer VerticalAlignment="Center" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+      <!-- 头:文件图标 + 面包屑 + 工具 -->
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="16,6,12,6" MinHeight="34">
+        <ui:NcwFileIcon Grid.Column="0" Path="{Binding Path}" Width="16" Height="16" VerticalAlignment="Center" />
+        <ScrollViewer Grid.Column="1" VerticalAlignment="Center" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
           <ItemsControl ItemsSource="{Binding Breadcrumbs}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
@@ -37,7 +38,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </ScrollViewer>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
           <Border Classes="chip" IsVisible="{Binding Line, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Classes="hint" Text="{Binding Line, Converter={x:Static cv:LineNumberTextConverter.Instance}}" />
           </Border>
@@ -52,17 +53,17 @@
             <lucide:LucideIcon Kind="AtSign" Size="14" />
           </ui:NcwButton>
           <!-- Markdown:渲染 / 源码 -->
-          <ui:NcwButton Variant="Ghost" Command="{Binding ToggleRenderedCommand}" IsVisible="{Binding IsMarkdown}" IsEnabled="{Binding !IsEditing}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <lucide:LucideIcon Kind="Eye" Size="14" IsVisible="{Binding !ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" />
-              <lucide:LucideIcon Kind="Code" Size="14" IsVisible="{Binding ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding ToggleRenderedCommand}" IsVisible="{Binding IsMarkdown}" IsEnabled="{Binding !IsEditing}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <lucide:LucideIcon Kind="Eye" Size="13" IsVisible="{Binding !ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" />
+              <lucide:LucideIcon Kind="Code" Size="13" IsVisible="{Binding ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" />
               <TextBlock IsVisible="{Binding !ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Text="{l:NcwText FileViewRendered}" />
               <TextBlock IsVisible="{Binding ShowRendered}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Text="{l:NcwText FileViewSource}" />
             </StackPanel>
           </ui:NcwButton>
-          <ui:NcwButton Variant="Ghost" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}" IsEnabled="{Binding CanEdit}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText FileEdit}" />
-          <ui:NcwButton Variant="Ghost" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText Cancel}" />
-          <ui:NcwButton Variant="Primary" Command="{Binding SaveCommand}" IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" IsEnabled="{Binding CanSave}" Content="{l:NcwText Save}" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}" IsEnabled="{Binding CanEdit}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText FileEdit}" />
+          <ui:NcwButton Variant="Ghost" Size="Small" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" Content="{l:NcwText Cancel}" />
+          <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding SaveCommand}" IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" ui:NcwMotion.ShowTier="Fast" IsEnabled="{Binding CanSave}" Content="{l:NcwText Save}" />
           <ui:NcwDropdownMenu x:Name="MoreMenu">
             <ui:NcwDropdownMenu.Trigger>
               <ui:NcwButton Classes="icon" Variant="Ghost" AutomationProperties.Name="{l:NcwText More}" arc:Tooltip.Tip="{l:NcwText More}">
@@ -79,8 +80,8 @@
           <StackPanel Spacing="6">
             <TextBlock TextWrapping="Wrap" FontSize="{arc:ArcDesignTokenResource TypeSM}" Text="{l:NcwText FileConflict}" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <ui:NcwButton Variant="Secondary" Command="{Binding ReloadCommand}" Content="{l:NcwText FileReload}" />
-              <ui:NcwButton Variant="Secondary" Command="{Binding KeepMineCommand}" Content="{l:NcwText FileKeepMine}" />
+              <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding ReloadCommand}" Content="{l:NcwText FileReload}" />
+              <ui:NcwButton Variant="Secondary" Size="Small" Command="{Binding KeepMineCommand}" Content="{l:NcwText FileKeepMine}" />
             </StackPanel>
           </StackPanel>
         </Border>
@@ -94,20 +95,23 @@
           <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" Foreground="{arc:ArcDesignTokenResource TextMuted}" />
           <TextBlock Classes="hint" Text="{l:NcwText FileLoading}" />
         </StackPanel>
-        <!-- 文本:源码用无外框的代码块(铺满,横向滚动条吸附在可视底边);Markdown 渲染和编辑多一层 1100 宽的版心 -->
-        <ScrollViewer IsVisible="{Binding IsText}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="0,0,0,16" Spacing="8">
-            <ui:NcwCodeBlock Code="{Binding DisplayText}" Language="{Binding Language}" ShowLineNumbers="True" CopyLabel="{l:NcwText CodeCopy}"
-                             IsChromeless="True" StickyScrollBar="True" IsVisible="{Binding ShowsSource}" ui:NcwMotion.ShowMotion="Fade" />
-            <StackPanel Margin="16,0" Spacing="8" MaxWidth="1100" HorizontalAlignment="Stretch" IsVisible="{Binding !ShowsSource}" ui:NcwMotion.ShowMotion="Fade">
-              <ui:NcwMarkdown Text="{Binding DisplayText}" IsVisible="{Binding ShowsRendered}" />
-              <ui:NcwTextArea x:Name="EditBox" Text="{Binding EditText, Mode=TwoWay}" FrameMinHeight="360" IsResizable="False"
-                              FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" FontSize="{arc:ArcDesignTokenResource TypeSM}"
-                              IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" />
+        <!-- 文本:源码和编辑铺满工作区;Markdown 渲染保留舒适阅读版心 -->
+        <Grid IsVisible="{Binding IsText}" ui:NcwMotion.ShowMotion="Fade">
+          <ScrollViewer IsVisible="{Binding !IsEditing}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,0,16" Spacing="8">
+              <ui:NcwCodeBlock Code="{Binding DisplayText}" Language="{Binding Language}" ShowLineNumbers="True" CopyLabel="{l:NcwText CodeCopy}"
+                               IsChromeless="True" StickyScrollBar="True" IsVisible="{Binding ShowsSource}" ui:NcwMotion.ShowMotion="Fade" />
+              <StackPanel Margin="24,12,24,16" Spacing="8" MaxWidth="920" HorizontalAlignment="Stretch" IsVisible="{Binding ShowsRendered}" ui:NcwMotion.ShowMotion="Fade">
+                <ui:NcwMarkdown Text="{Binding DisplayText}" />
+              </StackPanel>
+              <ui:NcwButton HorizontalAlignment="Center" Variant="Secondary" Size="Small" Command="{Binding LoadMoreCommand}" IsVisible="{Binding CanLoadMore}" Content="{l:NcwText FileShowMore}" />
             </StackPanel>
-            <ui:NcwButton HorizontalAlignment="Center" Variant="Secondary" Command="{Binding LoadMoreCommand}" IsVisible="{Binding CanLoadMore}" Content="{l:NcwText FileShowMore}" />
-          </StackPanel>
-        </ScrollViewer>
+          </ScrollViewer>
+          <ui:NcwTextArea x:Name="EditBox" Margin="12" Text="{Binding EditText, Mode=TwoWay}" IsResizable="False"
+                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          FontFamily="{arc:ArcDesignTokenResource MonoFontFamily}" FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                          IsVisible="{Binding IsEditing}" ui:NcwMotion.ShowMotion="Fade" />
+        </Grid>
         <!-- 图片 -->
         <ScrollViewer IsVisible="{Binding IsImage}" ui:NcwMotion.ShowMotion="Fade" HorizontalScrollBarVisibility="Auto">
           <Image Margin="16,0,16,16" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top"

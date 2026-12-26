@@ -71,6 +71,21 @@ public partial class ConversationView : UserControl
         };
     }
 
+    /// <summary>
+    /// 待处理条上写的「这里还有 N 项」(docs/design/03 §14.1):这个会话里等着处理的卡片已经全在视野里时是 0——卡片自己就在眼前,不再重复提示;
+    /// 有任何一张在视野之外时是全部数量(「下一项」照常在它们之间循环)。纯 UI 状态,由滚动位置算出,不进视图模型。
+    /// </summary>
+    public static readonly StyledProperty<int> PendingHereShownProperty = AvaloniaProperty.Register<ConversationView, int>(nameof(PendingHereShown));
+
+    public int PendingHereShown
+    {
+        get => GetValue(PendingHereShownProperty);
+        private set => SetValue(PendingHereShownProperty, value);
+    }
+
+    /// <summary>一张卡片至少露出这么高才算「在视野里」(看得到标题那一行)。</summary>
+    private const double PendingPeek = 48;
+
     /// <summary>当前是否跟随最新(测试用)。</summary>
     public bool IsFollowing => _follow.IsFollowing;
 
@@ -196,6 +211,7 @@ public partial class ConversationView : UserControl
         }
 
         UpdateJumpButton();
+        UpdatePendingBar();
     }
 
     /// <summary>
@@ -204,6 +220,7 @@ public partial class ConversationView : UserControl
     /// </summary>
     private void OnScrollerLayoutUpdated(object? sender, EventArgs e)
     {
+        UpdatePendingBar();
         if (_scroller is not { } scroller || !_follow.ShouldPin(AtBottom(scroller)))
         {
             return;
@@ -237,6 +254,60 @@ public partial class ConversationView : UserControl
                 _scroller?.InvalidateArrange(); // 上一帧没追上:再来一轮
             }
         }, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// 状态托盘与待处理条的显隐(docs/design/03 §14.1、§14.2)。条只在两种情况出现:这个会话里有卡片在视野之外等着,或者别的会话还有待处理。
+    /// 幂等:每轮布局都会调,值没变就什么都不碰。条的出现 / 消失会让转录视口矮 / 高一行,但方向是自洽的——
+    /// 条消失后视口变高,卡片露得更多;条出现后视口变矮,卡片露得更少——不会来回跳。
+    /// </summary>
+    private void UpdatePendingBar()
+    {
+        var here = _vm?.PendingHere ?? 0;
+        var elsewhere = _vm?.PendingElsewhere ?? 0;
+        var shown = here > 0 && PendingCardsInView() >= here ? 0 : here;
+        if (PendingHereShown != shown)
+        {
+            PendingHereShown = shown;
+        }
+
+        var bar = shown > 0 || elsewhere > 0;
+        if (PendingRow.IsVisible != bar)
+        {
+            PendingRow.IsVisible = bar;
+        }
+
+        var tray = bar || _vm?.Todo is not null || _vm?.Goal is not null;
+        if (StatusTray.IsVisible != tray)
+        {
+            StatusTray.IsVisible = tray;
+        }
+    }
+
+    /// <summary>转录里现在露在视野内的交互卡片数(虚拟化列表:没有实体的行自然不在视野里)。</summary>
+    private int PendingCardsInView()
+    {
+        if (_scroller is not { } scroller || scroller.Bounds.Height <= 0)
+        {
+            return 0;
+        }
+
+        var count = 0;
+        foreach (var container in TranscriptHost.Inner.GetRealizedContainers())
+        {
+            if (container.DataContext is not InteractionRowViewModel || !container.IsVisible || container.TranslatePoint(default, scroller) is not { } top)
+            {
+                continue;
+            }
+
+            var peek = Math.Min(PendingPeek, container.Bounds.Height);
+            if (top.Y + container.Bounds.Height >= peek && top.Y <= scroller.Bounds.Height - peek)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private void UpdateJumpButton()
@@ -288,6 +359,7 @@ public partial class ConversationView : UserControl
         UpdateTicker();
         ScrollToLatest();
         ApplyEmptyLayout();
+        UpdatePendingBar();
     }
 
     /// <summary>
@@ -304,6 +376,7 @@ public partial class ConversationView : UserControl
         }
 
         _layoutEmpty = empty;
+        Composer.Classes.Set("emptySession", empty); // 行内的「Enter 发送…」提示只在空会话出现(03 §14.3)
         var glide = !empty && _vm?.Session is { } session && session == _emptySession && BottomArea.IsEffectivelyVisible;
         _emptySession = empty ? _vm?.Session : null;
         var before = glide ? BottomArea.TranslatePoint(default, Root)?.Y : null;
@@ -405,6 +478,11 @@ public partial class ConversationView : UserControl
         else if (e.PropertyName == nameof(ConversationViewModel.IsEmpty))
         {
             ApplyEmptyLayout();
+        }
+        else if (e.PropertyName is nameof(ConversationViewModel.PendingHere) or nameof(ConversationViewModel.PendingElsewhere)
+                 or nameof(ConversationViewModel.Todo) or nameof(ConversationViewModel.Goal))
+        {
+            UpdatePendingBar();
         }
         else if (e.PropertyName is nameof(ConversationViewModel.HasLightbox) or nameof(ConversationViewModel.HasPlanPreview))
         {
@@ -613,6 +691,14 @@ public partial class ConversationView : UserControl
         if (_vm?.Todo is { } todo)
         {
             todo.IsExpanded = !todo.IsExpanded;
+        }
+    }
+
+    private void OnToggleGoal(object? sender, RoutedEventArgs e)
+    {
+        if (_vm?.Goal is { } goal)
+        {
+            goal.IsExpanded = !goal.IsExpanded;
         }
     }
 

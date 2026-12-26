@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Ncw.UI.Controls;
 
 namespace Ncw.UI.Chrome;
 
@@ -25,5 +26,5 @@ public partial class CaptionButtons : UserControl
         }
     }
 
-    private void OnClose(object? sender, RoutedEventArgs e) => Host?.Close();
+    private void OnClose(object? sender, RoutedEventArgs e) => NcwUserCloseRequest.Raise(this);
 }

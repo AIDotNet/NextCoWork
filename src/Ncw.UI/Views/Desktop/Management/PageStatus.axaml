@@ -21,9 +21,9 @@
           <Binding Path="IsLoading" />
         </MultiBinding>
       </StackPanel.IsVisible>
-      <Border Height="44" CornerRadius="10" Background="{arc:ArcDesignTokenResource SurfaceMuted}" />
-      <Border Height="44" CornerRadius="10" Background="{arc:ArcDesignTokenResource SurfaceMuted}" Opacity="0.7" />
-      <Border Height="44" CornerRadius="10" Background="{arc:ArcDesignTokenResource SurfaceMuted}" Opacity="0.4" />
+      <Border Height="44" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" />
+      <Border Height="44" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" Opacity="0.7" />
+      <Border Height="44" CornerRadius="8" Background="{arc:ArcDesignTokenResource SurfaceMuted}" Opacity="0.4" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8" IsVisible="{Binding IsLoading}" ui:NcwMotion.ShowMotion="Fade">
       <lucide:LucideIcon Classes="spin" Kind="LoaderCircle" Size="14" VerticalAlignment="Center" />

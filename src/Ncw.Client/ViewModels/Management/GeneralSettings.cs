@@ -96,6 +96,12 @@ public sealed partial class GeneralSettingsViewModel : ManagementPageViewModel
     /// <summary>媒体生成模型:各有自己的供应商类型,不会跟随默认模型。</summary>
     public IReadOnlyList<ModelPickRow> MediaPicks => [.. Picks.Where(p => p.MediaKind is not null)];
 
+    /// <summary>图片生成模型(受「启用图像生成」开关控制)。</summary>
+    public ModelPickRow ImagePick => Picks.Single(p => p.Field == ModelPickField.Image);
+
+    /// <summary>视频与音频模型(无需额外总开关,配置可用模型后即可用)。</summary>
+    public IReadOnlyList<ModelPickRow> DirectMediaPicks => [.. Picks.Where(p => p.Field is ModelPickField.Video or ModelPickField.Audio)];
+
     /// <summary>展开「高级」(纯 UI 状态,不持久化)。</summary>
     [ObservableProperty] public partial bool ShowAdvanced { get; set; }
 
@@ -615,7 +621,7 @@ public sealed partial class GeneralSettingsViewModel : ManagementPageViewModel
 
 /// <summary>
 /// 设置 · 项目 · 项目设置(<c>settings.project.get / update</c>):默认权限档位、默认模型、会话模式、思考档位、联网搜索、最大上下文、压缩模型与思考。
-/// 项目设置不走主题(没有项目级镜像),读到的结果是这一页自己的状态;写入后以设备返回的完整设置为准。读取 member 起,写入 owner。
+/// 运行视图(输入框)读 <c>settings.projects</c> 主题镜像;这个编辑面仍以显式读写往返为准,写入后以设备返回的完整设置为准。读取 member 起,写入 owner。
 /// </summary>
 public sealed partial class ProjectSettingsViewModel : ManagementPageViewModel
 {

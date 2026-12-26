@@ -30,8 +30,7 @@
     <ItemsControl ItemsSource="{Binding Items}" Margin="0,8,0,0">
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="vm:PairedDeviceItem">
-          <Border Padding="12,10" Margin="0,0,0,6" CornerRadius="10"
-                  BorderThickness="1" BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}">
+          <Border Classes="card" Padding="12,10" Margin="0,0,0,6">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <lucide:LucideIcon Kind="Monitor" Size="18" VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource TextSecondary}" />
               <StackPanel Grid.Column="1" Margin="12,0" Spacing="2">
@@ -42,7 +41,7 @@
                   <TextBlock Classes="muted" Text="{Binding Connection, Converter={x:Static cv:DeviceConnectionTextConverter.Instance}}" />
                 </StackPanel>
               </StackPanel>
-              <ui:NcwButton Grid.Column="2" Variant="Ghost" VerticalAlignment="Center" Content="{l:NcwText RemoveDevice}"
+              <ui:NcwButton Grid.Column="2" Variant="Ghost" Size="Small" VerticalAlignment="Center" Content="{l:NcwText RemoveDevice}"
                             Command="{Binding $parent[ItemsControl].((vm:DevicesSettingsViewModel)DataContext).RemoveCommand}"
                             CommandParameter="{Binding DeviceId}" />
             </Grid>
@@ -52,29 +51,33 @@
     </ItemsControl>
 
     <!-- 添加设备 -->
-    <StackPanel IsVisible="{Binding CanAdd}" Spacing="10">
-      <TextBlock Classes="section" Text="{l:NcwText AddDeviceTitle}" />
-      <TextBlock Classes="muted" Text="{l:NcwText AddDeviceHint}" />
-      <Grid ColumnDefinitions="*,12,180" Margin="0,4,0,0">
-        <ui:NcwInput x:Name="AddressInput" Label="{l:NcwText DeviceAddressLabel}" Placeholder="192.168.1.23:7810"
-                     Text="{Binding Address}" />
-        <ui:NcwInput x:Name="CodeInput" Grid.Column="2" Label="{l:NcwText PairingCodeLabel}" Placeholder="123 456"
-                     Text="{Binding Code}" MaxLength="7" />
-      </Grid>
-      <StackPanel Orientation="Horizontal" Spacing="12">
-        <ui:NcwButton Variant="Primary" Command="{Binding PairCommand}" IsEnabled="{Binding !IsPairing}">
-          <Panel>
-            <TextBlock Text="{l:NcwText PairDevice}" IsVisible="{Binding !IsPairing}" />
-            <TextBlock Text="{l:NcwText PairingInProgress}" IsVisible="{Binding IsPairing}" />
-          </Panel>
-        </ui:NcwButton>
-        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
-                   Foreground="{arc:ArcDesignTokenResource Danger}"
-                   IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   Text="{Binding LastError, Converter={x:Static cv:PairOutcomeConverter.Instance}}" />
-        <TextBlock VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Success}"
-                   IsVisible="{Binding JustPaired}" Text="{l:NcwText PairSucceeded}" />
-      </StackPanel>
+    <StackPanel IsVisible="{Binding CanAdd}" Spacing="8">
+      <TextBlock Classes="sectionTitle" Text="{l:NcwText AddDeviceTitle}" />
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="hint" Text="{l:NcwText AddDeviceHint}" />
+          <Grid ColumnDefinitions="*,12,180">
+            <ui:NcwInput x:Name="AddressInput" Label="{l:NcwText DeviceAddressLabel}" Placeholder="192.168.1.23:7810"
+                         Text="{Binding Address}" />
+            <ui:NcwInput x:Name="CodeInput" Grid.Column="2" Label="{l:NcwText PairingCodeLabel}" Placeholder="123 456"
+                         Text="{Binding Code}" MaxLength="7" />
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <ui:NcwButton Variant="Primary" Size="Small" Command="{Binding PairCommand}" IsEnabled="{Binding !IsPairing}">
+              <Panel>
+                <TextBlock Text="{l:NcwText PairDevice}" IsVisible="{Binding !IsPairing}" />
+                <TextBlock Text="{l:NcwText PairingInProgress}" IsVisible="{Binding IsPairing}" />
+              </Panel>
+            </ui:NcwButton>
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                       Foreground="{arc:ArcDesignTokenResource Danger}"
+                       IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Text="{Binding LastError, Converter={x:Static cv:PairOutcomeConverter.Instance}}" />
+            <TextBlock VerticalAlignment="Center" Foreground="{arc:ArcDesignTokenResource Success}"
+                       IsVisible="{Binding JustPaired}" Text="{l:NcwText PairSucceeded}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </StackPanel>
 </UserControl>
