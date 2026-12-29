@@ -309,6 +309,16 @@ public sealed class SearchServiceTests
     }
 
     [Fact]
+    public async Task AimlApi_asks_the_gateway_to_wait_but_less_than_the_per_provider_timeout()
+    {
+        var http = new FakeHttp(r => Body(r.RequestUri!.Host, r));
+        await Service(new Config([On("aimlapi")]), http).RunAsync("q", 3, default);
+        using var body = JsonDocument.Parse(Assert.Single(http.Requests).Body);
+        var waitMs = body.RootElement.GetProperty("wait_ms").GetInt32();
+        Assert.InRange(waitMs, 1, (int)new SearchOptions().PerProviderTimeout.TotalMilliseconds - 1);
+    }
+
+    [Fact]
     public async Task AimlApi_key_never_leaves_for_another_host_even_when_the_toolbox_answers_with_a_redirect()
     {
         var http = new FakeHttp(r =>

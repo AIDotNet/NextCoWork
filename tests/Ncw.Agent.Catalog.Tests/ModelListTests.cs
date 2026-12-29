@@ -307,3 +307,4 @@ public class ModelListTests
         Assert.Equal([new FetchedModel("openai/gpt-4o-mini", null, "text"), new FetchedModel("gpt-y", null, "text")], models.ToArray());
     }
 }
+
