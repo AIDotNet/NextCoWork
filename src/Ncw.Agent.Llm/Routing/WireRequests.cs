@@ -67,6 +67,12 @@ public static class WireRequests
 
         message.Headers.TryAddWithoutValidation("user-agent", userAgent);
         message.Headers.TryAddWithoutValidation("accept", "text/event-stream");
+        if (target.Host.Equals("api.trustedrouter.com", StringComparison.OrdinalIgnoreCase))
+        {
+            // 固定的应用名,只发给 TrustedRouter,不带任何用户或设备标识。
+            message.Headers.TryAddWithoutValidation("x-title", "NextCoWork");
+        }
+
         foreach (var (key, value) in fixedHeaders)
         {
             if (!key.Equals("content-type", StringComparison.OrdinalIgnoreCase))

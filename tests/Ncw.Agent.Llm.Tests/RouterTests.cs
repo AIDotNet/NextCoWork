@@ -116,6 +116,23 @@ public sealed class RouterTests
     }
 
     [Fact]
+    public async Task Only_trustedrouter_requests_carry_the_app_title()
+    {
+        var h = new Harness();
+        h.Config.Add("trustedrouter", WireProtocol.OpenAiChat, 1, "deepseek/deepseek-v4-flash", alias: "t", baseUrl: "https://api.trustedrouter.com/v1")
+            .Add("other", WireProtocol.OpenAiChat, 1, "gpt-4o", alias: "o", baseUrl: "https://api.example.com/v1");
+        h.Store.Put("provider:trustedrouter", "sk-t").Put("provider:other", "sk-o");
+        h.Build();
+        h.Upstream.Enqueue(() => ChatText()).Enqueue(() => ChatText());
+
+        await h.RunAsync(Msg.Request("hi"), "t");
+        await h.RunAsync(Msg.Request("hi"), "o");
+
+        Assert.Equal("NextCoWork", h.Upstream.Requests[0].Header("x-title"));
+        Assert.Null(h.Upstream.Requests[1].Header("x-title"));
+    }
+
+    [Fact]
     public async Task A_compatible_provider_that_answers_json_instead_of_sse_is_accepted()
     {
         var h = new Harness();

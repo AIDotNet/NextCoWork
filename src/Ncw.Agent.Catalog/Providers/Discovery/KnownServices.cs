@@ -36,6 +36,7 @@ internal static class KnownServices
             ["DASHSCOPE_API_KEY", "QWEN_API_KEY", "ALIBABA_API_KEY"], ["alibaba", "dashscope", "qwen", "alibaba-cn"]),
         new("openrouter", "OpenRouter", ["openrouter.ai"], WireProtocol.OpenAiChat, "https://openrouter.ai/api/v1", ["OPENROUTER_API_KEY"], ["openrouter"]),
         new("aimlapi", "AI/ML API", ["api.aimlapi.com"], WireProtocol.OpenAiChat, "https://api.aimlapi.com/v1", ["AIMLAPI_API_KEY", "AIML_API_KEY"], ["aimlapi", "aiml"]),
+        new("trustedrouter", "TrustedRouter", ["api.trustedrouter.com"], WireProtocol.OpenAiChat, "https://api.trustedrouter.com/v1", ["TRUSTEDROUTER_API_KEY"], ["trustedrouter"]),
         new("siliconflow", "SiliconFlow", ["api.siliconflow.cn", "api.siliconflow.com"], WireProtocol.OpenAiChat, "https://api.siliconflow.cn/v1",
             ["SILICONFLOW_API_KEY", "SILICON_API_KEY"], ["siliconflow", "siliconflow-cn"]),
         new("groq", "Groq", ["api.groq.com"], WireProtocol.OpenAiChat, "https://api.groq.com/openai/v1", ["GROQ_API_KEY"], ["groq"]),
