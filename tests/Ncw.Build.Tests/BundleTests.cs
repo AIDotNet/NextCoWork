@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using Ncw.Build.Bundle;
 using Ncw.Build.Core;
+using Ncw.Build.Signing;
 
 namespace Ncw.Build.Tests;
 
@@ -121,6 +122,55 @@ public class BundleBuilderTests
         {
             Assert.True(File.GetUnixFileMode(layout.AgentExe).HasFlag(UnixFileMode.UserExecute));
         }
+    }
+
+    [Fact]
+    public void Macos_rejects_a_loose_entry_assembly_before_it_can_change_the_runtime_search_directory()
+    {
+        using var dir = new TempDir();
+        var (desktop, agent) = FakePublishes(dir, TestKit.MacArm);
+        dir.Write("desktop/NextCoWork.dll", "entry");
+        var layout = new BundleLayout(TestKit.MacArm, dir.Sub("out"));
+        Assert.Throws<BuildException>(() => BundleBuilder.Build(layout, desktop, agent, "3.0.17", new FixedClock(TestKit.Now)));
+        Assert.False(Directory.Exists(layout.OutputDir));
+    }
+
+    [Fact]
+    public void Macos_seals_auxiliary_files_as_resources_and_keeps_relative_links_in_each_app()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The macOS packaging layout requires Unix symbolic links.");
+        using var dir = new TempDir();
+        var (desktop, agent) = FakePublishes(dir, TestKit.MacArm);
+        dir.Write("desktop/NextCoWork.runtimeconfig.json", "{}");
+        dir.Write("agent/Jaunt.THIRD_PARTY_NOTICES.md", "notices");
+        dir.WriteBytes("agent/libe_sqlite3.dylib", [0xCF, 0xFA, 0xED, 0xFE]);
+        var layout = new BundleLayout(TestKit.MacArm, dir.Sub("out"));
+        var manifest = BundleBuilder.Build(layout, desktop, agent, "3.0.17", new FixedClock(TestKit.Now));
+
+        var nested = SigningPlans.MacNestedCode(layout.AppRoot);
+        foreach (var (root, relative) in new[]
+        {
+            (layout.AppRoot, "Avalonia.dll"),
+            (layout.AppRoot, "NextCoWork.runtimeconfig.json"),
+            (layout.AppRoot, "cs/Avalonia.resources.dll"),
+            (layout.MacAgentApp, "Jaunt.THIRD_PARTY_NOTICES.md"),
+        })
+        {
+            var link = Path.Combine(root, "Contents", "MacOS", relative);
+            var resource = Path.Combine(root, "Contents", "Resources", "payload", relative);
+            Assert.Equal(Path.GetRelativePath(Path.GetDirectoryName(link)!, resource), new FileInfo(link).LinkTarget);
+            Assert.Equal(File.ReadAllText(resource), File.ReadAllText(link));
+            Assert.Contains(manifest.Files, f => f.Path == Path.GetRelativePath(layout.AppRoot, resource));
+            Assert.DoesNotContain(link, nested);
+        }
+
+        Assert.Contains(layout.DesktopExe, nested);
+        Assert.Contains(layout.AgentExe, nested);
+        Assert.Contains(Path.Combine(layout.AgentDir, "libe_sqlite3.dylib"), nested);
+        Assert.Empty(manifest.Verify(layout.AppRoot));
+        var relocated = dir.Sub("relocated.app");
+        Directory.Move(layout.AppRoot, relocated);
+        Assert.Equal("lib", File.ReadAllText(Path.Combine(relocated, "Contents", "MacOS", "Avalonia.dll")));
     }
 
     [Fact]

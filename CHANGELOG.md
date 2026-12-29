@@ -2,6 +2,16 @@
 
 本文件记录 NextCoWork 3.x 的版本发布日志。版本号以 [Directory.Build.props](Directory.Build.props) 中的 `<Version>` 为准。
 
+## [3.0.17] - 2026-12-29
+
+### 修复
+- 修复 macOS 应用内更新后部分文件的签名信息丢失、导致 Gatekeeper 复检失败的问题。若旧版已无法打开，请下载最新的 macOS ZIP，用访达解压后替换「应用程序」中的 NextCoWork。
+
+### 改进
+- macOS 版本发布前会实际安装完整更新包，检查更新后的应用签名、公证票据和 Gatekeeper 验证结果。
+
+---
+
 ## [3.0.16] - 2026-12-29
 
 ### 修复

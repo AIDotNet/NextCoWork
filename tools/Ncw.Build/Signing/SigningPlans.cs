@@ -104,9 +104,8 @@ internal static class SigningPlans
 
     /// <summary>
     /// 应用包里需要单独签名的东西,按签名顺序(codesign 要由内到外,外层 bundle 由 <see cref="MacSignSequence"/> 最后签)。
-    /// <c>Contents/MacOS</c> 下的**每个文件**都要签,包括托管 dll:.NET 应用把全部程序集放在 MacOS 里,
-    /// 只签 Mach-O 的话,主程序签名时会报「In subcomponent: xxx.dll … code object is not signed at all」(Avalonia 的 macOS 发布指南也是逐个文件签)。
-    /// 其余位置只签 Mach-O。
+    /// <c>Contents/MacOS</c> 下的普通文件都要签,其余位置只签 Mach-O。第三方声明等附带文件已由 bundle 放到 Resources,
+    /// 由包签名覆盖,原路径的符号链接不能跟随去单独签名(更新包不保留非 Mach-O 文件的签名扩展属性)。
     /// <para>
     /// 嵌套的 .app(<c>agent/NextCoWork Agent.app</c>)自成一组、排在前面:它自己 <c>Contents/MacOS</c> 里的文件(主程序最后)→ 这个嵌套包目录本身;
     /// 它的 Info.plist、图标由签嵌套包时封进去,不单独签。然后才是外层包的文件,外层主程序(CFBundleExecutable)最后。

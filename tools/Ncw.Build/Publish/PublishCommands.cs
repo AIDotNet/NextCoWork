@@ -34,7 +34,8 @@ internal static class PublishPlans
     {
         var args = Common(repo.DesktopProject, rid, configuration, outDir, versionOverride).Concat(
         [
-            "-p:PublishSingleFile=false",
+            // macOS 的托管程序集必须随主程序一起签名。单独签在 DLL 上的扩展属性无法穿过 Velopack 更新包。
+            $"-p:PublishSingleFile={(rid.Os == OsFamily.MacOs ? "true" : "false")}",
             "-p:PublishTrimmed=false",
             $"-p:PublishReadyToRun={(readyToRun ? "true" : "false")}",
         ]).ToList();

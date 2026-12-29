@@ -206,6 +206,17 @@ public class PublishCommandTests
     }
 
     [Fact]
+    public void Only_the_mac_desktop_packs_managed_assemblies_into_the_executable()
+    {
+        foreach (var rid in new[] { TestKit.MacArm, TestKit.WinX64, TestKit.LinuxX64 })
+        {
+            var spec = PublishPlans.Desktop(new RepoLayout("/r"), rid, "Release", "/out", null, readyToRun: false);
+            Assert.Contains(rid == TestKit.MacArm ? "-p:PublishSingleFile=true" : "-p:PublishSingleFile=false", spec.Args);
+            Assert.Contains("-p:PublishTrimmed=false", spec.Args);
+        }
+    }
+
+    [Fact]
     public void Desktop_publish_plan_is_self_contained_and_untrimmed()
     {
         var spec = PublishPlans.Desktop(new RepoLayout("/r"), TestKit.WinX64, "Release", "/out", null, readyToRun: false);

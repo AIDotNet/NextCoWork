@@ -275,29 +275,48 @@ jobs:
       - name: "6/7 velopack"
         run: ${{ env.NCW_BUILD }} velopack --rid ${{ matrix.rid }} --channel "$CHANNEL"
 
-      # 用户拿到的是 vpk 包里的那个 .app:解出来问 Gatekeeper。配了公证凭据却没公证成,这一步就失败(不让没公证的包悄悄发出去)。
-      - name: Check the packaged macOS app (signature, notarization)
+      # ZIP 能保留扩展属性,更新包不能。两条交付路径都用实际产物检查,任一失败都不上传。
+      - name: Check the macOS app before and after applying the full update
         if: runner.os == 'macOS'
         run: |
           dir="artifacts/velopack/${{ matrix.rid }}/$CHANNEL"
           zip="$(find "$dir" -maxdepth 1 -name '*Portable.zip' | head -n 1)"
-          out="$RUNNER_TEMP/ncw-portable-check"
-          rm -rf "$out" && mkdir -p "$out"
+          out="$(mktemp -d "$RUNNER_TEMP/ncw-portable-check.XXXXXXXX")"
           ditto -x -k "$zip" "$out"
           app="$(find "$out" -maxdepth 1 -name '*.app' | head -n 1)"
           if [ -z "$NCW_MAC_SIGN_IDENTITY" ]; then
             echo "- **${{ matrix.rid }}**: packaged app: NOT SIGNED" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          codesign --verify --deep --strict --verbose=2 "$app"
-          assessment="$(spctl -a -vv --type execute "$app" 2>&1 || true)"
-          echo "$assessment"
+          verify_macos_application() {
+            codesign --verify --deep --strict --verbose=2 "$1"
+            if [ -n "$NCW_NOTARY_PROFILE" ]; then
+              xcrun stapler validate "$1"
+              local assessment
+              assessment="$(spctl -a -vv --type execute "$1" 2>&1)" || { echo "$assessment"; return 1; }
+              echo "$assessment"
+              grep -q "source=Notarized Developer ID" <<< "$assessment" || { echo "::error::Gatekeeper did not accept the notarized app."; return 1; }
+            fi
+          }
+          verify_macos_application "$app"
+
+          # 安装到刚解压的临时副本,不用用户缓存,不启动 GUI。确认更新器确实替换了程序,不能把同一份 ZIP 验两次。
+          package="$(find "$dir" -maxdepth 1 -name '*-full.nupkg' -print -quit)"
+          test -s "$package"
+          mkdir -p "$out/home/Library/Caches" "$out/packages"
+          cp "$package" "$out/packages/"
+          before="$(stat -f %i "$app/Contents/MacOS/NextCoWork")"
+          app_version="$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")"
+          HOME="$out/home" CFFIXED_USER_HOME="$out/home" "$app/Contents/MacOS/UpdateMac" \
+            --silent --log "$out/update.log" --packageDir "$out/packages" \
+            apply --norestart --package "$out/packages/$(basename "$package")"
+          test "$before" != "$(stat -f %i "$app/Contents/MacOS/NextCoWork")"
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$app_version"
+          verify_macos_application "$app"
           if [ -n "$NCW_NOTARY_PROFILE" ]; then
-            xcrun stapler validate "$app"
-            echo "$assessment" | grep -q "source=Notarized Developer ID" || { echo "::error::The packaged app is signed but Gatekeeper does not see it as notarized."; exit 1; }
-            echo "- **${{ matrix.rid }}**: packaged app: signed, notarized and stapled" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **${{ matrix.rid }}**: ZIP and installed update: signed, notarized and stapled" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- **${{ matrix.rid }}**: packaged app: signed, NOT notarized" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **${{ matrix.rid }}**: ZIP and installed update: signed, NOT notarized" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Remove the temporary signing material

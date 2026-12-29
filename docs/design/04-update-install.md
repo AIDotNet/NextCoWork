@@ -193,6 +193,7 @@ macOS    NextCoWork.app/Contents/MacOS/NextCoWork
          …/NextCoWork Agent.app/Contents/Resources/AppIcon.icns
          NextCoWork.app/Contents/Info.plist              (com.nextcowork.app、nextcowork:// 的 CFBundleURLTypes、CFBundleIconFile、LSMinimumSystemVersion 14.0 ← 待核实)
          NextCoWork.app/Contents/Resources/AppIcon.icns  (Dock / Finder / ⌘Tab 的应用图标)
+         两个 .app 各自的 Contents/Resources/payload/  (第三方声明等附带文件,在 Contents/MacOS 原路径放相对符号链接)
 Win/Linux NextCoWork/NextCoWork[.exe]  与  NextCoWork/agent/ncw-agent[.exe] + e_sqlite3
 bundle.json 在包的外面(和包同级):macOS 签名之后包里任何文件都不能再改
 ```
@@ -212,7 +213,10 @@ Windows / Linux 上:`Ncw.Desktop.csproj` 设置 `<ApplicationIcon>Assets/AppIcon
 2. **上传是 `Ncw.Build` 的 `upload` 子命令,不是单独的 `tools/Ncw.Release` 项目**:它要读清单、用同一套 Ed25519 代码验签、共用命令行解析和产物目录约定,拆成两个项目只多一份重复。
 3. **发布清单用分离签名**(见上),不是把签名嵌进 JSON。
 4. **macOS 的最终签名交给 vpk,不是我们的 `sign`**:vpk 会往 `.app` 里加自己的文件(更新器、`sq.version`),本机实测「`sign` 签完再 `vpk pack`」得到的 `.app` 通不过 `codesign --verify --deep --strict`(`a sealed resource is missing or invalid`)。所以 `velopack` 在设置了 `NCW_MAC_SIGN_IDENTITY` 时给 vpk 传 `--signAppIdentity`、`--signEntitlements`(vpk 要求扩展名 `.entitlements`),并在 `sign` 已经签过时加 `--signDisableDeep`(vpk 只补它自己加的文件);`.pkg` 签名与公证传 `--signInstallIdentity` / `--notaryProfile`。`sign` 仍然保留:Windows 必须先签主程序和 `ncw-agent.exe`,macOS 上用来尽早发现签名问题,并且是单独验证 sidecar 签名的入口。
-5. **`Contents/MacOS` 里的每个文件都要签,主程序最后签**(嵌套的 `NextCoWork Agent.app` 只签它自己 `Contents/MacOS` 里的文件,再签整个嵌套包,在主程序之前)。只签 Mach-O 会在签主程序时报 `In subcomponent: xxx.dll … code object is not signed at all`(.NET 应用把全部程序集放在 `Contents/MacOS`)。2.x 的另一个教训也带过来了:签名前 `xattr -cr`(位于 iCloud 同步目录里的输出会被盖上 `com.apple.FinderInfo`,`codesign` 拒绝)。
+5. **macOS 更新后也必须能验签**。3.0.16 的 ZIP 验签和公证都通过,用同版的 `UpdateMac` 安装全量包后,应用能启动但 `codesign --verify --deep --strict` 报托管 DLL 未签名,Gatekeeper 拒绝。非 Mach-O 文件的独立签名依赖扩展属性,Velopack 更新包不会还原这些属性([Apple TN2206](https://developer.apple.com/library/archive/technotes/tn2206/_index.html))。
+   从 3.0.17 起,`publish-desktop` 仅在 macOS 使用 `PublishSingleFile=true`,把托管程序集和运行时配置打进主程序,仍然自包含、不裁剪、原生库外置。不能把入口程序集 `NextCoWork.dll` 做成指向资源目录的链接,.NET 会沿链接从资源目录寻找运行库,导致应用无法启动。单文件发布时不带开发用 Agent 引用及其运行时配置,Agent 仍由 `bundle` 单独放入。
+   在 macOS 上打包时把桌面程序和嵌套 Agent 随附的第三方声明等非 Mach-O 文件分别放进各自的 `Contents/Resources/payload`,由所属包的资源签名覆盖。原路径保留包内相对链接。Mach-O 文件仍逐个签名,嵌套包先签、主程序最后签。签名前清理构建目录可能带来的 Finder 扩展属性。Windows、Linux 发布布局不变。
+   发布流水线在上传前分别验证 ZIP 和全量更新包。用 ZIP 里的真实 `UpdateMac` 在临时目录把全量包安装到同版本的副本上,禁止重启,确认可执行文件被替换,再做深度签名、公证票据和 Gatekeeper 检查。手动构建时可关闭上传,用签名清单和旧版本做跨版本演练。
 
 **本机实测**(macOS arm64,.NET 10.0.401,Release;`artifacts/` 在 `.gitignore` 里):
 
