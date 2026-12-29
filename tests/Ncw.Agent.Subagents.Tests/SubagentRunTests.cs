@@ -979,7 +979,9 @@ public sealed class SubagentRunTests : IDisposable
 
         var parent = _rig.Start("s1", "go");
         var child = await _rig.WaitForChild("p1");
-        Assert.NotNull(child.Background);
+        // 注册表先发布句柄,随后 SubagentService 才写入后台信息。
+        await Wait.UntilAsync(() => child.Background is not null, what: "background metadata on the child run");
+        Assert.Equal(new RunBackground("bg-agent", "bg"), child.Background);
         Assert.Equal("fast-override", child.Options!.Model.Alias);
 
         gate.SetResult();

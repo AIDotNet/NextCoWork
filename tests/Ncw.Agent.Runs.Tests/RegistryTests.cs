@@ -21,14 +21,13 @@ public sealed class RegistryTests
             await release;
         }));
 
-    private static ScriptedDriver WaitingDriver(TaskCompletionSource release, Func<RunHandle, bool>? waits = null) => new(async (handle, request, sink, ct) =>
+    private static ScriptedDriver WaitingDriver(TaskCompletionSource release, Func<RunHandle, bool>? waits = null) =>
+        WaitingDriver(handle => waits is null || waits(handle) ? release.Task : Task.CompletedTask);
+
+    private static ScriptedDriver WaitingDriver(Func<RunHandle, Task> wait) => new(async (handle, request, sink, ct) =>
     {
         await sink.EmitAsync(new RunStartEvent(handle.RunId, handle.SessionId, request.Model), CancellationToken.None);
-        if (waits is null || waits(handle))
-        {
-            await release.Task;
-        }
-
+        await wait(handle);
         await sink.EmitAsync(new RunEndEvent(RunStatus.Done), CancellationToken.None);
         return ScriptedDriver.Done(handle);
     });
@@ -297,11 +296,13 @@ public sealed class RegistryTests
     [Fact]
     public async Task A_run_with_a_running_descendant_anywhere_below_it_is_never_reaped_and_a_pending_interaction_pins_it()
     {
+        // TTL 为零,收尾立刻尝试回收。整棵树登记完之前不能让父、子先结束。
+        var treeReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource();
         using var rig = new Rig(o =>
         {
             o.ManualClock = true;
-            o.Driver = _ => WaitingDriver(release, h => h.RunId.Value == "grand");
+            o.Driver = _ => WaitingDriver(h => h.RunId.Value == "grand" ? release.Task : treeReady.Task);
             o.Registry = r => r with { FinishedRunTtl = TimeSpan.Zero, ReapInterval = TimeSpan.FromDays(1) };
         });
         foreach (var s in new[] { "p", "c", "g" })
@@ -312,6 +313,7 @@ public sealed class RegistryTests
         var parent = rig.Start("p", "x", runId: "p");
         var child = Assert.IsType<LaunchResult.Started>(rig.Registry.Launch(Child(rig, "c", "child", "p", "p"))).Handle;
         var grand = Assert.IsType<LaunchResult.Started>(rig.Registry.Launch(Child(rig, "g", "grand", "child", "c"))).Handle;
+        treeReady.SetResult();
         await Rig.Settled(parent);
         await Rig.Settled(child);
         Assert.Equal(RunState.Running, grand.State);
