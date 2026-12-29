@@ -365,9 +365,16 @@ public sealed class OrchestrationLinkTests : IAsyncLifetime
         await WaitUntil(() => a.State.Runs[planning.Run!.Value] is { Phase: RunPhase.Done, Settled: true }, "the planning run to end");
 
         // 会话忙:不进队列(计划只属于这个 RunId)
-        _rig.Llm.On(session.SessionId, S.Hang());
+        // 等这次请求真正进入挂起脚本,不依赖规划过程中模型被调用的总次数。
+        var busyStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _rig.Llm.On(session.SessionId, (request, ct) =>
+        {
+            busyStarted.TrySetResult();
+            return S.Hang()(request, ct);
+        });
         var busy = await a.Conversations.SendAsync(session, "something else", Options);
-        await WaitUntil(() => _rig.Llm.CountOf(session.SessionId) == 4, "the busy run to be talking to the model");
+        Assert.Equal(SendOutcome.Started, busy.Outcome);
+        await busyStarted.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(SendOutcome.Busy, (await a.Conversations.ExecutePlanAsync(session, approval, "implement", Options)).Outcome);
         Assert.True(await a.Conversations.AbortAsync(busy.Run!.Value));
         await WaitUntil(() => a.State.Runs[busy.Run!.Value] is { Settled: true }, "the busy run to end");

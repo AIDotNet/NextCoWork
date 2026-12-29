@@ -186,7 +186,9 @@ public sealed class EnvironmentsLinkTests(SshdFixture fixture) : IClassFixture<S
         rig.Llm.On(session.SessionId, S.Call("c1", "Read", new System.Text.Json.Nodes.JsonObject { ["file_path"] = Path.Combine(added.Value.Path, "card.txt") }.ToJsonString()), S.Say("read it"));
         var sent = await a.Conversations.SendAsync(session, "read card", Options);
         var run = sent.Run!.Value;
-        await WaitUntil(() => a.State.Runs[run] is { Phase: RunPhase.Done, Settled: true }, "the run on the ssh environment to finish");
+        // activeRuns 先收口时还不一定收到工具卡片。这里要检查真实事件里的执行环境。
+        await WaitUntil(() => a.State.Runs[run] is { Phase: RunPhase.Done, Settled: true, PhaseGuessed: false } view && view.Tools.ContainsKey("c1"),
+            "the ssh run to finish and its tool card to arrive");
         var tool = a.State.Runs[run].Tools["c1"];
         Assert.False(tool.Output?.Contains("error", StringComparison.OrdinalIgnoreCase) ?? false, tool.Output);
         Assert.Equal((device, id), (tool.Environment!.DeviceId, tool.Environment.Environment));

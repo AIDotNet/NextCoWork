@@ -185,7 +185,7 @@ public sealed class RejectDeliveryTests
         var (client, server) = TcpLikePipe.Create();
         var drain = linger.DrainAsync(server, CancellationToken.None).AsTask();
 
-        await UntilAsync(() => linger.Active == 1);
+        await UntilAsync(() => linger.Active == 1 && clock.HasScheduledTimer);
         Assert.False(drain.IsCompleted); // 对端沉默、不关闭:一直等着
         clock.Advance(TimeSpan.FromSeconds(1.9));
         Assert.False(drain.IsCompleted);
@@ -198,7 +198,8 @@ public sealed class RejectDeliveryTests
         var (client2, server2) = TcpLikePipe.Create();
         await new FrameStream(client2).WriteAsync(Hello());
         var run = NewSession(server2, linger).RunAsync(CancellationToken.None);
-        await UntilAsync(() => linger.Active == 1);
+        // Active 在注册超时计时器之前递增,单凭它推进手动时钟可能错过这次超时。
+        await UntilAsync(() => linger.Active == 1 && clock.HasScheduledTimer);
         clock.Advance(TimeSpan.FromSeconds(3));
         await run.WaitAsync(Wait);
         Assert.Equal(0, linger.Active);
@@ -560,6 +561,17 @@ internal sealed class ManualTimeProvider : TimeProvider
 
     public override long GetTimestamp() => Volatile.Read(ref _now);
 
+    public bool HasScheduledTimer
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _timers.Any(timer => timer.IsScheduled);
+            }
+        }
+    }
+
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new ManualTimer(this, callback, state);
@@ -594,7 +606,9 @@ internal sealed class ManualTimeProvider : TimeProvider
         private long _dueAt = -1;
         private long _period = -1;
 
-        public bool IsDue(long now) => _dueAt >= 0 && now >= _dueAt;
+        public bool IsScheduled => _dueAt >= 0;
+
+        public bool IsDue(long now) => IsScheduled && now >= _dueAt;
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
