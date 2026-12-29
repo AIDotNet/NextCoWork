@@ -112,7 +112,7 @@ public sealed class ComposerOctopusTests : IDisposable
         await composer.SubmitCommand.ExecuteAsync(null);
 
         Assert.Single(commands.Sent);
-        Assert.Equal("> first line\n> second line\n\n请解释这一段", commands.Sent[0].Text);
+        Assert.Equal(string.Join(Environment.NewLine, "> first line", "> second line", "", "请解释这一段"), commands.Sent[0].Text);
         Assert.False(composer.HasQuotes);
         Assert.Equal("", composer.Draft);
     }

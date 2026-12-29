@@ -185,9 +185,17 @@ public sealed class ProviderProbeTests
         var stalled = await probe.RunAsync(Request(WireProtocol.OpenAiChat));
         Assert.Equal(ProbeFailureKind.Timeout, stalled.Failure!.Kind);
 
-        upstream.Enqueue(() => Reply.SseThenStall(""));
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => probe.RunAsync(Request(WireProtocol.OpenAiChat) with { }, ct: cts.Token));
+        // 收到响应头时主动取消,避免满载时两个短定时器同时到期,把这次取消误测成空闲超时。
+        var (cancellable, source) = Make();
+        source.Enqueue(() => Reply.SseThenStall(""));
+        using var cts = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancellable.RunAsync(Request(WireProtocol.OpenAiChat), e =>
+        {
+            if (e.Kind == ProbeEventKind.Response)
+            {
+                cts.Cancel();
+            }
+        }, cts.Token));
     }
 
     [Fact]

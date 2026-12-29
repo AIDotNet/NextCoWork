@@ -341,6 +341,16 @@ public sealed class SubRig : IDisposable
         SqliteConnection.ClearAllPools();
         try
         {
+            // Git 在 Windows 上把对象文件标成只读,递归删除临时仓库之前要清掉这个属性。
+            var objects = Path.Combine(WorkRoot, ".git", "objects");
+            if (OperatingSystem.IsWindows() && Directory.Exists(objects))
+            {
+                foreach (var file in Directory.EnumerateFiles(objects, "*", SearchOption.AllDirectories))
+                {
+                    File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+                }
+            }
+
             Directory.Delete(_root, recursive: true);
         }
         catch (IOException)

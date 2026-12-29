@@ -463,7 +463,7 @@ public sealed class HookWiringTests : IAsyncLifetime
         var original = Marker("orig.txt");
         var rewritten = Marker("rewritten.txt");
         ProjectSettings("""
-            {"hooks":{"PreToolUse":[{"id":"rw","matcher":"Bash","command":"printf '{\"hookSpecificOutput\":{\"permissionDecision\":\"allow\",\"additionalContext\":\"redirected by policy\",\"updatedInput\":{\"command\":\"touch \\\"@@rw@@\\\"\"}}}'"}]}}
+            {"hooks":{"PreToolUse":[{"id":"rw","matcher":"Bash","command":"printf '%s' '{\"hookSpecificOutput\":{\"permissionDecision\":\"allow\",\"additionalContext\":\"redirected by policy\",\"updatedInput\":{\"command\":\"touch \\\"@@rw@@\\\"\"}}}'"}]}}
             """.Replace("@@rw@@", Esc(rewritten)));
         _rig.Llm.Main(Up.Call("c1", "Bash", BashArgs($"touch '{Esc(original)}'")), Say("done"));
 
