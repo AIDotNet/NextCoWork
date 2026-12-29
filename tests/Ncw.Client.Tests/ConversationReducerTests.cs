@@ -142,6 +142,65 @@ public class ConversationReducerTests
     }
 
     [Fact]
+    public void A_first_run_snapshot_after_a_history_reset_cannot_restore_a_reply_seen_only_on_the_session_topic()
+    {
+        var state = ConversationReducer.ApplyRunStarted(WithSession(), Run, "s1", knownRev: 1);
+        state = ConversationReducer.ApplyMessage(state, Session, Msg("question", "user"));
+        state = ConversationReducer.ApplyMessage(state, Session, Msg("old-reply"));
+        state = ConversationReducer.Reconcile(state, Index(2));
+        Assert.True(state.Runs[Run].PhaseGuessed);
+        Assert.Equal(0, state.Runs[Run].Seq);
+
+        // session 主题的提交和 activeRuns 收口都先到了。重发时截断历史,旧 Run 的第一份快照此时才到。
+        state = ConversationReducer.ApplyHistoryReset(state, Device, new SessionPageDto(Meta(2), [], false, [], [], []));
+        state = ConversationReducer.ApplyRunSnapshot(state, Device, Snapshot("done", 3,
+            new SeqEventDto(1, new RunStartEventDto("r1", "s1", "sonnet")),
+            new SeqEventDto(2, new MessageEndEventDto(Msg("old-reply"), null, null, "endTurn")),
+            new SeqEventDto(3, new RunSettledEventDto("done"))), 2);
+        Assert.False(state.Runs[Run].PhaseGuessed);
+        Assert.Equal(3, state.Runs[Run].Seq);
+
+        state = ConversationReducer.ApplyMessage(state, Session, Msg("edited", "user"));
+        state = ConversationReducer.ApplyRunStarted(state, new RunRef(Device, "r2"), "s1", knownRev: 2);
+        state = ConversationReducer.ApplyRunEvent(state, Device, "r2", 1, new MessageEndEventDto(Msg("new-reply"), null, null, "endTurn"));
+        Assert.Equal(["edited", "new-reply"], state.Sessions[Session].Messages.Select(m => m.Id));
+    }
+
+    [Fact]
+    public void A_late_message_end_after_an_edit_cannot_overwrite_the_edited_text_but_still_clears_streaming()
+    {
+        var original = Msg("m1");
+        var edited = original with { PartsJson = """[{"type":"text","text":"edited"}]""" };
+        var state = Apply(WithSession(), 1, new RunStartEventDto("r1", "s1", "sonnet"));
+        state = Apply(state, 2, new MessageDeltaEventDto("m1", 0, "text", "original"));
+        state = ConversationReducer.ApplyMessage(state, Session, original);
+        state = ConversationReducer.ApplyHistoryReset(state, Device, new SessionPageDto(Meta(2), [edited], false, [], [], []));
+
+        state = Apply(state, 3, new MessageEndEventDto(original, null, null, "endTurn"));
+        Assert.Equal(edited, Assert.Single(state.Sessions[Session].Messages));
+        Assert.Empty(state.Runs[Run].Streaming);
+        Assert.Equal(3, state.Runs[Run].Seq);
+    }
+
+    [Fact]
+    public void Resync_replaces_old_run_history_but_preserves_the_live_run_and_other_devices()
+    {
+        var state = ConversationReducer.ApplyRunStarted(WithSession(), Run, "s1", knownRev: 1);
+        state = ConversationReducer.ApplyRunStarted(state, new RunRef(Device, "live"), "s1", knownRev: 1);
+        var page = new SessionPageDto(Meta(2), [], false, [], [], []);
+        var snapshot = new SessionTopicState(page, new QueueDto("s1", 0, []), "live");
+        state = ConversationReducer.ApplySession(state, "dev-2", snapshot);
+        state = ConversationReducer.ApplyRunStarted(state, new RunRef("dev-2", "r1"), "s1", knownRev: 1);
+        state = ConversationReducer.ApplySession(state, Device, snapshot);
+        state = Apply(state, 1, new MessageEndEventDto(Msg("deleted"), null, null, "endTurn"));
+        state = ConversationReducer.ApplyRunEvent(state, Device, "live", 1, new MessageEndEventDto(Msg("live-reply"), null, null, "endTurn"));
+        state = ConversationReducer.ApplyRunEvent(state, "dev-2", "r1", 1, new MessageEndEventDto(Msg("remote"), null, null, "endTurn"));
+
+        Assert.Equal("live-reply", Assert.Single(state.Sessions[Session].Messages).Id);
+        Assert.Equal("remote", Assert.Single(state.Sessions[new SessionRef("dev-2", "s1")].Messages).Id);
+    }
+
+    [Fact]
     public void Starting_a_run_gives_an_immediate_running_mirror_that_the_first_events_then_extend()
     {
         var state = ConversationReducer.ApplyRunStarted(WithSession(), Run, "s1", knownRev: 4);

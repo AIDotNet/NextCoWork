@@ -50,6 +50,9 @@ public sealed record RunView(
     ImmutableDictionary<string, ToolCallView> Tools,
     bool PhaseGuessed = false)
 {
+    /// <summary>会话已收到比这个 Run 更新的权威历史。迟到的 Run 事件仍更新自身,不能再把旧消息写回会话。</summary>
+    internal bool HistorySuperseded { get; init; }
+
     /// <summary>消息 id → 到目前为止的思考增量(和 <see cref="Streaming"/> 一样,<c>message_end</c> 带完整消息后清掉)。</summary>
     public ImmutableDictionary<string, string> Thinking { get; init; } = ImmutableDictionary<string, string>.Empty;
 

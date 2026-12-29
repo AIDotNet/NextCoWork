@@ -270,6 +270,7 @@ record ProjectAppearance(ProjectRef Ref, string? Icon, string? Color, string? Al
   - **编辑**是行内的:「取消 / 保存 / 保存并重新运行」。保存 = `sessions.editMessage`(`truncate:false`,只改文字,后面的回复保留);保存并重新运行 = `truncate:true`(这条和之后的全部移除)再用新文字发起一次新的 Run(和发送是同一个入口,档位取输入框当前的)。截断成功而发送失败时,历史已经改了,**文字放回输入框**并提示,不让用户丢掉它。
   - **删除这一轮**要原位二次确认(`sessions.deleteTurn`,提问 + 全部回复与工具回执)。**分支** = `sessions.branch`(到这一轮为止的转录,独立的顶层会话),成功后刷新会话列表并打开它。
   - 意图在 `Ncw.Client/Actions/MessageActions`(`IMessageCommands`,一个意图一个方法);改写由设备执行,之后设备广播 `history.reset`,转录跟着 Store 重新派生。
+  - `session/<id>` 的消息提交和 `run/<id>` 的事件可以先后到达。收到 `history.reset` 后,这个设备和会话已有的 Run 不能再用迟到的 `message_end` 改写转录,即使这条事件的序号以前没有见过。重连时以会话快照为准,保留快照标明的当前 Run。旧 Run 的序号、工具状态和真实终态仍照常更新,新 Run 继续写入新消息。
   - **什么时候不能用**(`ConversationViewModel.CanEditHistory`):会话有 Run 在跑(设备会回 `busy` 拒绝改写,这里直接禁用并在提示里说明原因)、设备断开(状态未知,规则 7)、只读角色。失败是稳定 key(`messages.busy` / `unavailable` / `forbidden` / `gone` / `failed` / `resendFailed`),界面翻译成错误条,可以关掉。
   - **重新生成**:AI 回复的工具条上,只出现在**最近一轮的最后一段、已写完**的回复上(`MarkRegenerable`;更早的回复后面还有对话,重跑会把后面全部截掉)。它和「编辑后重新运行」是同一个入口,提问的文字和附件原样重发,旧回复被截断移除;重发失败时历史已经截断,原提问放回输入框。
   - **重跑带上原附件**:编辑后重新运行 / 重新生成要用同样的输入重发,所以从原消息还原附件(`MessageInputs.FilesOf`:图片 → 附件引用,`file_ref` → 项目文件引用)。Agent 侧为此改了一处:**为重发而截断时**(`sessions.editMessage` 的 `truncate:true`),被移除消息的会话附件**降回草稿**而不是随消息级联删除(`IMessageWriteObserver.OnMessagesRemoving`),文件和 `ncw://` 引用都保留,新消息提交时重新认领;删除一轮 / 只改文字不受影响。「引用别的消息附件」的 `:managed:` 行直接删。

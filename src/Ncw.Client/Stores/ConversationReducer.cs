@@ -49,6 +49,11 @@ public static class ConversationReducer
             next = next with { Queue = existing.Queue };
         }
 
+        if (existing is not null)
+        {
+            state = SupersedeRunHistory(state, key, snapshot.ActiveRunId);
+        }
+
         return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, key.SessionId, knownRev);
     }
 
@@ -86,9 +91,26 @@ public static class ConversationReducer
 
     public static ConversationState ApplyHistoryReset(ConversationState state, string deviceId, SessionPageDto page, long knownRev = 0)
     {
-        var next = UpdateSession(state, new SessionRef(deviceId, page.Session.Id), v =>
+        var key = new SessionRef(deviceId, page.Session.Id);
+        var next = UpdateSession(SupersedeRunHistory(state, key, null), key, v =>
             OrchestrationReducer.WithTodo(v with { Meta = page.Session, Messages = [.. page.Messages], HasMore = page.HasMore }));
         return OrchestrationReducer.ApplyReceipts(next, deviceId, page.Session.Id, knownRev);
+    }
+
+    // session 的 message.committed 和 activeRuns 收口都可能早于 Run 的第一份快照。
+    // 这时 Run 的游标还是 0,仅靠序号去重挡不住被编辑 / 删除的消息。只限制旧 Run 写回历史,不丢它的工具和终态。
+    private static ConversationState SupersedeRunHistory(ConversationState state, SessionRef session, string? activeRunId)
+    {
+        var runs = state.Runs;
+        foreach (var (key, view) in state.Runs)
+        {
+            if (key.DeviceId == session.DeviceId && view.SessionId == session.SessionId && key.RunId != activeRunId && !view.HistorySuperseded)
+            {
+                runs = runs.SetItem(key, view with { HistorySuperseded = true });
+            }
+        }
+
+        return ReferenceEquals(runs, state.Runs) ? state : state with { Runs = runs };
     }
 
     public static ConversationState RemoveSession(ConversationState state, SessionRef session) =>
@@ -159,7 +181,10 @@ public static class ConversationReducer
     {
         var run = new RunRef(deviceId, snapshot.RunId);
         state.Runs.TryGetValue(run, out var existing);
-        var rebuilt = RunView.New(run, snapshot.SessionId, existing?.StartedAtRev ?? knownRev);
+        var rebuilt = RunView.New(run, snapshot.SessionId, existing?.StartedAtRev ?? knownRev) with
+        {
+            HistorySuperseded = existing?.HistorySuperseded == true,
+        };
         var next = state;
         var seen = existing?.Seq ?? 0;
         foreach (var e in snapshot.Events)
@@ -252,7 +277,9 @@ public static class ConversationReducer
 
             case MessageEndEventDto e:
             {
-                var next = view.SessionId.Length == 0 ? state : ApplyMessage(state, new SessionRef(deviceId, view.SessionId), e.Message, knownRev, view.Tools);
+                var next = view.HistorySuperseded || view.SessionId.Length == 0
+                    ? state
+                    : ApplyMessage(state, new SessionRef(deviceId, view.SessionId), e.Message, knownRev, view.Tools);
                 return (next, view with { Streaming = view.Streaming.Remove(e.Message.Id), Thinking = view.Thinking.Remove(e.Message.Id), Retry = null });
             }
 
