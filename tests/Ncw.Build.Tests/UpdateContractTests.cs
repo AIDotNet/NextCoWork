@@ -33,6 +33,7 @@ public class UpdateContractTests
     public async Task A_manifest_made_by_the_build_tool_verifies_in_the_client_and_carries_every_field()
     {
         using var dir = new TempDir();
+        dir.Write("repo/CHANGELOG.md", "## [3.0.1] - 2026-11-01\nDefault notes");
         var (path, pub, _) = await Generate(dir, ["--mandatory", "--minimum-supported-version", "3.0.0", "--grace-until", "2026-12-01T00:00:00Z", "--notes", "## What's new\n- x"]);
 
         var result = ManifestVerifier.Verify(File.ReadAllBytes(path), File.ReadAllText(path + ".sig"), Ring("dev-1", pub), UpdateChannel.Stable);
@@ -52,11 +53,50 @@ public class UpdateContractTests
     }
 
     [Fact]
+    public async Task The_signed_manifest_uses_only_the_requested_changelog_section_when_notes_are_omitted()
+    {
+        using var dir = new TempDir();
+        dir.Write("repo/CHANGELOG.md", """
+            # 更新日志
+            ## [3.0.10] - 2026-12-01
+            Later release
+            ## [3.0.1] - 2026-11-01
+
+            ### 修复
+            - 退出前确认
+
+            ### 改进
+            - 更新说明
+
+            ---
+            ## [3.0.0] - 2026-10-01
+            Earlier release
+            """);
+        var (path, pub, _) = await Generate(dir, []);
+        var result = ManifestVerifier.Verify(File.ReadAllBytes(path), File.ReadAllText(path + ".sig"), Ring("dev-1", pub), UpdateChannel.Stable);
+        Assert.Equal("修复\n- 退出前确认\n\n改进\n- 更新说明", result.Manifest!.Notes);
+    }
+
+    [Theory]
+    [InlineData("## [3.0.10]\nUnrelated", null)]
+    [InlineData("## [3.0.1]\r\n\r\n## [3.0.0]\r\nOther", null)]
+    [InlineData("## [3.0.1]\r\nOnly this\r\n## [3.0.0]\r\nOther", "Only this")]
+    public async Task Changelog_notes_stop_at_the_next_version_even_without_a_separator(string log, string? expected)
+    {
+        using var dir = new TempDir();
+        dir.Write("repo/CHANGELOG.md", log);
+        var (path, pub, _) = await Generate(dir, []);
+        var result = ManifestVerifier.Verify(File.ReadAllBytes(path), File.ReadAllText(path + ".sig"), Ring("dev-1", pub), UpdateChannel.Stable);
+        Assert.Equal(expected, result.Manifest!.Notes);
+    }
+
+    [Fact]
     public async Task The_hashes_in_the_manifest_are_the_ones_the_client_compares_against()
     {
         using var dir = new TempDir();
         var (path, pub, feed) = await Generate(dir, []);
         var m = ManifestVerifier.Verify(File.ReadAllBytes(path), File.ReadAllText(path + ".sig"), Ring("dev-1", pub), UpdateChannel.Stable).Manifest!;
+        Assert.Null(m.Notes);
         foreach (var artifact in m.Artifacts)
         {
             Assert.Equal(artifact.Sha256, Hashing.Sha256(Path.Combine(feed, artifact.FileName)), ignoreCase: true);

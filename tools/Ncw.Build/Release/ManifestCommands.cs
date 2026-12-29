@@ -33,7 +33,7 @@ internal sealed class ManifestCommand : IBuildCommand
             grace = DateTimeOffset.Parse(graceText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
         }
 
-        var notes = args.Get("notes");
+        var notes = args.Get("notes") ?? ChangelogNotes(ctx.Repo, version);
         var policy = new ReleasePolicy(args.Has("mandatory"), args.Get("minimum-supported-version"), grace);
         var keyId = ctx.EnvNonEmpty(Ed25519.KeyIdEnv);
         var manifest = await ManifestBuilder.BuildAsync(version, channel, ctx.Clock.GetUtcNow(), inputs, policy, notes, keyId, ct).ConfigureAwait(false);
@@ -61,6 +61,25 @@ internal sealed class ManifestCommand : IBuildCommand
         }
 
         return 0;
+    }
+
+    private static string? ChangelogNotes(RepoLayout repo, string version)
+    {
+        var path = Path.Combine(repo.Root, "CHANGELOG.md");
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        // 汇总清单和平台清单共用一段说明。设置页用纯文本显示,去掉小节标题的 Markdown 前缀。
+        var heading = $"## [{version}]";
+        var lines = File.ReadLines(path)
+            .SkipWhile(line => !line.StartsWith(heading, StringComparison.Ordinal))
+            .Skip(1)
+            .TakeWhile(line => line.Trim() != "---" && !line.StartsWith("## ", StringComparison.Ordinal))
+            .Select(line => line.StartsWith("### ", StringComparison.Ordinal) ? line[4..] : line);
+        var notes = string.Join('\n', lines).Trim();
+        return notes.Length == 0 ? null : notes;
     }
 
     private static IEnumerable<ArtifactInput> Scan(string dir, Rid rid)

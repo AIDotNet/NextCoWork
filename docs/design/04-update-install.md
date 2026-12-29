@@ -231,15 +231,14 @@ Windows / Linux 上:`Ncw.Desktop.csproj` 设置 `<ApplicationIcon>Assets/AppIcon
 
 **没有验证的部分**:公证(Developer ID 签名已实跑,见上表;`--notarize` 的命令序列只有单测,决定 3.0 首发先不公证——从浏览器下载的包第一次打开会被 Gatekeeper 拦,要在「系统设置 → 隐私与安全性」里放行)、正式签名的应用被 vpk 更新后的行为(§7.5 的演练用的是 ad-hoc 签名)、Windows 与 Linux(没有真机:`signtool`、Setup.exe、AppImage 只有命令构造的单测;`build-relay` 的自检在 Windows 上走的是关 stdin 这条路,SIGTERM 那条只在 macOS 上跑过)、`.pkg` 安装器签名。~~Velopack 的增量包与真正的自更新、已安装应用被 vpk 更新后 `Contents/MacOS/agent` 的行为~~:M7 已在 macOS 上演练(§7.5);仍没有验证的是 `.pkg` 安装器装出来的应用(演练用的是 portable 包解出来的 `.app`)。
 
-### 7.1.1 CI 工作流(`.github/workflows/`;`ci.yml` 已在真实 GitHub Actions 上跑通,`release.yml` **没有运行过**)
+### 7.1.1 CI 工作流(`.github/workflows/`)
 
 > **`ci.yml`**:2026-11-17 起在真实的 GitHub Actions 上运行(PR #195):三平台每一步都通过过——构建零警告、测试、`publish-agent`(NativeAOT、零裁剪警告)、`verify --agent` 冒烟、`build-relay`(默认与 `--aot`)。
 > 一共跑了 6 轮才三平台同时全绿(第 6 轮,8417 个测试;Linux 16 分钟、Windows 24 分钟、macOS 30 分钟)。
 > **一轮全绿不等于稳定**:紧接着只改了文档的第 7 轮又有 6 个失败(三个平台各有),另一个分支的同一轮有 3 个——都是满载的 runner 上才出现的竞态,已逐个定位(见下表),
 > 其中一半是产品里的问题。修完之后同一个提交(`1ec60132`)连跑 3 次:9 个任务里 8 个全绿,另 1 个(macOS)有 3 个此前没见过的偶发。
 > 也就是说现在大约每三轮会红一次,红的时候是一两个平台上各一到三个用例——**还不能当成无人值守的合并门槛**:红了先对照下面的清单,不在清单里的要查。
-> **`release.yml` 仍然没有在真实 GitHub Actions 上运行过**:只做了静态检查(actionlint 通过、YAML 能被解析、没有任何密钥内容);`signtool` 的位置、AppImage 的 vpk 依赖、
-> `security` 钥匙串步骤、Ed25519 清单签名的 secrets 接线都要在第一次真实运行时核对。
+> `release.yml` 已在真实 GitHub Actions 上完成[三平台打包、清单签名和 stable 更新源发布](https://github.com/AIDotNet/NextCoWork/actions/runs/51738441088)。平台安装包的签名状态见各次运行摘要。
 
 **第一次真实运行暴露的问题**(都只在 macOS 上开发时看不出来):
 
@@ -271,6 +270,7 @@ ConPTY 本身(`WindowsConPtyTests`:起 cmd、回显、退出码、调整大小�
   → `publish-agent`(零裁剪警告,失败即红)→ 对发布出的 `ncw-agent` 做 `verify --agent` 冒烟 → `build-relay` 与 `build-relay --aot`(发布 + 产物自检)。Linux 上先装 `clang zlib1g-dev`(NativeAOT)和 `libfontconfig1`(Headless 截图的 Skia)。
 - **`release.yml`**(`v3.*` tag 或手动;手动可选通道、`require_signing`、`mandatory`、`minimum_supported_version`、`release_notes`、`upload`):`preflight`(读 `Directory.Build.props` 的版本,tag 必须是 `v<版本>`)→ 三平台矩阵按本节流水线顺序 `publish-agent` → `publish-desktop` → `bundle` → `verify` → (准备凭据)`sign` → 签名后再 `verify` → `velopack` → (macOS)从 vpk 的包里解出 `.app` 核对签名与公证,
   产物(`artifacts/velopack/<rid>/<channel>/`)与符号上传为 workflow artifact → 汇总任务 `manifest`(三个平台合在一起的清单 + **每个平台各一份签名清单**,后者是后端更新源要的) → `upload`(tag 发布总是执行,手动要勾选):逐个平台 `Ncw.Build upload`,发布到后端的 3.x 更新源。
+  汇总和各平台清单的更新说明优先使用手动传入的 `--notes`。未指定时,`Ncw.Build manifest` 从仓库根目录的 `CHANGELOG.md` 读取与发布版本完全匹配的 `## [版本]` 小节,到分隔线或下一版本为止。客户端以纯文本展示,三级标题去掉开头的 `### `。没有对应日志时保留空值。
   后端没上线时只有 `upload` 这一个 job 失败,产物都在(保留 30 天):后端上线后单独重跑它即可,文件按内容寻址,重跑只补缺的。
   **信任根**:`vars.NCW_RELEASE_PUBLIC_KEYS`(`kid:base64`)在 `publish-desktop` 时编进应用;tag 发布时没有它直接失败——没有信任根的安装包装得上,但会拒绝一切更新清单。
   **凭据只经 secrets / vars 的名字进入环境变量**(文件里没有任何值):macOS `NCW_MAC_CERT_P12_BASE64` + `NCW_MAC_CERT_PASSWORD`(导入临时钥匙串,结束后删除)、`NCW_MAC_SIGN_IDENTITY`、公证 `NCW_NOTARY_*`、`NCW_MAC_INSTALLER_IDENTITY`——
