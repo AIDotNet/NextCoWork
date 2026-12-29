@@ -942,8 +942,13 @@ public sealed class GrepNativeBackendTests : IDisposable
             return;
         }
 
-        Assert.Equal(ByFile(await GrepAsync(GrepBackends.None, Parse(pairs))), ByFile(await GrepAsync(GrepBackends.Grep, Parse(pairs))));
-        Assert.Equal("grep", (await _fx.Run(_grep, Fixture.Args(Parse(pairs)), runtime: With(GrepBackends.Grep))).DetailsOrThrow().GetProperty("backend").GetString());
+        // 用同一次原生搜索同时验证后端和输出,避免第二次启动 grep 的结果掩盖第一次回退。
+        var args = Parse(pairs);
+        var expected = await GrepAsync(GrepBackends.None, args);
+        var actual = await _fx.Run(_grep, Fixture.Args(args), runtime: With(GrepBackends.Grep));
+        Assert.False(actual.IsError, actual.Text());
+        Assert.Equal("grep", actual.DetailsOrThrow().GetProperty("backend").GetString());
+        Assert.Equal(ByFile(expected), ByFile(actual.Text()));
     }
 
     [Theory]

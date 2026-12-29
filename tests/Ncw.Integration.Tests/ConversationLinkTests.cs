@@ -664,7 +664,10 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         _llm.Then(Say("second look"));
         Assert.True((await MessagesOf(c).EditAndResendAsync(session, sent.MessageId!, "what is this, in French?", files, Options)).IsOk);
 
-        await WaitUntil(() => c.State.Sessions[session].Messages is { Length: 2 } m && TextOf(m[0]) == "what is this, in French?" && TextOf(m[1]) == "second look", "turn replaced");
+        await WaitUntil(
+            () => c.State.Sessions[session].Messages is { Length: 2 } m && TextOf(m[0]) == "what is this, in French?" && TextOf(m[1]) == "second look",
+            "turn replaced",
+            detail: () => string.Join(" | ", c.State.Sessions[session].Messages.Select(TextOf)));
         var rerun = c.State.Sessions[session].Messages[0];
         Assert.NotEqual(sent.MessageId, rerun.Id);
         var image = Assert.Single(MessageImages.Of(rerun)); // 新消息仍然带着图
@@ -714,7 +717,8 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         Assert.Equal((history[1].Id, history[3].Id), range);
         Assert.True((await MessagesOf(c).DeleteReplyAsync(session, range!.Value.From, range.Value.To)).IsOk);
 
-        await WaitUntil(() => c.State.Sessions[session].Messages.Length == 1, "reply removed from the mirror");
+        await WaitUntil(() => c.State.Sessions[session].Messages.Length == 1, "reply removed from the mirror",
+            detail: () => string.Join(" | ", c.State.Sessions[session].Messages.Select(m => $"{m.Role} {m.Id}")));
         var left = Assert.Single(c.State.Sessions[session].Messages);
         Assert.Equal(history[0].Id, left.Id); // 提问留着
         Assert.Equal("write the file", TextOf(left));
