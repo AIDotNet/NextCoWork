@@ -234,8 +234,8 @@ public static class OrchestrationReducer
     // ───────────────────────── 子代理:权威广播对账与断线 ─────────────────────────
 
     /// <summary>
-    /// 用权威的 activeRuns 广播(它的 <c>subagents</c> 半边)给这台设备上的卡片对账(规则 5):还在运行 / 排队的卡片,如果它的子 Run 不在更新的索引里,就是已经结束了——
-    /// 哪怕结束事件丢了。先看库里的回执(终态就用它),回执也说不清就推断为已中止(2.x 同)并标 <see cref="SubagentEntry.Guessed"/>:随后到的真实结局会替换它。
+    /// 用权威的 activeRuns 广播给这台设备上的卡片对账(规则 5):已经启动的子 Run 不在更新的索引里,就是已经结束了。排队中的派发还没有子 Run,要看父 Run。
+    /// 结束事件丢失时先看库里的回执(终态就用它),回执也说不清就推断为已中止(2.x 同)并标 <see cref="SubagentEntry.Guessed"/>:随后到的真实结局会替换它。
     /// 在索引里的未知卡片恢复。只有版本比这份镜像创建时更新的索引才能据此判定(刚起的子 Run 不在旧广播里是正常的)。
     /// </summary>
     public static ConversationState ReconcileSubagents(ConversationState state, ActiveRunIndex index)
@@ -272,6 +272,14 @@ public static class OrchestrationReducer
                 continue;
             }
 
+            // 后台回执先于排位到达时也可能还在等名额。只认这次 Task 所在的父 Run,同一会话后续的 Run 不能保活旧卡片。
+            if (entry.Record is { Background: true, ChildSessionId: null } && entry.Telemetry is { Model: null, Phase: null }
+                && HasActiveParent(state, index, key))
+            {
+                next = fromReceipt;
+                continue;
+            }
+
             next = Set(fromReceipt, entry with
             {
                 Record = SubagentView.ApplyEnd(entry.Record, SubagentStatus.Aborted, null),
@@ -281,6 +289,14 @@ public static class OrchestrationReducer
         }
 
         return next;
+    }
+
+    private static bool HasActiveParent(ConversationState state, ActiveRunIndex index, SubagentRef key)
+    {
+        bool OwnsCall(string runId) => state.Runs.TryGetValue(new RunRef(key.DeviceId, runId), out var run)
+            && run.SessionId == key.SessionId && run.Tools.ContainsKey(key.CallId);
+
+        return index.Runs.Any(r => OwnsCall(r.RunId)) || index.Subagents.Any(s => OwnsCall(s.RunId));
     }
 
     /// <summary>设备断开:没结束的卡片和目标都是「未知」(规则 7):不判结束,也不继续计时。已收口的不动。</summary>

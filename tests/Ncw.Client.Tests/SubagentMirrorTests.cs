@@ -145,6 +145,38 @@ public class SubagentMirrorTests
         Assert.Null(ended.Runs[new RunRef(Device, "parent-run")].Tools[Call].QueuedAhead);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_broadcast_for_a_sibling_does_not_abort_a_background_dispatch_still_waiting_for_its_slot(bool progressFirst)
+    {
+        var state = Apply(WithSession(ParentSession, TaskCall()), 1, new RunStartEventDto("parent-run", ParentSession, "sonnet"));
+        state = Apply(state, 2, new ToolStartEventDto(Call, "Task", "{}", null));
+        var queued = new ToolProgressEventDto(Call, "Queued", null, "{\"kind\":\"queued\",\"ahead\":0}");
+        if (progressFirst)
+        {
+            state = Apply(state, 3, queued);
+        }
+
+        // 同一个父 Run 的另一项派发拿到了名额,广播可能夹在回执与排位之间。
+        state = ConversationReducer.ApplyMessage(state, Parent, Receipt("running"));
+        state = ActiveIndex(state, 2, "sibling");
+        if (!progressFirst)
+        {
+            state = Apply(state, 3, queued);
+        }
+
+        Assert.Equal(SubagentStatus.Queued, state.Subagents[Card].Record.Status);
+        var started = Apply(state, 4, new SubagentStartEventDto(Call, Child, ChildSession, "general-purpose", "查配置读取处", null, "sonnet", true, 10_000));
+        Assert.Equal(SubagentStatus.Running, started.Subagents[Card].Record.Status);
+        Assert.Equal(SubagentStatus.Aborted, ActiveIndex(started, 3).Subagents[Card].Record.Status);
+
+        // 另一条 Run 即使在同一个会话,也不能替已经结束的父 Run 保留排队项。
+        var replaced = new ActiveRunIndex(Device, [new ActiveRun(Device, "new-run", ParentSession, "w1", 0)]) { Rev = 3 };
+        Assert.Equal(SubagentStatus.Aborted, ConversationReducer.Reconcile(state, replaced).Subagents[Card].Record.Status);
+        Assert.Equal(SubagentStatus.Done, ConversationReducer.ApplyMessage(state, Parent, Receipt("done")).Subagents[Card].Record.Status);
+    }
+
     [Fact]
     public void An_update_that_arrives_without_its_start_is_filled_in_from_the_Task_call_when_it_carries_a_time()
     {

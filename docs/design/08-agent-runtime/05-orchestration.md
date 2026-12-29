@@ -190,6 +190,7 @@ pi 没有这一层;它对应 2.x 的 `run-registry.ts`、`services/agent.ts`、`
   **新增两处线程安全修正**:① `CancellationTokenRegistration.Dispose` 会等正在执行的回调,而回调(`Cancel`)在等队列锁——锁内 Dispose 是死锁,所以摘取消登记一律在锁外做;② 派发循环对「父 Run 已被要求中止」的等待者不再起新子 Run,另外每个子 Run 挂在父 Run 的取消令牌上
   (级联中止遍历的是它当时看到的子 Run 集合,排队等到名额的那个子 Run 可能恰好是在那之后才登记的,不挂的话它会成为孤儿)。
   **2.x 的特性原样保留**:排队中的等待者在父 Run 结束时也被取消,后台派发也一样(回执改成 `aborted`,留给用户点「处理」)。
+  **排队时的对账**:名额到手才会登记子 Run。后台 Task 的运行中回执和排位可能先后到达,在收到启动事件前,只要同设备、同会话中发出这次调用的父 Run 仍在 `activeRuns` 中,子 Run 缺席就不能推断派发已中止。真实终态照常优先,父 Run 离开索引后照常收口。
 - **子代理事件**:`subagent_start` / `subagent_update` / `subagent_end` 是本层定义的 `AgentEvent`(`SubagentStartEvent` / `SubagentUpdateEvent` / `SubagentEndEvent`,字段语义「键存在但值为空 = 清除」用 Core 的 `Patch<T>`)。
   镜像由 `ChildMonitor` 做:它是子 Run 的**启动前绑定的订阅**(`RunLaunch.Subscriptions`),订阅回调里只计数,真正的 `RunRegistry.Post` 交给串行的泵(订阅回调不许回调注册表的写方法);父 Run 结束后 `Post` 返回 0,自然丢弃。
 - **收尾**:等 `RunHandle.Completion`(驱动 + settle,不只是 `run_end`:历史在它之后才落库)→ 读子会话最后一条助手消息 → 更新回执 → 发 `subagent_end` → 后台的向父会话汇报 → `Stopped` 事件(`SubagentStop` Hook 的触发点)。永不抛。
