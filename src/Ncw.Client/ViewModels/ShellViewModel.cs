@@ -88,7 +88,7 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
                 _ = Inspector.Files.RevealPathAsync(path);
             }
         };
-        DataActions = new DataActions(Devices, () => StartupHost, () => RequestExit);
+        DataActions = new DataActions(Devices, () => StartupHost, () => ExitAfterRollback ?? RequestExit);
         DataGate = new DataGateViewModel(stores, Devices, DataActions);
         // 启动加载界面(docs/design/03 §10):事实由 StartupRecorder 锁存进 Store,ViewModel 只读;和数据页读同一份数据状态,同一时刻只有一个全屏层
         StartupRecorder = new StartupRecorder(stores, Devices);
@@ -568,8 +568,11 @@ public sealed partial class ShellViewModel : ObservableObject, ISidebarHost
     /// <summary>宿主提供的启动能力(桌面:本机 Agent 守护的重试与诊断);手机和测试为 null。</summary>
     public IStartupHost? StartupHost { get; set; }
 
-    /// <summary>应用的退出流程(启动失败面板的「退出」);宿主装配时设置。</summary>
+    /// <summary>用户请求退出(快捷键、命令面板、启动失败面板),宿主可以拦截并确认。</summary>
     public Action? RequestExit { get; set; }
+
+    /// <summary>回退到 2.x 已确认且本机 Agent 已停止,必须完成退出。</summary>
+    public Action? ExitAfterRollback { get; set; }
 
     /// <summary>设备相关的意图(添加 / 移除设备、远程开关)。</summary>
     public DeviceActions DeviceActions { get; }

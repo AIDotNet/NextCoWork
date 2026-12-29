@@ -252,6 +252,33 @@ public class ConversationReducerTests
     }
 
     [Fact]
+    public void A_complete_resync_drops_the_first_turn_deleted_by_another_controller_while_offline()
+    {
+        var before = ConversationReducer.ApplySession(ConversationState.Empty, Device,
+            new SessionTopicState(new SessionPageDto(Meta(), [Msg("q1", "user"), Msg("a1"), Msg("q2", "user"), Msg("a2")], false, [], [], []), new QueueDto("s1", 2, []), null));
+        var after = ConversationReducer.ApplySession(before, Device,
+            new SessionTopicState(new SessionPageDto(Meta(2), [Msg("q2", "user"), Msg("a2")], false, [], [], []), new QueueDto("s1", 1, []), null));
+
+        Assert.Equal(["q2", "a2"], after.Sessions[Session].Messages.Select(m => m.Id));
+        Assert.False(after.Sessions[Session].HasMore);
+        Assert.Equal(2, after.Sessions[Session].Queue.Rev);
+    }
+
+    [Fact]
+    public void A_late_page_cannot_restore_deleted_history_when_the_reset_kept_the_same_anchor()
+    {
+        var page = new SessionPageDto(Meta(), [Msg("q2", "user"), Msg("a2")], true, [], [], []);
+        var before = ConversationReducer.ApplySession(ConversationState.Empty, Device, new SessionTopicState(page, new QueueDto("s1", 1, []), null));
+        // 翻页期间另一台控制端删除了第一轮。队首仍然是 q2,但 Agent 已确认没有更早的消息。
+        var reset = ConversationReducer.ApplyHistoryReset(before, Device, page with { Session = Meta(2), HasMore = false });
+        var late = ConversationReducer.PrependPage(reset, Device, "s1", "q2",
+            new SessionPageDto(Meta(), [Msg("q1", "user"), Msg("a1")], false, [], [], []));
+
+        Assert.Equal(["q2", "a2"], late.Sessions[Session].Messages.Select(m => m.Id));
+        Assert.False(late.Sessions[Session].HasMore);
+    }
+
+    [Fact]
     public void Prepend_page_merges_earlier_messages_checks_anchor_and_survives_overlapping_session_resync()
     {
         var initial = ConversationReducer.ApplySession(ConversationState.Empty, Device,

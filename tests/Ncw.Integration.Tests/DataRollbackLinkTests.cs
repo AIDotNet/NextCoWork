@@ -6,6 +6,7 @@ using Ncw.Client.Actions;
 using Ncw.Client.Devices;
 using Ncw.Client.Services;
 using Ncw.Client.Stores;
+using Ncw.Client.ViewModels;
 using Ncw.Core.Domain;
 using Ncw.Protocol.Methods;
 using Ncw.Protocol.Session;
@@ -75,17 +76,21 @@ public sealed class DataRollbackLinkTests : IAsyncDisposable
         _link = new DeviceLink(_stores, _ui, "local-rb", DeviceKind.Local, "本机", async ct => await LocalTransport.ConnectAsync(Endpoint, ct),
             new ClientHello("rollback-test", "3.0.0", LocalToken: Token));
         var devices = new DeviceRegistry { Local = _link };
+        var shell = new ShellViewModel(_stores, devices: devices);
         _link.Start();
         await OrchestrationRig.WaitUntil(() => Data() == DataStates.Ready, "taken over");
 
         var steps = new List<string>();
-        var host = new StoppingHost(async () =>
+        shell.StartupHost = new StoppingHost(async () =>
         {
             steps.Add("stop");
             Assert.True(RollbackToLegacy.Inspect(_root).Pending); // 先登记,再停
             await StopAgentAsync();
         });
-        var actions = new DataActions(devices, () => host, () => () => steps.Add("exit"));
+        // 回退已经确认过。停机之后不能再走可能被用户取消的普通退出请求。
+        shell.RequestExit = () => steps.Add("prompt");
+        shell.ExitAfterRollback = () => steps.Add("exit");
+        var actions = shell.DataActions;
 
         Assert.True((await actions.GetRollbackInfoAsync()).Value!.Available);
         var result = await actions.RollBackToLegacyAsync();

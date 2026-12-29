@@ -1,9 +1,11 @@
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Ncw.Client.Mock;
+using Ncw.Client.Services;
 using Ncw.Client.Shortcuts;
 using Ncw.Client.ViewModels;
 using Ncw.UI.Chrome;
@@ -69,6 +71,47 @@ public class ShortcutsUiTests
         window.KeyPress(Key.D2, RawInputModifiers.Meta, PhysicalKey.Digit2, "2");
         Dispatch();
         Assert.Equal(second, vm.Stores.Selection.State.Project);
+    }
+
+    [AvaloniaFact]
+    public void Quit_shortcut_and_palette_command_share_the_cancellable_desktop_exit()
+    {
+        var (window, _, vm) = Render();
+        vm.Stores.Prefs.Update(p => p with { Attention = p.AttentionOrDefault with { Tray = false } });
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        NcwApp.BindDesktopExit(vm, desktop);
+        using var attention = new NcwAttention(vm, window, desktop, native: null);
+        var prompts = 0;
+        var decision = new TaskCompletionSource<bool>();
+        attention.ConfirmQuitAsync = _ =>
+        {
+            prompts++;
+            return decision.Task;
+        };
+        attention.SetSummary(new AttentionSummary(0, 1, false));
+
+        window.KeyPress(Key.Q, RawInputModifiers.Meta, PhysicalKey.Q, "q");
+        Dispatch();
+        Assert.Equal(1, prompts);
+        // 确认框还在时再发一次退出命令,不能叠出第二个框。
+        Assert.True(vm.Execute(AppCommand.Quit));
+        Dispatch();
+        Assert.Equal(1, prompts);
+        decision.SetResult(false);
+        Dispatch();
+
+        window.KeyPress(Key.K, RawInputModifiers.Meta, PhysicalKey.K, "k");
+        Dispatch();
+        Assert.True(vm.Palette.IsOpen);
+        vm.Palette.Query = ShortcutText.Title(AppCommand.Quit);
+        Dispatch();
+        Assert.Equal(AppCommand.Quit, vm.Palette.Active?.Command);
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Dispatch();
+        Assert.False(vm.Palette.IsOpen);
+        Assert.Equal(2, prompts);
+        Assert.True(window.IsVisible);
+        window.Close();
     }
 
     [AvaloniaFact]

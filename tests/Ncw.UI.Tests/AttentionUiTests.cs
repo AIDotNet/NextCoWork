@@ -219,7 +219,7 @@ public class AttentionUiTests
         Assert.True(window.IsVisible);
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(true, WindowCloseReason.WindowClosing, false, true)]
     [InlineData(true, WindowCloseReason.WindowClosing, true, false)]
     [InlineData(true, WindowCloseReason.ApplicationShutdown, false, false)]
@@ -229,7 +229,39 @@ public class AttentionUiTests
     [InlineData(false, WindowCloseReason.WindowClosing, false, false)]
     public void Platform_close_fallback_hides_only_for_a_nonprogrammatic_window_close(bool tray, WindowCloseReason reason, bool programmatic, bool expected)
     {
-        Assert.Equal(expected, NcwAttention.ShouldHideOnSystemClose(tray, reason, programmatic));
+        var vm = new ShellViewModel(new Ncw.Client.Stores.ClientStores());
+        vm.Stores.Prefs.Update(p => p with { Attention = p.AttentionOrDefault with { Tray = tray } });
+        var window = new Window();
+        window.Show();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        using var attention = new NcwAttention(vm, window, desktop, native: null, (_, _, activate) => new FakeTray(activate));
+
+        Assert.Equal(expected, attention.TryInterceptSystemClose(reason, programmatic));
+        Assert.Equal(!expected, window.IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Platform_close_without_a_tray_can_be_cancelled_before_the_window_is_destroyed()
+    {
+        var vm = new ShellViewModel(new Ncw.Client.Stores.ClientStores());
+        vm.Stores.Prefs.Update(p => p with { Attention = p.AttentionOrDefault with { Tray = false } });
+        var window = new Window();
+        window.Show();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        using var attention = new NcwAttention(vm, window, desktop, native: null);
+        attention.SetSummary(new AttentionSummary(0, 1, false));
+        var prompts = 0;
+        attention.ConfirmQuitAsync = _ =>
+        {
+            prompts++;
+            return Task.FromResult(false);
+        };
+
+        Assert.True(attention.TryInterceptSystemClose(WindowCloseReason.WindowClosing, isProgrammatic: false));
+        Assert.Equal(1, prompts);
+        Assert.True(window.IsVisible);
+        window.Close();
     }
 
     [AvaloniaFact]

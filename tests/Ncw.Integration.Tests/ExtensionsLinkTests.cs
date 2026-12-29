@@ -53,11 +53,14 @@ public sealed class ExtensionsLinkTests : IAsyncLifetime
         var extA = new ExtensionActions(a.Devices, a.Stores);
         var extB = new ExtensionActions(b.Devices, b.Stores);
 
-        // A 持有这个项目的清单(空)
+        // A 首次看到的是内置技能,B 还没安装项目技能。
         Assert.True((await extA.Skills.ListAsync(deviceId, project.WorkspaceId)).IsOk);
         await WaitUntil(() => Read(a, s => s.Skills.State.Of(deviceId, project.WorkspaceId)) is { Known: true }, "A holds the list");
-        Assert.Empty(Read(a, s => s.Skills.State.Of(deviceId, project.WorkspaceId))!.Skills);
+        var initial = Read(a, s => s.Skills.State.Of(deviceId, project.WorkspaceId))!.Skills;
+        Assert.Contains(initial, k => k.Name == "repo-init" && k.GlobalEnabled && k.ActiveInWorkspace);
+        Assert.DoesNotContain(initial, k => k.Name == "shared-skill");
         await WaitUntil(() => Read(a, s => s.ExtensionRevisions.State.Of(deviceId).Known), "A got the revisions snapshot");
+        var before = Read(a, s => s.ExtensionRevisions.State.Of(deviceId));
 
         // B 装了一个技能:A 没做任何调用,清单自己追上
         var installed = await extB.Skills.InstallZipAsync(deviceId, SkillZip("shared-skill"), "shared-skill.zip", SkillScopes.Project, project.WorkspaceId);
@@ -71,7 +74,7 @@ public sealed class ExtensionsLinkTests : IAsyncLifetime
 
         // 修订号是单调的,key 带 deviceId
         var revisions = Read(a, s => s.ExtensionRevisions.State.Of(deviceId));
-        Assert.True(revisions.Skills >= 1 && revisions.Commands >= 1);
+        Assert.True(revisions.Skills > before.Skills && revisions.Commands > before.Commands);
     }
 
     [Fact]

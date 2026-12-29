@@ -6,6 +6,7 @@ using Ncw.Agent.Environments;
 using Ncw.Agent.Host.Conversation;
 using Ncw.Agent.Host.Extensions;
 using Ncw.Agent.Kernel.Loop;
+using Ncw.Agent.Kernel.Session;
 using Ncw.Agent.Skills;
 using Ncw.Agent.Skills.Commands;
 using Ncw.Agent.Storage;
@@ -122,6 +123,25 @@ public sealed class SkillsCommandsHostTests : IDisposable
     }
 
     // ───────────────────────── skills ─────────────────────────
+
+    [Fact]
+    public async Task Stopping_right_after_start_waits_for_bundled_skills_and_staging_cleanup()
+    {
+        var domain = ExtensionDomain.Create(_context, new ToolRegistry(), static () => []);
+        _context.Topics.Register(ExtensionsMethods.Topic, domain.Revisions.State);
+        domain.Start();
+        await domain.DisposeAsync();
+
+        // 宿主一旦返回,同一个数据根就可以被清理或交给下一个实例。
+        var root = Path.Combine(_context.DataRoot, "skills");
+        Assert.Equal(1, domain.Revisions.State().SkillsRev);
+        Assert.Empty(Directory.EnumerateDirectories(root, ".bundled-*"));
+        foreach (var name in new[] { "repo-init", "skills-creator", "plugin-builder" })
+        {
+            Assert.True(File.Exists(Path.Combine(root, name, "SKILL.md")));
+            Assert.True(File.Exists(Path.Combine(root, name, SkillLoader.BundledMarker)));
+        }
+    }
 
     [Fact]
     public async Task Installing_a_zip_returns_the_item_and_the_whole_list_and_the_skill_lands_in_the_data_root_skills_directory()

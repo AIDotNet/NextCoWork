@@ -411,38 +411,33 @@ public sealed class AgentHost : IDisposable
         }
 
         var server = new ServerOptions(_identity.DeviceId, Version, Transports.Local, Authenticate);
-        var sessions = new List<Task>();
+        var pending = new List<Task>();
         using var listener = LocalTransport.Listen(_options.Endpoint);
         onListening?.Invoke();
         if (_data.Status.State != DataStates.Ready)
         {
-            // 接管 2.x 数据可能要几十秒:在后台进行,控制端通过 data 主题看进度。
-            _ = _data.PrepareAsync(lifetime.Token);
+            // 接管期间照常接受连接。已经开始的迁移会在就绪回调里装配扩展,停机要等它结束才能释放数据根。
+            pending.Add(_data.PrepareAsync(lifetime.Token));
         }
 
         try
         {
             await foreach (var stream in listener.AcceptAsync(lifetime.Token).ConfigureAwait(false))
             {
-                sessions.Add(new ServerSession(new FrameStream(stream), _router, _topics, server).RunAsync(lifetime.Token));
-                sessions.RemoveAll(t => t.IsCompleted);
+                pending.Add(new ServerSession(new FrameStream(stream), _router, _topics, server).RunAsync(lifetime.Token));
+                pending.RemoveAll(t => t.IsCompleted);
             }
         }
         finally
         {
             await lifetime.CancelAsync().ConfigureAwait(false);
-            // 停机时在途会话以取消收场(ServerSession 在 lifetime 取消后以 OperationCanceledException 结束);它们的结果没有人要,
-            // 但绝不能让它们的失败跳过下面的收尾——否则 Run 不中止、终端 / 后台 Shell 不杀、库不关(并发跑测试时的孤儿 shell 就是这么来的)
-            foreach (var session in sessions)
+            try
             {
-                try
-                {
-                    await session.ConfigureAwait(false);
-                }
-                catch (Exception)
-                {
-                    // 会话自己的失败不影响停机
-                }
+                await Task.WhenAll(pending).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // 会话随 lifetime 取消。等全部任务结束后,即使某个任务失败也要继续收尾,否则终端会残留,数据库也关不掉。
             }
 
             _remote.Dispose();

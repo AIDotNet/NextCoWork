@@ -165,6 +165,49 @@ public sealed class DataTakeoverHostTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Shutdown_during_takeover_waits_for_the_ready_callback_and_bundled_skills()
+    {
+        SeedLegacy();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        _host = new AgentHost(Options, takeover: new TakeoverOptions(IsAlive: _ => false), legacySecrets: () =>
+        {
+            // 模拟接管即将完成、尚未通知扩展域启动的窗口。
+            entered.SetResult();
+            if (!release.Wait(TimeSpan.FromSeconds(60)))
+            {
+                throw new TimeoutException("The test did not release the takeover.");
+            }
+
+            return new FakeLegacy();
+        });
+        _run = _host.RunAsync(_cts.Token);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(60));
+            await _cts.CancelAsync();
+            Assert.False(_run.IsCompleted);
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        try
+        {
+            await _run.WaitAsync(TimeSpan.FromSeconds(60));
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // 本机监听循环允许以取消结束。
+        }
+
+        Assert.Equal(DataStates.Ready, _host.Data.State);
+        Assert.True(File.Exists(Path.Combine(_root, "skills", "repo-init", "SKILL.md")));
+        Assert.Empty(Directory.EnumerateDirectories(Path.Combine(_root, "skills"), ".bundled-*"));
+    }
+
+    [Fact]
     public async Task Takeover_converts_legacy_credentials_and_reports_the_ones_to_reenter()
     {
         SeedLegacy();

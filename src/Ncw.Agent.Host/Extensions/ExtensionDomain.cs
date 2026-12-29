@@ -22,6 +22,8 @@ namespace Ncw.Agent.Host.Extensions;
 internal sealed class ExtensionDomain : IAsyncDisposable
 {
     private readonly Lazy<Task> _bundledInstall;
+    private readonly CancellationTokenSource _stopping = new();
+    private Task _startup = Task.CompletedTask;
 
     private ExtensionDomain(
         SkillsService skills, CommandsService commands, HooksService hooks, McpService mcp, PluginManager plugins, ExtensionRevisions revisions, ExtensionHostContext context, Lazy<Task> bundledInstall)
@@ -79,17 +81,21 @@ internal sealed class ExtensionDomain : IAsyncDisposable
     /// <summary>数据就绪之后启动:内置 Skill 铺到全局目录(失败只记日志),已启用的 MCP 服务器在后台连接(不阻塞)。</summary>
     public void Start()
     {
-        _ = StartAsync();
+        // 只有首次技能扫描依赖安装结果。插件目录扫描不能排在技能写盘后面,否则可能覆盖刚安装的插件状态。
+        _startup = Task.WhenAll(_bundledInstall.Value, StartServicesAsync(_stopping.Token));
     }
 
-    private async Task StartAsync()
+    private async Task StartServicesAsync(CancellationToken ct)
     {
         try
         {
-            await _bundledInstall.Value.ConfigureAwait(false);
-            await Mcp.StartAsync().ConfigureAwait(false);
+            await Mcp.StartAsync(ct).ConfigureAwait(false);
             // 已启用的插件在后台并行激活(每个有自己的超时,失败是状态不是异常):不阻塞设备就绪
-            await Plugins.StartAsync().ConfigureAwait(false);
+            await Plugins.StartAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // 正常停机,下面由 DisposeAsync 释放已启动的服务。
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -120,6 +126,10 @@ internal sealed class ExtensionDomain : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // 服务启动可以取消。技能安装要等原子替换和暂存目录清理完成,才能把数据根交给下一个实例。
+        await _stopping.CancelAsync().ConfigureAwait(false);
+        await _startup.ConfigureAwait(false);
+        _stopping.Dispose();
         await Plugins.DisposeAsync().ConfigureAwait(false);
         await Mcp.DisposeAsync().ConfigureAwait(false);
         await Hooks.DisposeAsync().ConfigureAwait(false);

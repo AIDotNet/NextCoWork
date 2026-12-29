@@ -19,8 +19,8 @@ public static class ConversationReducer
         var key = new SessionRef(deviceId, snapshot.Page.Session.Id);
         ImmutableArray<MessageDto> messages = [.. snapshot.Page.Messages];
         var hasMore = snapshot.Page.HasMore;
-        // 断线重连 / 重新订阅拿到最新一页时,如果客户端此前已经往上翻出过更早的历史且仍与新快照衔接,保留已翻出的前缀,别把用户刚翻出来的记录折回 50 条
-        if (state.Sessions.TryGetValue(key, out var existing) && messages.Length > 0 && existing.Messages.Length > 0)
+        // 只有尾页仍有更早消息时才保留已翻出的前缀。完整快照要覆盖旧历史,否则断线期间删掉的轮次会重新出现。
+        if (state.Sessions.TryGetValue(key, out var existing) && hasMore && messages.Length > 0 && existing.Messages.Length > 0)
         {
             var firstId = messages[0].Id;
             var overlap = -1;
@@ -52,11 +52,11 @@ public static class ConversationReducer
         return OrchestrationReducer.ApplyReceipts(state with { Sessions = state.Sessions.SetItem(key, next) }, deviceId, key.SessionId, knownRev);
     }
 
-    /// <summary>往上翻页拿到更早的一页历史(<c>sessions.getPage</c>):只在队首锚点仍一致时拼接,避免等待期间历史被重置后错拼。</summary>
+    /// <summary>往上翻页拿到更早的一页历史(<c>sessions.getPage</c>)。只有仍需翻页且队首锚点一致才拼接,避免重置后接回旧消息。</summary>
     public static ConversationState PrependPage(ConversationState state, string deviceId, string sessionId, string anchorMessageId, SessionPageDto page, long knownRev = 0)
     {
         var key = new SessionRef(deviceId, sessionId);
-        if (!state.Sessions.TryGetValue(key, out var view) || view.Messages.IsEmpty || view.Messages[0].Id != anchorMessageId)
+        if (!state.Sessions.TryGetValue(key, out var view) || !view.HasMore || view.Messages.IsEmpty || view.Messages[0].Id != anchorMessageId)
         {
             return state;
         }

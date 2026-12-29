@@ -64,6 +64,40 @@ public class NativeTrayTests
     }
 
     [AvaloniaFact]
+    public void Quitting_from_the_tray_restores_the_window_and_respects_cancel_while_a_task_is_running()
+    {
+        var vm = new ShellViewModel(new Ncw.Client.Stores.ClientStores());
+        var window = new Window();
+        window.Show();
+        using var desktop = new ClassicDesktopStyleApplicationLifetime();
+        var exits = 0;
+        desktop.Exit += (_, _) => exits++;
+        FakeTray? tray = null;
+        using var attention = new NcwAttention(vm, window, desktop, native: null,
+            (_, menu, activate) => tray = new FakeTray { Menu = menu, Activate = activate });
+        var prompts = new List<int>();
+        attention.ConfirmQuitAsync = count =>
+        {
+            prompts.Add(count);
+            return Task.FromResult(false);
+        };
+        attention.SetSummary(new AttentionSummary(0, 2, false));
+        window.Hide();
+
+        Assert.NotNull(tray);
+        var quit = Assert.Single(tray.Menu(), e => e.Text == NcwTexts.Get(NcwTextKind.TrayQuit));
+        Assert.True(quit.IsEnabled);
+        Assert.NotNull(quit.Invoke);
+        quit.Invoke();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal([2], prompts);
+        Assert.Equal(0, exits);
+        Assert.True(window.IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void With_a_native_tray_factory_the_tray_is_native_and_its_menu_follows_the_summary()
     {
         var vm = new ShellViewModel(MockWorkspace.Create(Now));

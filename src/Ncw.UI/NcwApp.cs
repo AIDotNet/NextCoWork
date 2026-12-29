@@ -143,6 +143,13 @@ public class NcwApp : Application
         }
     }
 
+    internal static void BindDesktopExit(ShellViewModel shell, IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        // Shutdown 会跳过 ShutdownRequested,只留给已经确认且本机 Agent 已停止的回退流程。
+        shell.RequestExit = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.TryShutdown());
+        shell.ExitAfterRollback = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.Shutdown());
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -212,7 +219,7 @@ public class NcwApp : Application
             {
                 // 启动加载界面的宿主能力:本机 Agent 守护的重试 / 诊断,和「退出」走应用自己的退出流程(让 Agent 收尾)
                 shell.StartupHost = _backend?.StartupHost;
-                shell.RequestExit = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.Shutdown());
+                BindDesktopExit(shell, desktop);
                 if (_account is null)
                 {
                     stores.Startup.Reach(StartupMilestone.AccountDecided);   // 没有账户服务:没有要读的账户记录

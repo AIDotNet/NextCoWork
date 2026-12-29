@@ -239,12 +239,17 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         }
     }
 
-    private async Task<Controller> StartControllerAsync(string clientId)
+    private async Task<Controller> StartControllerAsync(string clientId, Task? allowReconnect = null)
     {
         var controller = new Controller();
         controller.Link = new DeviceLink(controller.Stores, controller.Ui, $"local-{clientId}", DeviceKind.Local, "本机",
             async ct =>
             {
+                if (controller.Current is not null && allowReconnect is not null)
+                {
+                    await allowReconnect.WaitAsync(ct);
+                }
+
                 var stream = new CuttableStream(await LocalTransport.ConnectAsync(Endpoint, ct));
                 controller.Current = stream;
                 return stream;
@@ -522,6 +527,31 @@ public sealed class ConversationLinkTests : IAsyncLifetime
         var (c, _, session, userId) = await OneFinishedTurnAsync("to be deleted", "gone soon");
         Assert.True((await MessagesOf(c).DeleteTurnAsync(session, userId)).IsOk);
         await WaitUntil(() => c.State.Sessions[session].Messages.Length == 0, "turn removed from the mirror");
+    }
+
+    [Fact]
+    public async Task Reconnecting_after_a_remote_first_turn_deletion_keeps_only_the_remaining_turn()
+    {
+        var (a, _, session, first) = await OneFinishedTurnAsync("first question", "first reply");
+        _llm.Then(Say("second reply"));
+        var sent = await a.Actions.SendAsync(session, "second question", Options);
+        Assert.Equal(SendOutcome.Started, sent.Outcome);
+        await WaitUntil(() => a.State.Runs[sent.Run!.Value].Settled && a.State.Sessions[session].Messages.Length == 4, "second turn done");
+
+        // B 断开时错过 history.reset,只能靠重新订阅的完整历史清掉旧前缀。
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var b = await StartControllerAsync("ctrl-reader", resume.Task);
+        await b.Link.WatchSessionAsync(session.SessionId);
+        await WaitUntil(() => b.State.Sessions.TryGetValue(session, out var view) && view.Messages.Length == 4, "B has both turns");
+        b.Current!.Cut();
+        await WaitUntil(() => b.Workspace.Devices.Values.All(d => d.Connection != DeviceConnection.Connected), "B disconnected");
+        Assert.True((await MessagesOf(a).DeleteTurnAsync(session, first)).IsOk);
+        await WaitUntil(() => a.State.Sessions[session].Messages.Length == 2, "A sees the deletion");
+        Assert.Equal(4, b.State.Sessions[session].Messages.Length);
+
+        resume.SetResult();
+        await WaitUntil(() => b.State.Sessions[session].Messages.Length == 2, "B reconciled the complete history");
+        Assert.Equal(["second question", "second reply"], b.State.Sessions[session].Messages.Select(TextOf));
     }
 
     [Fact]
