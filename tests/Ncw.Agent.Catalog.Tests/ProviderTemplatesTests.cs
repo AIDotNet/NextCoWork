@@ -81,4 +81,14 @@ public sealed class ProviderTemplatesTests
         Assert.True(aiml.NeedsKey);
         Assert.False(aiml.Featured);
     }
+
+    [Fact]
+    public void Anubis_Router_is_an_openai_chat_template_in_the_aggregator_group()
+    {
+        var anubis = Assert.Single(ProviderTemplates.All, t => t.Service == "anubis-router");
+        Assert.Equal(("anubis-router", "Anubis Router", ProviderTemplateGroups.Aggregator, ProviderProtocol.OpenAiChat, "https://api.anubisrouter.com/v1", "https://anubisrouter.com/console/keys"),
+            (anubis.Id, anubis.Name, anubis.Group, anubis.Protocol, anubis.BaseUrl, anubis.KeyUrl));
+        Assert.True(anubis.NeedsKey);
+        Assert.False(anubis.Featured);
+    }
 }

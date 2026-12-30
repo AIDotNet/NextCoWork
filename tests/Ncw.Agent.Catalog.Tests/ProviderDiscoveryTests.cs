@@ -201,6 +201,15 @@ public sealed class ProviderDiscoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task An_anubis_router_key_in_the_environment_becomes_the_anubis_router_candidate_on_its_own_host()
+    {
+        _host.Vars["ANUBIS_ROUTER_API_KEY"] = "env-anubis-7777";
+
+        var c = Assert.Single(await Discovery.ScanAsync());
+        Assert.Equal(("anubis-router", "ANUBIS_ROUTER_API_KEY", "https://api.anubisrouter.com/v1", WireProtocol.OpenAiChat), (c.SuggestedId, c.Origin, c.BaseUrl, c.Protocol));
+    }
+
+    [Fact]
     public async Task Broken_or_missing_files_are_skipped_without_failing_the_scan()
     {
         File(".claude/settings.json", "{ not json");
