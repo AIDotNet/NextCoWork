@@ -67,6 +67,10 @@ public static class WireRequests
 
         message.Headers.TryAddWithoutValidation("user-agent", userAgent);
         message.Headers.TryAddWithoutValidation("accept", "text/event-stream");
+        if (target.Uri.Host.Equals("api.perplexity.ai", StringComparison.OrdinalIgnoreCase))
+        {
+            message.Headers.TryAddWithoutValidation("X-Pplx-Integration", "nextcowork");
+        }
         foreach (var (key, value) in fixedHeaders)
         {
             if (!key.Equals("content-type", StringComparison.OrdinalIgnoreCase))
