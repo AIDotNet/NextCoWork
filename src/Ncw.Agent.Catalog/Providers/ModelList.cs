@@ -208,7 +208,7 @@ public static partial class ModelList
     /// 从上游 <c>/models</c> 条目中提取显式声明的模型类型(若有)。忽略 OpenAI 标准字段 <c>"object": "model"</c>。
     /// 支持:
     /// 1. <c>output_modalities</c> / <c>modalities.{input,output}</c> / <c>architecture.{input_modalities,output_modalities,modality}</c>;
-    /// 2. <c>modality</c> / <c>type</c> / <c>model_type</c> / <c>task_type</c> / <c>domain</c> / <c>endpoint_type</c> / <c>category</c>;
+    /// 2. <c>modality</c> / <c>type</c> / <c>model_type</c> / <c>task_type</c> / <c>domain</c> / <c>endpoint_type</c> / <c>category</c> / <c>kind</c>;
     /// 3. <c>capabilities</c>(数组如 NextCoWork 的 <c>["ImageGeneration", "VisionInput"]</c>,或对象如 <c>{"image_output":true}</c>)。
     /// 注意:<c>capabilities</c> 里的 <c>AudioOutput</c> 只是辅助能力标签(如 Seedance 2.0/2.5 生成有声视频时报 <c>["VisionInput","AudioInput","AudioOutput"]</c>,
     /// 全模态对话模型也会报 <c>AudioOutput</c>),不能单凭它把有声视频模型或对话模型覆盖成纯音频模型。
@@ -239,7 +239,7 @@ public static partial class ModelList
         }
 
         // 2. 标量主类型/任务字段(比辅助 capabilities 标签更权威)
-        foreach (var field in new[] { "modality", "model_type", "task_type", "domain", "endpoint_type", "category", "type" })
+        foreach (var field in new[] { "modality", "model_type", "task_type", "domain", "endpoint_type", "category", "type", "kind" })
         {
             if (row.TryGetProperty(field, out var prop) && prop.ValueKind == JsonValueKind.String
                 && ModelKindClassifier.NormalizeDeclared(prop.GetString()) is { } declared)

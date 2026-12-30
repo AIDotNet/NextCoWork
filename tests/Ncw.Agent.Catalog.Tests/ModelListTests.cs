@@ -294,6 +294,20 @@ public class ModelListTests
     }
 
     [Fact]
+    public void DropRouter_rows_take_their_kind_from_type_or_kind()
+    {
+        var models = ModelList.Parse(WireProtocol.OpenAiChat, Json("""
+            {"object":"list","data":[
+              {"id":"deepseek-v4.1-flash","name":"DeepSeek V4.1 Flash","kind":"text","type":"chat","context_length":128000},
+              {"id":"gpt-image-2","name":"GPT Image 2","type":"image"},
+              {"id":"seedance-2.0","name":"Seedance 2.0","type":"video"},
+              {"id":"bge-m3","name":"bge-m3","kind":"embedding"}
+            ]}
+            """));
+        Assert.Equal(["text", "image", "video", "other"], models.Select(m => m.DeclaredKind));
+    }
+
+    [Fact]
     public void A_repeated_id_listed_under_an_unusable_endpoint_first_keeps_the_usable_row()
     {
         var models = ModelList.Parse(WireProtocol.OpenAiChat, Json("""
